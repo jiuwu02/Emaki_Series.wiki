@@ -14,9 +14,9 @@
 4. [ItemSourceRegistry - 物品源注册表](#itemsourceregistry---物品源注册表)
 5. [ExpressionEngine - 表达式引擎](#expressionengine---表达式引擎)
 6. [ConditionEvaluator - 条件评估器](#conditionevaluator---条件评估器)
-7. [OperationRegistry - 操作注册表](#operationregistry---操作注册表)
-8. [OperationExecutor - 操作执行器](#operationexecutor---操作执行器)
-9. [OperationContext - 执行上下文](#operationcontext---执行上下文)
+7. [ActionRegistry - 动作注册表](#actionregistry---动作注册表)
+8. [ActionExecutor - 动作执行器](#actionexecutor---动作执行器)
+9. [ActionContext - 执行上下文](#actioncontext---执行上下文)
 10. [Numbers - 数值工具](#numbers---数值工具)
 11. [Randoms - 随机工具](#randoms---随机工具)
 12. [Texts - 文本工具](#texts---文本工具)
@@ -601,23 +601,23 @@ boolean result = ConditionEvaluator.evaluate(
 
 ---
 
-## OperationRegistry - 操作注册表
+## ActionRegistry - 动作注册表
 
 ### 类定义
 
 ```java
-package emaki.jiuwu.craft.corelib.operation;
+package emaki.jiuwu.craft.corelib.action;
 
-public final class OperationRegistry
+public final class ActionRegistry
 ```
 
 ### 构造方法
 
 ```java
-public OperationRegistry()
+public ActionRegistry()
 ```
 
-创建空的操作注册表。
+创建空的动作注册表。
 
 ---
 
@@ -626,26 +626,26 @@ public OperationRegistry()
 #### register()
 
 ```java
-public OperationResult register(Operation operation)
+public ActionResult register(Action action)
 ```
 
-注册操作。
+注册动作。
 
 **参数**：
 | 参数名 | 类型 | 说明 |
 |--------|------|------|
-| `operation` | Operation | 操作实例 |
+| `action` | Action | 动作实例 |
 
-**返回值**：`OperationResult` 注册结果
+**返回值**：`ActionResult` 注册结果
 
 **错误类型**：
-- `INVALID_ARGUMENT`：操作ID为空或已存在
+- `INVALID_ARGUMENT`：动作ID为空或已存在
 
 **示例**：
 
 ```java
-OperationRegistry registry = new OperationRegistry();
-OperationResult result = registry.register(new CustomOperation());
+ActionRegistry registry = new ActionRegistry();
+ActionResult result = registry.register(new CustomAction());
 
 if (!result.success()) {
     plugin.getLogger().warning("注册失败: " + result.errorMessage());
@@ -657,83 +657,83 @@ if (!result.success()) {
 #### unregister()
 
 ```java
-public void unregister(String operationId)
+public void unregister(String actionId)
 ```
 
-注销操作。
+注销动作。
 
 **参数**：
 | 参数名 | 类型 | 说明 |
 |--------|------|------|
-| `operationId` | String | 操作ID |
+| `actionId` | String | 动作ID |
 
 ---
 
 #### get()
 
 ```java
-public Operation get(String operationId)
+public Action get(String actionId)
 ```
 
-获取操作实例。
+获取动作实例。
 
 **参数**：
 | 参数名 | 类型 | 说明 |
 |--------|------|------|
-| `operationId` | String | 操作ID（不区分大小写） |
+| `actionId` | String | 动作ID（不区分大小写） |
 
-**返回值**：`Operation` 或 `null`
+**返回值**：`Action` 或 `null`
 
 ---
 
 #### byCategory()
 
 ```java
-public List<Operation> byCategory(String category)
+public List<Action> byCategory(String category)
 ```
 
-按分类获取操作列表。
+按分类获取动作列表。
 
 **参数**：
 | 参数名 | 类型 | 说明 |
 |--------|------|------|
 | `category` | String | 分类名称 |
 
-**返回值**：`List<Operation>`
+**返回值**：`List<Action>`
 
 ---
 
 #### all()
 
 ```java
-public Map<String, Operation> all()
+public Map<String, Action> all()
 ```
 
-获取所有已注册的操作。
+获取所有已注册的动作。
 
-**返回值**：`Map<String, Operation>` 不可变映射
+**返回值**：`Map<String, Action>` 不可变映射
 
 ---
 
-## OperationExecutor - 操作执行器
+## ActionExecutor - 动作执行器
 
 ### 类定义
 
 ```java
-package emaki.jiuwu.craft.corelib.operation;
+package emaki.jiuwu.craft.corelib.action;
 
-public final class OperationExecutor
+public final class ActionExecutor
 ```
 
 ### 构造方法
 
 ```java
-public OperationExecutor(
+public ActionExecutor(
     Plugin plugin,
-    OperationRegistry registry,
-    OperationLineParser lineParser,
+    ActionRegistry registry,
+    ActionLineParser lineParser,
     PlaceholderRegistry placeholderRegistry,
-    OperationTemplateRegistry templateRegistry
+    ActionTemplateRegistry templateRegistry
 )
 ```
 
@@ -741,38 +741,38 @@ public OperationExecutor(
 | 参数名 | 类型 | 说明 |
 |--------|------|------|
 | `plugin` | Plugin | 插件实例 |
-| `registry` | OperationRegistry | 操作注册表 |
-| `lineParser` | OperationLineParser | 行解析器 |
+| `registry` | ActionRegistry | 动作注册表 |
+| `lineParser` | ActionLineParser | 行解析器 |
 | `placeholderRegistry` | PlaceholderRegistry | 占位符注册表 |
-| `templateRegistry` | OperationTemplateRegistry | 模板注册表 |
+| `templateRegistry` | ActionTemplateRegistry | 模板注册表 |
 
 ---
 
 ### execute()
 
 ```java
-public CompletableFuture<OperationResult> execute(
-    OperationContext context,
-    String operationId,
+public CompletableFuture<ActionResult> execute(
+    ActionContext context,
+    String actionId,
     Map<String, String> arguments
 )
 ```
 
-执行单个操作。
+执行单个动作。
 
 **参数**：
 | 参数名 | 类型 | 说明 |
 |--------|------|------|
-| `context` | OperationContext | 执行上下文 |
-| `operationId` | String | 操作ID |
+| `context` | ActionContext | 执行上下文 |
+| `actionId` | String | 动作ID |
 | `arguments` | Map\<String, String\> | 参数映射 |
 
-**返回值**：`CompletableFuture<OperationResult>`
+**返回值**：`CompletableFuture<ActionResult>`
 
 **示例**：
 
 ```java
-CompletableFuture<OperationResult> future = executor.execute(
+CompletableFuture<ActionResult> future = executor.execute(
     context,
     "give_money",
     Map.of("amount", "1000")
@@ -780,7 +780,7 @@ CompletableFuture<OperationResult> future = executor.execute(
 
 future.thenAccept(result -> {
     if (result.success()) {
-        plugin.getLogger().info("操作成功");
+        plugin.getLogger().info("动作成功");
     }
 });
 ```
@@ -790,40 +790,40 @@ future.thenAccept(result -> {
 ### executeAll()
 
 ```java
-public CompletableFuture<OperationBatchResult> executeAll(
-    OperationContext context,
+public CompletableFuture<ActionBatchResult> executeAll(
+    ActionContext context,
     List<String> lines,
     boolean stopOnFailure
 )
 ```
 
-批量执行操作行。
+批量执行动作行。
 
 **参数**：
 | 参数名 | 类型 | 说明 |
 |--------|------|------|
-| `context` | OperationContext | 执行上下文 |
-| `lines` | List\<String\> | 操作行列表 |
+| `context` | ActionContext | 执行上下文 |
+| `lines` | List\<String\> | 动作行列表 |
 | `stopOnFailure` | boolean | 失败时是否停止 |
 
-**返回值**：`CompletableFuture<OperationBatchResult>`
+**返回值**：`CompletableFuture<ActionBatchResult>`
 
 **示例**：
 
 ```java
-List<String> operations = List.of(
+List<String> actions = List.of(
     "send_message text=\"<green>奖励发放中...</green>\"",
     "give_money amount=1000",
     "play_sound sound=entity.experience_orb.pickup"
 );
 
-CompletableFuture<OperationBatchResult> future = executor.executeAll(context, operations, true);
+CompletableFuture<ActionBatchResult> future = executor.executeAll(context, actions, true);
 
 future.thenAccept(batch -> {
     if (batch.success()) {
-        plugin.getLogger().info("所有操作执行成功");
+        plugin.getLogger().info("所有动作执行成功");
     } else {
-        OperationStepResult failure = batch.firstFailure();
+        ActionStepResult failure = batch.firstFailure();
         plugin.getLogger().warning("失败于第 " + failure.lineNumber() + " 行");
     }
 });
@@ -831,14 +831,14 @@ future.thenAccept(batch -> {
 
 ---
 
-## OperationContext - 执行上下文
+## ActionContext - 执行上下文
 
 ### 类定义
 
 ```java
-package emaki.jiuwu.craft.corelib.operation;
+package emaki.jiuwu.craft.corelib.action;
 
-public final class OperationContext
+public final class ActionContext
 ```
 
 ### 静态工厂方法
@@ -846,7 +846,7 @@ public final class OperationContext
 #### create()
 
 ```java
-public static OperationContext create(
+public static ActionContext create(
     Plugin sourcePlugin,
     Player player,
     String phase,
@@ -866,7 +866,7 @@ public static OperationContext create(
 | `silent` | boolean | 静默模式 |
 | `debug` | boolean | 调试模式 |
 
-**返回值**：`OperationContext`
+**返回值**：`ActionContext`
 
 ---
 
@@ -875,7 +875,7 @@ public static OperationContext create(
 #### withPlaceholder()
 
 ```java
-public OperationContext withPlaceholder(String key, Object value)
+public ActionContext withPlaceholder(String key, Object value)
 ```
 
 添加占位符变量。
@@ -885,7 +885,7 @@ public OperationContext withPlaceholder(String key, Object value)
 #### withPlaceholders()
 
 ```java
-public OperationContext withPlaceholders(Map<String, ?> values)
+public ActionContext withPlaceholders(Map<String, ?> values)
 ```
 
 批量添加占位符变量。
@@ -895,7 +895,7 @@ public OperationContext withPlaceholders(Map<String, ?> values)
 #### withAttribute()
 
 ```java
-public OperationContext withAttribute(String key, Object value)
+public ActionContext withAttribute(String key, Object value)
 ```
 
 添加自定义属性。
@@ -905,7 +905,7 @@ public OperationContext withAttribute(String key, Object value)
 #### withPhase()
 
 ```java
-public OperationContext withPhase(String value)
+public ActionContext withPhase(String value)
 ```
 
 设置执行阶段。

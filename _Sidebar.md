@@ -12,7 +12,7 @@
 - [表达式引擎](./Emaki_CoreLib/表达式引擎)
 - [条件评估器](./Emaki_CoreLib/条件评估器)
 - [数学工具](./Emaki_CoreLib/数学工具)
-- [操作系统](./Emaki_CoreLib/操作系统)
+- [动作系统](./Emaki_CoreLib/动作系统)
 - [API 接口文档](./Emaki_CoreLib/API接口文档)
 - [常见问题](./Emaki_CoreLib/常见问题)
 - [使用示例](./Emaki_CoreLib/使用示例)

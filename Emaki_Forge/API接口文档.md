@@ -17,7 +17,7 @@
 7. [Recipe - 配方模型](#recipe---配方模型)
 8. [PlayerDataStore - 玩家数据存储](#playerdatastore---玩家数据存储)
 9. [MessageService - 消息服务](#messageservice---消息服务)
-10. [操作系统集成](#操作系统集成)
+10. [动作系统集成](#动作系统集成)
 
 ---
 
@@ -133,7 +133,7 @@ public static final class ForgeResult {
     public ItemStack resultItem();      
     public String quality();            
     public double multiplier();         
-    public String operationFailureReason();
+    public String actionFailureReason();
 }
 ```
 
@@ -508,10 +508,10 @@ public List<Map<String, Object>> nameModifications()
 
 ---
 
-#### loreOperations()
+#### loreActions()
 
 ```java
-public List<Map<String, Object>> loreOperations()
+public List<Map<String, Object>> loreActions()
 ```
 
 获取描述操作列表。
@@ -545,7 +545,7 @@ public final class Recipe
 | `gui()` | GuiConfig | GUI配置 |
 | `result()` | ResultConfig | 结果配置 |
 | `permission()` | String | 权限节点 |
-| `operationPhases()` | OperationPhases | 操作阶段配置 |
+| `action()` | ActionPhases | 操作阶段配置 |
 
 ### 辅助方法
 
@@ -681,15 +681,15 @@ public String message(String key, Map<String, Object> replacements)
 
 ---
 
-## 操作系统集成
+## 动作系统集成
 
 ### 概述
 
-Emaki Forge 深度集成了 Emaki CoreLib 的操作系统，允许在锻造流程的各个阶段执行自定义操作。
+Emaki Forge 深度集成了 Emaki CoreLib 的动作系统，允许在锻造流程的各个阶段执行自定义动作。
 
-### 配方操作配置
+### 配方动作配置
 
-在配方配置中可以定义多个操作阶段：
+在配方配置中可以定义多个动作阶段：
 
 ```yaml
 recipes:
@@ -697,7 +697,7 @@ recipes:
     id: flame_sword
     display_name: "<gold>烈焰之剑</gold>"
     
-    operations:
+    action:
       pre_forge:
         - 'send_message text="<yellow>开始锻造烈焰之剑...</yellow>"'
         - 'play_sound sound=block.anvil.use volume=1.0 pitch=0.8'
@@ -713,17 +713,17 @@ recipes:
         - 'play_sound sound=block.anvil.break volume=1.0 pitch=1.0'
 ```
 
-### 操作阶段
+### 动作阶段
 
 | 阶段 | 触发时机 | 说明 |
 |------|---------|------|
-| `pre_forge` | 锻造开始前 | 执行前置操作（如提示、音效） |
-| `post_forge` | 锻造成功后 | 执行后置操作（如奖励、通知） |
+| `pre_forge` | 锻造开始前 | 执行前置动作（如提示、音效） |
+| `post_forge` | 锻造成功后 | 执行后置动作（如奖励、通知） |
 | `on_failure` | 锻造失败时 | 执行失败处理（如返还材料） |
 
 ### 可用占位符
 
-在操作中可以使用以下占位符：
+在动作中可以使用以下占位符：
 
 | 占位符 | 说明 |
 |--------|------|
@@ -734,23 +734,23 @@ recipes:
 | `%forge_multiplier%` | 品质倍率 |
 | `%forge_result_item_name%` | 结果物品名称 |
 
-### 通过 API 执行操作
+### 通过 API 执行动作
 
 ```java
 public class CustomForgeHandler {
     
     private final EmakiForgePlugin forgePlugin;
-    private final OperationExecutor operationExecutor;
+    private final ActionExecutor actionExecutor;
     
-    public void executeCustomOperations(Player player, Recipe recipe, String phase) {
-        OperationPhases phases = recipe.operationPhases();
-        List<String> operations = phases.get(phase);
+    public void executeCustomActions(Player player, Recipe recipe, String phase) {
+        ActionPhases phases = recipe.action();
+        List<String> actions = phases.get(phase);
         
-        if (operations == null || operations.isEmpty()) {
+        if (actions == null || actions.isEmpty()) {
             return;
         }
         
-        OperationContext context = OperationContext.create(
+        ActionContext context = ActionContext.create(
             forgePlugin,
             player,
             phase,
@@ -761,12 +761,12 @@ public class CustomForgeHandler {
             "forge_recipe_name", recipe.displayName()
         ));
         
-        operationExecutor.executeAll(context, operations, true)
+        actionExecutor.executeAll(context, actions, true)
             .thenAccept(batch -> {
                 if (!batch.success()) {
-                    OperationStepResult failure = batch.firstFailure();
+                    ActionStepResult failure = batch.firstFailure();
                     forgePlugin.getLogger().warning(
-                        "操作执行失败: " + failure.result().errorMessage()
+                        "动作执行失败: " + failure.result().errorMessage()
                     );
                 }
             });
@@ -824,7 +824,7 @@ public void safeForge(Player player) {
 }
 ```
 
-### 2. 异步操作
+### 2. 异步动作
 
 ```java
 Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
