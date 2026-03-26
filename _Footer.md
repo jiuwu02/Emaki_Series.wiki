@@ -1,5 +1,6 @@
-***
+---
 
-**Emaki Plugin Series** | 作者: JiuWu | [问题反馈](https://github.com/example/emaki-plugin-series/issues)
+**Emaki Series Documentation**  
+[仓库主页](https://github.com/jiuwu02/Emaki_Series) | [问题反馈](https://github.com/jiuwu02/Emaki_Series/issues) | [Wiki 首页](./Home)
 
-© 2026 Emaki Plugin Series. 本文档基于 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) 协议发布。
+本文档用于说明 Emaki Series 的安装、配置、接口与维护方式；具体行为以对应版本源码与发布包为准。
