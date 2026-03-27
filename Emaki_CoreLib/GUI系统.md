@@ -573,5 +573,5 @@ public void onSlotClick(GuiSession session, InventoryClickEvent event, GuiTempla
 
 ## 下一步
 
-- [物品源系统](./物品源系统.md) - 了解物品创建机制
-- [API文档](./API接口文档.md) - 查看完整 API 参考
+- [物品源系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E7%89%A9%E5%93%81%E6%BA%90%E7%B3%BB%E7%BB%9F) - 了解物品创建机制
+- [API文档](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/API%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3) - 查看完整 API 参考

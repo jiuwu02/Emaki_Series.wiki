@@ -1311,5 +1311,5 @@ if (plugin.appConfig().debug()) {
 
 ## 下一步
 
-- [常见问题](./常见问题.md) - 查看常见问题解答
-- [使用示例](./使用示例.md) - 查看完整示例代码
+- [常见问题](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98) - 查看常见问题解答
+- [使用示例](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E4%BD%BF%E7%94%A8%E7%A4%BA%E4%BE%8B) - 查看完整示例代码

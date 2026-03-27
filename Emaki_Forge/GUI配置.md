@@ -485,5 +485,5 @@ blueprint_inputs:
 
 ## 下一步
 
-- [API文档](./API接口文档.md) - 开发者接口参考
-- [常见问题](./常见问题.md) - 查看常见问题解答
+- [API文档](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/API%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3) - 开发者接口参考
+- [常见问题](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98) - 查看常见问题解答

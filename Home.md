@@ -6,8 +6,8 @@
 
 | 模块 | 版本 | 类型 | 说明 |
 |------|------|------|------|
-| [Emaki CoreLib](./Emaki_CoreLib/项目概述) | `1.3.0` | 核心基础库 | 提供 GUI、物品源、表达式、条件评估、动作系统、占位符与经济桥接能力 |
-| [Emaki Forge](./Emaki_Forge/项目概述) | `1.0.0` | 功能插件 | 提供锻造工作流实现，包括图纸、材料、配方、品质与图鉴界面 |
+| [Emaki CoreLib](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E9%A1%B9%E7%9B%AE%E6%A6%82%E8%BF%B0) | `1.3.0` | 核心基础库 | 提供 GUI、物品源、表达式、条件评估、动作系统、占位符与经济桥接能力 |
+| [Emaki Forge](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E9%A1%B9%E7%9B%AE%E6%A6%82%E8%BF%B0) | `1.0.0` | 功能插件 | 提供锻造工作流实现，包括图纸、材料、配方、品质与图鉴界面 |
 
 ## 适配要求
 
@@ -37,10 +37,10 @@ Emaki Forge additional integrations
 
 ### 服务器部署
 
-1. 阅读 [Emaki CoreLib / 项目概述](./Emaki_CoreLib/项目概述)
-2. 阅读 [Emaki CoreLib / 安装指南](./Emaki_CoreLib/安装指南)
-3. 阅读 [Emaki Forge / 项目概述](./Emaki_Forge/项目概述)
-4. 阅读 [Emaki Forge / 安装指南](./Emaki_Forge/安装指南)
+1. 阅读 [Emaki CoreLib / 项目概述](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E9%A1%B9%E7%9B%AE%E6%A6%82%E8%BF%B0)
+2. 阅读 [Emaki CoreLib / 安装指南](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E5%AE%89%E8%A3%85%E6%8C%87%E5%8D%97)
+3. 阅读 [Emaki Forge / 项目概述](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E9%A1%B9%E7%9B%AE%E6%A6%82%E8%BF%B0)
+4. 阅读 [Emaki Forge / 安装指南](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E5%AE%89%E8%A3%85%E6%8C%87%E5%8D%97)
 
 ### 配置与功能接入
 
@@ -49,9 +49,9 @@ Emaki Forge additional integrations
 
 ### 二次开发
 
-- CoreLib 开发入口：[API 接口文档](./Emaki_CoreLib/API接口文档)
-- Forge 开发入口：[API 接口文档](./Emaki_Forge/API接口文档)
-- 配置与示例：[使用示例](./Emaki_CoreLib/使用示例)、[使用示例](./Emaki_Forge/使用示例)
+- CoreLib 开发入口：[API 接口文档](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/API%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3)
+- Forge 开发入口：[API 接口文档](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/API%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3)
+- 配置与示例：[使用示例](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E4%BD%BF%E7%94%A8%E7%A4%BA%E4%BE%8B)、[使用示例](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E4%BD%BF%E7%94%A8%E7%A4%BA%E4%BE%8B)
 
 ## 文档组织原则
 
