@@ -195,11 +195,11 @@ effects:
 
 **操作类型**：
 
-| 操作 | 说明 |
-|------|------|
-| `append_suffix` | 添加后缀 |
+| 操作             | 说明     |
+| ---------------- | -------- |
+| `append_suffix`  | 添加后缀 |
 | `prepend_prefix` | 添加前缀 |
-| `replace` | 替换名称 |
+| `replace`        | 替换名称 |
 
 ---
 
@@ -223,14 +223,14 @@ effects:
 
 **操作类型**：
 
-| 操作 | 说明 |
-|------|------|
-| `append_lines` | 追加行 |
-| `prepend_lines` | 插入行到开头 |
-| `insert_below` | 插入到匹配行下方 |
-| `insert_above` | 插入到匹配行上方 |
-| `replace_line` | 替换匹配行 |
-| `remove_lines` | 移除匹配行 |
+| 操作            | 说明             |
+| --------------- | ---------------- |
+| `append_lines`  | 追加行           |
+| `prepend_lines` | 插入行到开头     |
+| `insert_below`  | 插入到匹配行下方 |
+| `insert_above`  | 插入到匹配行上方 |
+| `replace_line`  | 替换匹配行       |
+| `remove_lines`  | 移除匹配行       |
 
 ---
 

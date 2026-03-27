@@ -13,24 +13,24 @@
 
 ## 功能范围
 
-| 功能域 | 说明 |
-|--------|------|
-| 图纸系统 | 定义可用锻造蓝图、分类与前置条件 |
-| 材料系统 | 定义材料来源、属性贡献与消耗规则 |
+| 功能域   | 说明                                 |
+| -------- | ------------------------------------ |
+| 图纸系统 | 定义可用锻造蓝图、分类与前置条件     |
+| 材料系统 | 定义材料来源、属性贡献与消耗规则     |
 | 配方系统 | 组织输入输出关系、校验条件与产物逻辑 |
-| 品质系统 | 控制品质区间、概率规则与保底机制 |
-| GUI | 提供锻造界面与配方图鉴界面 |
-| 玩家数据 | 维护玩家锻造记录与相关持久化数据 |
+| 品质系统 | 控制品质区间、概率规则与保底机制     |
+| GUI      | 提供锻造界面与配方图鉴界面           |
+| 玩家数据 | 维护玩家锻造记录与相关持久化数据     |
 
 ## 技术基线
 
-| 项目 | 说明 |
-|------|------|
-| 运行环境 | Paper 1.21+ |
-| 开发语言 | Java 21 |
-| 核心依赖 | Emaki CoreLib |
+| 项目     | 说明                                    |
+| -------- | --------------------------------------- |
+| 运行环境 | Paper 1.21+                             |
+| 开发语言 | Java 21                                 |
+| 核心依赖 | Emaki CoreLib                           |
 | 可选集成 | NeigeItems、CraftEngine、PlaceholderAPI |
-| 配置方式 | YAML |
+| 配置方式 | YAML                                    |
 
 ## 模块结构
 
@@ -103,33 +103,33 @@ plugins/Emaki_Forge/
 
 ### 命令列表
 
-| 命令 | 说明 | 权限 |
-|------|------|------|
-| `/emakiforge` | 打开通用锻造台 | `emakiforge.use` |
-| `/emakiforge forge` | 打开通用锻造台 | `emakiforge.use` |
-| `/emakiforge book` | 打开配方图鉴 | `emakiforge.book` |
-| `/emakiforge reload` | 重载配置文件 | `emakiforge.reload` |
-| `/emakiforge debug` | 切换调试模式 | `emakiforge.debug` |
-| `/emakiforge list <type>` | 列出配置项 | `emakiforge.admin` |
-| `/emakiforge help` | 显示帮助信息 | - |
+| 命令                      | 说明           | 权限                |
+| ------------------------- | -------------- | ------------------- |
+| `/emakiforge`             | 打开通用锻造台 | `emakiforge.use`    |
+| `/emakiforge forge`       | 打开通用锻造台 | `emakiforge.use`    |
+| `/emakiforge book`        | 打开配方图鉴   | `emakiforge.book`   |
+| `/emakiforge reload`      | 重载配置文件   | `emakiforge.reload` |
+| `/emakiforge debug`       | 切换调试模式   | `emakiforge.debug`  |
+| `/emakiforge list <type>` | 列出配置项     | `emakiforge.admin`  |
+| `/emakiforge help`        | 显示帮助信息   | -                   |
 
 ### 权限节点
 
-| 权限 | 默认 | 说明 |
-|------|------|------|
-| `emakiforge.use` | true | 使用锻造台 |
-| `emakiforge.book` | true | 查看配方图鉴 |
-| `emakiforge.reload` | op | 重载配置 |
-| `emakiforge.debug` | op | 切换调试模式 |
-| `emakiforge.admin` | op | 管理员权限 |
+| 权限                | 默认 | 说明         |
+| ------------------- | ---- | ------------ |
+| `emakiforge.use`    | true | 使用锻造台   |
+| `emakiforge.book`   | true | 查看配方图鉴 |
+| `emakiforge.reload` | op   | 重载配置     |
+| `emakiforge.debug`  | op   | 切换调试模式 |
+| `emakiforge.admin`  | op   | 管理员权限   |
 
 ---
 
 ## 版本兼容性
 
 | Emaki Forge | CoreLib | Paper API | Minecraft |
-|-------------|---------|-----------|-----------|
-| 1.0.0 | 1.0.0 | 1.21+ | 1.21+ |
+| ----------- | ------- | --------- | --------- |
+| 1.4.0       | 1.4.0+  | 1.21+     | 1.21+     |
 
 ---
 

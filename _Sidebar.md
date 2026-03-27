@@ -37,12 +37,27 @@
 </details>
 
 <details>
+<summary>Emaki Attribute</summary>
+
+- [项目概述](Emaki_Attribute-项目概述)
+- [安装指南](Emaki_Attribute-安装指南)
+- [属性系统](Emaki_Attribute-属性系统)
+- [伤害系统](Emaki_Attribute-伤害系统)
+- [资源系统](Emaki_Attribute-资源系统)
+- [MythicMobs 集成](Emaki_Attribute-MythicMobs集成)
+- [API 接口文档](Emaki_Attribute-API接口文档)
+- [常见问题](Emaki_Attribute-常见问题)
+
+</details>
+
+<details>
 <summary>项目资源</summary>
 
 - [源代码仓库](https://github.com/jiuwu02/Emaki_Series)
 - [问题反馈](https://github.com/jiuwu02/Emaki_Series/issues)
 - [PaperMC](https://papermc.io/)
 - [PlaceholderAPI](https://github.com/PlaceholderAPI/PlaceholderAPI)
+- [MythicMobs](https://mythiccraft.io/index.php?resources/mythicmobs.1/)
 - [NeigeItems](https://github.com/NepNep21/NeigeItems)
 - [CraftEngine](https://github.com/xenondevs/CraftEngine)
 

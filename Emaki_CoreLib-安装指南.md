@@ -4,12 +4,12 @@
 
 ### 必需环境
 
-| 要求项 | 最低版本 | 推荐版本 |
-|--------|---------|---------|
-| Minecraft Server | 1.21 | 1.21+ |
-| 服务端类型 | Paper | Paper (最新版) |
-| Java Runtime | 21 | 21+ |
-| 内存分配 | 2GB | 4GB+ |
+| 要求项           | 最低版本 | 推荐版本       |
+| ---------------- | -------- | -------------- |
+| Minecraft Server | 1.21     | 1.21+          |
+| 服务端类型       | Paper    | Paper (最新版) |
+| Java Runtime     | 21       | 21+            |
+| 内存分配         | 2GB      | 4GB+           |
 
 ### 兼容性说明
 
@@ -82,14 +82,14 @@ gui:
 
 ### 配置项说明
 
-| 配置路径 | 类型 | 默认值 | 说明 |
-|---------|------|--------|------|
-| `config_version` | String | "1.0.0" | 配置文件版本号，请勿修改 |
-| `text.default_prefix` | String | 见上方 | 默认消息前缀，支持 MiniMessage 格式 |
-| `item_source.allow_custom_registry` | Boolean | true | 是否允许插件注册自定义物品源解析器 |
-| `gui.default_sound.sound` | String | "ui.button.click" | 默认点击音效名称 |
-| `gui.default_sound.volume` | Double | 1.0 | 音效音量 (0.0-1.0) |
-| `gui.default_sound.pitch` | Double | 1.0 | 音效音调 (0.5-2.0) |
+| 配置路径                            | 类型    | 默认值            | 说明                                |
+| ----------------------------------- | ------- | ----------------- | ----------------------------------- |
+| `config_version`                    | String  | "1.0.0"           | 配置文件版本号，请勿修改            |
+| `text.default_prefix`               | String  | 见上方            | 默认消息前缀，支持 MiniMessage 格式 |
+| `item_source.allow_custom_registry` | Boolean | true              | 是否允许插件注册自定义物品源解析器  |
+| `gui.default_sound.sound`           | String  | "ui.button.click" | 默认点击音效名称                    |
+| `gui.default_sound.volume`          | Double  | 1.0               | 音效音量 (0.0-1.0)                  |
+| `gui.default_sound.pitch`           | Double  | 1.0               | 音效音调 (0.5-2.0)                  |
 
 ---
 

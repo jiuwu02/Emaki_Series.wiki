@@ -4,20 +4,20 @@
 
 ### 必需环境
 
-| 要求项 | 最低版本 | 推荐版本 |
-|--------|---------|---------|
-| Minecraft Server | 1.21 | 1.21+ |
-| 服务端类型 | Paper | Paper (最新版) |
-| Java Runtime | 21 | 21+ |
-| Emaki CoreLib | 1.0.0 | 最新版 |
+| 要求项           | 最低版本 | 推荐版本       |
+| ---------------- | -------- | -------------- |
+| Minecraft Server | 1.21     | 1.21+          |
+| 服务端类型       | Paper    | Paper (最新版) |
+| Java Runtime     | 21       | 21+            |
+| Emaki CoreLib    | 1.0.0    | 最新版         |
 
 ### 可选依赖
 
-| 插件 | 版本 | 功能 |
-|------|------|------|
-| NeigeItems | 1.21.141+ | 自定义物品支持 |
-| CraftEngine | 0.0.67+ | 自定义物品支持 |
-| PlaceholderAPI | 2.12.2+ | 占位符支持 |
+| 插件           | 版本      | 功能           |
+| -------------- | --------- | -------------- |
+| NeigeItems     | 1.21.141+ | 自定义物品支持 |
+| CraftEngine    | 0.0.67+   | 自定义物品支持 |
+| PlaceholderAPI | 2.12.2+   | 占位符支持     |
 
 ---
 
@@ -132,36 +132,36 @@ debug: false
 
 #### 基础配置
 
-| 配置路径 | 类型 | 默认值 | 说明 |
-|---------|------|--------|------|
-| `config_version` | String | "1.0.0" | 配置文件版本 |
-| `language` | String | "zh_CN" | 语言文件名 |
-| `release_default_data` | Boolean | true | 是否释放默认数据文件 |
+| 配置路径               | 类型    | 默认值  | 说明                 |
+| ---------------------- | ------- | ------- | -------------------- |
+| `config_version`       | String  | "1.0.0" | 配置文件版本         |
+| `language`             | String  | "zh_CN" | 语言文件名           |
+| `release_default_data` | Boolean | true    | 是否释放默认数据文件 |
 
 #### 品质系统配置
 
-| 配置路径 | 类型 | 说明 |
-|---------|------|------|
-| `quality.tiers` | List | 品质等级列表，格式：名称-权重-倍率 |
-| `quality.default_tier` | String | 默认品质 |
-| `quality.guarantee.enabled` | Boolean | 是否启用保底机制 |
-| `quality.guarantee.threshold` | Integer | 保底触发次数 |
-| `quality.guarantee.minimum` | String | 保底最低品质 |
-| `quality.item_meta.enabled` | Boolean | 是否启用品质元数据修改 |
+| 配置路径                      | 类型    | 说明                               |
+| ----------------------------- | ------- | ---------------------------------- |
+| `quality.tiers`               | List    | 品质等级列表，格式：名称-权重-倍率 |
+| `quality.default_tier`        | String  | 默认品质                           |
+| `quality.guarantee.enabled`   | Boolean | 是否启用保底机制                   |
+| `quality.guarantee.threshold` | Integer | 保底触发次数                       |
+| `quality.guarantee.minimum`   | String  | 保底最低品质                       |
+| `quality.item_meta.enabled`   | Boolean | 是否启用品质元数据修改             |
 
 #### 权限与条件
 
-| 配置路径 | 类型 | 说明 |
-|---------|------|------|
-| `permission.op_bypass` | Boolean | OP是否绕过权限检查 |
+| 配置路径                       | 类型    | 说明                 |
+| ------------------------------ | ------- | -------------------- |
+| `permission.op_bypass`         | Boolean | OP是否绕过权限检查   |
 | `condition.invalid_as_failure` | Boolean | 无效条件是否视为失败 |
 
 #### 历史记录
 
-| 配置路径 | 类型 | 说明 |
-|---------|------|------|
-| `history.enabled` | Boolean | 是否启用历史记录 |
-| `history.auto_save` | Boolean | 是否自动保存 |
+| 配置路径                | 类型    | 说明             |
+| ----------------------- | ------- | ---------------- |
+| `history.enabled`       | Boolean | 是否启用历史记录 |
+| `history.auto_save`     | Boolean | 是否自动保存     |
 | `history.save_interval` | Integer | 保存间隔（tick） |
 
 ---

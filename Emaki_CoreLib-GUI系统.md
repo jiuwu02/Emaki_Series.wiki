@@ -170,14 +170,14 @@ GuiTemplate template = GuiTemplateParser.parse(section);
 
 ### 槽位属性
 
-| 属性 | 类型 | 说明 |
-|------|------|------|
-| `key` | String | 槽位标识键 |
-| `slots` | List\<Integer\> | 占用的槽位索引列表 |
-| `action` | String | 动作标识 (用于事件处理) |
-| `item` | String | 物品简写 |
-| `components` | ItemComponents | 物品组件 (名称、描述等) |
-| `sounds` | Map | 点击音效配置 |
+| 属性         | 类型            | 说明                    |
+| ------------ | --------------- | ----------------------- |
+| `key`        | String          | 槽位标识键              |
+| `slots`      | List\<Integer\> | 占用的槽位索引列表      |
+| `action`     | String          | 动作标识 (用于事件处理) |
+| `item`       | String          | 物品简写                |
+| `components` | ItemComponents  | 物品组件 (名称、描述等) |
+| `sounds`     | Map             | 点击音效配置            |
 
 ### 槽位索引规则
 

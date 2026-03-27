@@ -21,11 +21,11 @@ public final class ItemSource {
 
 ### ItemSourceType - 物品类型
 
-| 类型 | 枚举值 | 前缀 | 示例 |
-|------|--------|------|------|
-| 原版物品 | `VANILLA` | `v-`, `minecraft-` | `v-DIAMOND`, `minecraft:diamond` |
-| NeigeItems | `NEIGEITEMS` | `ni-`, `neigeitems-` | `ni-custom_sword` |
-| CraftEngine | `CRAFTENGINE` | `ce-`, `craftengine-` | `ce-namespace:item_id` |
+| 类型        | 枚举值        | 前缀                  | 示例                             |
+| ----------- | ------------- | --------------------- | -------------------------------- |
+| 原版物品    | `VANILLA`     | `v-`, `minecraft-`    | `v-DIAMOND`, `minecraft:diamond` |
+| NeigeItems  | `NEIGEITEMS`  | `ni-`, `neigeitems-`  | `ni-custom_sword`                |
+| CraftEngine | `CRAFTENGINE` | `ce-`, `craftengine-` | `ce-namespace:item_id`           |
 
 ---
 
@@ -39,15 +39,15 @@ public final class ItemSource {
 
 ### 示例
 
-| 简写 | 解析结果 |
-|------|---------|
-| `DIAMOND` | VANILLA: DIAMOND |
-| `v-DIAMOND` | VANILLA: DIAMOND |
-| `minecraft-diamond` | VANILLA: DIAMOND |
-| `ni-flame_sword` | NEIGEITEMS: flame_sword |
-| `neigeitems-custom_item` | NEIGEITEMS: custom_item |
-| `ce-weapon:blade` | CRAFTENGINE: weapon:blade |
-| `craftengine-mod:gem` | CRAFTENGINE: mod:gem |
+| 简写                     | 解析结果                  |
+| ------------------------ | ------------------------- |
+| `DIAMOND`                | VANILLA: DIAMOND          |
+| `v-DIAMOND`              | VANILLA: DIAMOND          |
+| `minecraft-diamond`      | VANILLA: DIAMOND          |
+| `ni-flame_sword`         | NEIGEITEMS: flame_sword   |
+| `neigeitems-custom_item` | NEIGEITEMS: custom_item   |
+| `ce-weapon:blade`        | CRAFTENGINE: weapon:blade |
+| `craftengine-mod:gem`    | CRAFTENGINE: mod:gem      |
 
 ### 无前缀处理
 

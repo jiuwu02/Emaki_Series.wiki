@@ -8,11 +8,11 @@
 
 ## 组成模块
 
-| 类名 | 作用 |
-|------|------|
-| `Texts` | 通用字符串工具、模板替换、列表归一化、MiniMessage 标签剥离 |
-| `MiniMessages` | MiniMessage 解析、序列化、纯文本转换 |
-| `ConsoleOutputs` | 控制台渐变 ASCII 输出 |
+| 类名             | 作用                                                       |
+| ---------------- | ---------------------------------------------------------- |
+| `Texts`          | 通用字符串工具、模板替换、列表归一化、MiniMessage 标签剥离 |
+| `MiniMessages`   | MiniMessage 解析、序列化、纯文本转换                       |
+| `ConsoleOutputs` | 控制台渐变 ASCII 输出                                      |
 
 ## Texts
 

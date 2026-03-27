@@ -41,8 +41,8 @@ public final class GuiService implements Listener
 创建 GUI 服务实例。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名   | 类型       | 说明                   |
+| -------- | ---------- | ---------------------- |
 | `plugin` | JavaPlugin | 插件实例，用于事件注册 |
 
 **示例**：
@@ -63,8 +63,8 @@ public GuiSession open(GuiOpenRequest request)
 打开 GUI 界面。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名    | 类型           | 说明             |
+| --------- | -------------- | ---------------- |
 | `request` | GuiOpenRequest | GUI 打开请求对象 |
 
 **返回值**：
@@ -105,8 +105,8 @@ public GuiSession getSession(UUID playerId)
 获取玩家当前的 GUI 会话。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名     | 类型 | 说明      |
+| ---------- | ---- | --------- |
 | `playerId` | UUID | 玩家 UUID |
 
 **返回值**：
@@ -124,8 +124,8 @@ public void close(UUID playerId)
 关闭玩家的 GUI 会话。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名     | 类型 | 说明      |
+| ---------- | ---- | --------- |
 | `playerId` | UUID | 玩家 UUID |
 
 ---
@@ -148,11 +148,11 @@ public final class GuiTemplate
 public record ResolvedSlot(GuiSlot definition, int inventorySlot, int slotIndex)
 ```
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `definition` | GuiSlot | 槽位定义 |
-| `inventorySlot` | int | 背包槽位索引 |
-| `slotIndex` | int | 在槽位组内的索引 |
+| 字段            | 类型    | 说明             |
+| --------------- | ------- | ---------------- |
+| `definition`    | GuiSlot | 槽位定义         |
+| `inventorySlot` | int     | 背包槽位索引     |
+| `slotIndex`     | int     | 在槽位组内的索引 |
 
 ---
 
@@ -163,12 +163,12 @@ public GuiTemplate(String id, String title, int rows, Map<String, GuiSlot> slots
 ```
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `id` | String | 模板标识 |
-| `title` | String | 界面标题（支持变量） |
-| `rows` | int | 行数（1-6） |
-| `slots` | Map\<String, GuiSlot\> | 槽位映射 |
+| 参数名  | 类型                   | 说明                 |
+| ------- | ---------------------- | -------------------- |
+| `id`    | String                 | 模板标识             |
+| `title` | String                 | 界面标题（支持变量） |
+| `rows`  | int                    | 行数（1-6）          |
+| `slots` | Map\<String, GuiSlot\> | 槽位映射             |
 
 ---
 
@@ -195,9 +195,9 @@ public ResolvedSlot resolvedSlotAt(int inventorySlot)
 获取指定背包槽位的解析信息。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `inventorySlot` | int | 背包槽位索引 |
+| 参数名          | 类型 | 说明         |
+| --------------- | ---- | ------------ |
+| `inventorySlot` | int  | 背包槽位索引 |
 
 **返回值**：`ResolvedSlot` 或 `null`
 
@@ -217,11 +217,11 @@ public List<GuiSlot> slotsByAction(String action)
 
 ### 访问器方法
 
-| 方法 | 返回类型 | 说明 |
-|------|---------|------|
-| `id()` | String | 模板标识 |
-| `title()` | String | 界面标题 |
-| `rows()` | int | 行数 |
+| 方法      | 返回类型               | 说明     |
+| --------- | ---------------------- | -------- |
+| `id()`    | String                 | 模板标识 |
+| `title()` | String                 | 界面标题 |
+| `rows()`  | int                    | 行数     |
 | `slots()` | Map\<String, GuiSlot\> | 槽位映射 |
 
 ---
@@ -267,8 +267,8 @@ public void replaceReplacements(Map<String, ?> values)
 替换所有变量。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名   | 类型             | 说明     |
+| -------- | ---------------- | -------- |
 | `values` | Map\<String, ?\> | 变量映射 |
 
 ---
@@ -282,23 +282,23 @@ public void putReplacement(String key, Object value)
 添加或更新单个变量。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `key` | String | 变量名 |
+| 参数名  | 类型   | 说明   |
+| ------- | ------ | ------ |
+| `key`   | String | 变量名 |
 | `value` | Object | 变量值 |
 
 ---
 
 ### 访问器方法
 
-| 方法 | 返回类型 | 说明 |
-|------|---------|------|
-| `owner()` | Plugin | 插件实例 |
-| `viewer()` | Player | 查看玩家 |
-| `template()` | GuiTemplate | GUI 模板 |
-| `handler()` | GuiSessionHandler | 事件处理器 |
-| `replacements()` | Map\<String, Object\> | 变量映射 |
-| `getInventory()` | Inventory | 背包实例 |
+| 方法             | 返回类型              | 说明       |
+| ---------------- | --------------------- | ---------- |
+| `owner()`        | Plugin                | 插件实例   |
+| `viewer()`       | Player                | 查看玩家   |
+| `template()`     | GuiTemplate           | GUI 模板   |
+| `handler()`      | GuiSessionHandler     | 事件处理器 |
+| `replacements()` | Map\<String, Object\> | 变量映射   |
+| `getInventory()` | Inventory             | 背包实例   |
 
 ---
 
@@ -337,8 +337,8 @@ public void registerParser(ItemSourceParser parser)
 注册自定义解析器（添加到列表头部，优先级最高）。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名   | 类型             | 说明       |
+| -------- | ---------------- | ---------- |
 | `parser` | ItemSourceParser | 解析器实例 |
 
 ---
@@ -352,8 +352,8 @@ public void setFallbackParser(ItemSourceParser parser)
 设置回退解析器。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名   | 类型             | 说明       |
+| -------- | ---------------- | ---------- |
 | `parser` | ItemSourceParser | 解析器实例 |
 
 ---
@@ -367,8 +367,8 @@ public ItemSource parseShorthand(String shorthand)
 解析物品源简写。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名      | 类型   | 说明       |
+| ----------- | ------ | ---------- |
 | `shorthand` | String | 物品源简写 |
 
 **返回值**：
@@ -409,8 +409,8 @@ public static double evaluate(String expression)
 计算数学表达式。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名       | 类型   | 说明       |
+| ------------ | ------ | ---------- |
 | `expression` | String | 数学表达式 |
 
 **返回值**：计算结果（失败返回 0.0）
@@ -426,10 +426,10 @@ public static double evaluate(String expression, Map<String, ?> variables)
 计算带变量的数学表达式。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `expression` | String | 数学表达式 |
-| `variables` | Map\<String, ?\> | 变量映射 |
+| 参数名       | 类型             | 说明       |
+| ------------ | ---------------- | ---------- |
+| `expression` | String           | 数学表达式 |
+| `variables`  | Map\<String, ?\> | 变量映射   |
 
 **返回值**：计算结果
 
@@ -459,8 +459,8 @@ public static double evaluateRandomConfig(Object config)
 评估随机配置。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名   | 类型   | 说明         |
+| -------- | ------ | ------------ |
 | `config` | Object | 随机配置对象 |
 
 **返回值**：随机生成的数值
@@ -507,11 +507,11 @@ public final class ConditionEvaluator
 public record ParsedCondition(String left, String operator, String right)
 ```
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `left` | String | 左值 |
+| 字段       | 类型   | 说明   |
+| ---------- | ------ | ------ |
+| `left`     | String | 左值   |
 | `operator` | String | 运算符 |
-| `right` | String | 右值 |
+| `right`    | String | 右值   |
 
 ---
 
@@ -526,8 +526,8 @@ public static ParsedCondition parse(String line)
 解析条件表达式。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名 | 类型   | 说明       |
+| ------ | ------ | ---------- |
 | `line` | String | 条件表达式 |
 
 **返回值**：
@@ -545,9 +545,9 @@ public static Boolean evaluateSingle(String line, Function<String, String> place
 评估单个条件。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `line` | String | 条件表达式 |
+| 参数名                | 类型                       | 说明         |
+| --------------------- | -------------------------- | ------------ |
+| `line`                | String                     | 条件表达式   |
 | `placeholderReplacer` | Function\<String, String\> | 占位符替换器 |
 
 **返回值**：
@@ -571,13 +571,13 @@ public static boolean evaluate(
 评估条件列表。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `conditions` | List\<String\> | 条件列表 |
-| `conditionType` | String | 组合模式 |
-| `requiredCount` | Integer | 所需数量 |
-| `placeholderReplacer` | Function\<String, String\> | 占位符替换器 |
-| `invalidAsFailure` | boolean | 无效条件处理方式 |
+| 参数名                | 类型                       | 说明             |
+| --------------------- | -------------------------- | ---------------- |
+| `conditions`          | List\<String\>             | 条件列表         |
+| `conditionType`       | String                     | 组合模式         |
+| `requiredCount`       | Integer                    | 所需数量         |
+| `placeholderReplacer` | Function\<String, String\> | 占位符替换器     |
+| `invalidAsFailure`    | boolean                    | 无效条件处理方式 |
 
 **返回值**：`boolean` 结果
 
@@ -632,8 +632,8 @@ public ActionResult register(Action action)
 注册动作。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名   | 类型   | 说明     |
+| -------- | ------ | -------- |
 | `action` | Action | 动作实例 |
 
 **返回值**：`ActionResult` 注册结果
@@ -663,8 +663,8 @@ public void unregister(String actionId)
 注销动作。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名     | 类型   | 说明   |
+| ---------- | ------ | ------ |
 | `actionId` | String | 动作ID |
 
 ---
@@ -678,8 +678,8 @@ public Action get(String actionId)
 获取动作实例。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名     | 类型   | 说明                   |
+| ---------- | ------ | ---------------------- |
 | `actionId` | String | 动作ID（不区分大小写） |
 
 **返回值**：`Action` 或 `null`
@@ -695,8 +695,8 @@ public List<Action> byCategory(String category)
 按分类获取动作列表。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名     | 类型   | 说明     |
+| ---------- | ------ | -------- |
 | `category` | String | 分类名称 |
 
 **返回值**：`List<Action>`
@@ -738,13 +738,13 @@ public ActionExecutor(
 ```
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `plugin` | Plugin | 插件实例 |
-| `registry` | ActionRegistry | 动作注册表 |
-| `lineParser` | ActionLineParser | 行解析器 |
-| `placeholderRegistry` | PlaceholderRegistry | 占位符注册表 |
-| `templateRegistry` | ActionTemplateRegistry | 模板注册表 |
+| 参数名                | 类型                   | 说明         |
+| --------------------- | ---------------------- | ------------ |
+| `plugin`              | Plugin                 | 插件实例     |
+| `registry`            | ActionRegistry         | 动作注册表   |
+| `lineParser`          | ActionLineParser       | 行解析器     |
+| `placeholderRegistry` | PlaceholderRegistry    | 占位符注册表 |
+| `templateRegistry`    | ActionTemplateRegistry | 模板注册表   |
 
 ---
 
@@ -761,11 +761,11 @@ public CompletableFuture<ActionResult> execute(
 执行单个动作。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `context` | ActionContext | 执行上下文 |
-| `actionId` | String | 动作ID |
-| `arguments` | Map\<String, String\> | 参数映射 |
+| 参数名      | 类型                  | 说明       |
+| ----------- | --------------------- | ---------- |
+| `context`   | ActionContext         | 执行上下文 |
+| `actionId`  | String                | 动作ID     |
+| `arguments` | Map\<String, String\> | 参数映射   |
 
 **返回值**：`CompletableFuture<ActionResult>`
 
@@ -800,11 +800,11 @@ public CompletableFuture<ActionBatchResult> executeAll(
 批量执行动作行。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `context` | ActionContext | 执行上下文 |
-| `lines` | List\<String\> | 动作行列表 |
-| `stopOnFailure` | boolean | 失败时是否停止 |
+| 参数名          | 类型           | 说明           |
+| --------------- | -------------- | -------------- |
+| `context`       | ActionContext  | 执行上下文     |
+| `lines`         | List\<String\> | 动作行列表     |
+| `stopOnFailure` | boolean        | 失败时是否停止 |
 
 **返回值**：`CompletableFuture<ActionBatchResult>`
 
@@ -858,13 +858,13 @@ public static ActionContext create(
 创建执行上下文。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `sourcePlugin` | Plugin | 源插件实例 |
-| `player` | Player | 目标玩家 |
-| `phase` | String | 执行阶段标识 |
-| `silent` | boolean | 静默模式 |
-| `debug` | boolean | 调试模式 |
+| 参数名         | 类型    | 说明         |
+| -------------- | ------- | ------------ |
+| `sourcePlugin` | Plugin  | 源插件实例   |
+| `player`       | Player  | 目标玩家     |
+| `phase`        | String  | 执行阶段标识 |
+| `silent`       | boolean | 静默模式     |
+| `debug`        | boolean | 调试模式     |
 
 **返回值**：`ActionContext`
 
@@ -914,17 +914,17 @@ public ActionContext withPhase(String value)
 
 ### 访问器方法
 
-| 方法 | 返回类型 | 说明 |
-|------|---------|------|
-| `sourcePlugin()` | Plugin | 源插件实例 |
-| `player()` | Player | 目标玩家 |
-| `phase()` | String | 执行阶段 |
-| `silent()` | boolean | 是否静默模式 |
-| `debug()` | boolean | 是否调试模式 |
-| `placeholders()` | Map\<String, String\> | 占位符映射 |
-| `attributes()` | Map\<String, Object\> | 属性映射 |
-| `placeholder(key)` | String | 获取占位符值 |
-| `attribute(key)` | Object | 获取属性值 |
+| 方法               | 返回类型              | 说明         |
+| ------------------ | --------------------- | ------------ |
+| `sourcePlugin()`   | Plugin                | 源插件实例   |
+| `player()`         | Player                | 目标玩家     |
+| `phase()`          | String                | 执行阶段     |
+| `silent()`         | boolean               | 是否静默模式 |
+| `debug()`          | boolean               | 是否调试模式 |
+| `placeholders()`   | Map\<String, String\> | 占位符映射   |
+| `attributes()`     | Map\<String, Object\> | 属性映射     |
+| `placeholder(key)` | String                | 获取占位符值 |
+| `attribute(key)`   | Object                | 获取属性值   |
 
 ---
 
@@ -949,10 +949,10 @@ public static Integer tryParseInt(Object value, Integer defaultValue)
 
 安全解析整数。
 
-| 参数 | 类型 | 说明 |
-|------|------|------|
-| `value` | Object | 待解析值 |
-| `defaultValue` | int/Integer | 默认值 |
+| 参数           | 类型        | 说明     |
+| -------------- | ----------- | -------- |
+| `value`        | Object      | 待解析值 |
+| `defaultValue` | int/Integer | 默认值   |
 
 **返回值**：解析后的整数
 
@@ -1164,10 +1164,10 @@ public static String formatTemplate(String template, Map<String, ?> replacements
 格式化模板字符串。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `template` | String | 模板字符串 |
-| `replacements` | Map\<String, ?\> | 变量映射 |
+| 参数名         | 类型             | 说明       |
+| -------------- | ---------------- | ---------- |
+| `template`     | String           | 模板字符串 |
+| `replacements` | Map\<String, ?\> | 变量映射   |
 
 **示例**：
 
@@ -1222,8 +1222,8 @@ public static Component parse(String text)
 解析 MiniMessage 格式文本。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名 | 类型   | 说明                 |
+| ------ | ------ | -------------------- |
 | `text` | String | MiniMessage 格式文本 |
 
 **返回值**：`Component` 实例

@@ -42,9 +42,9 @@ public RecipeMatch findMatchingRecipe(Player player, GuiItems guiItems)
 查找匹配当前 GUI 物品的配方。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `player` | Player | 玩家实例 |
+| 参数名     | 类型     | 说明             |
+| ---------- | -------- | ---------------- |
+| `player`   | Player   | 玩家实例         |
 | `guiItems` | GuiItems | GUI 中的物品集合 |
 
 **返回值**：`RecipeMatch` 记录类
@@ -53,11 +53,11 @@ public RecipeMatch findMatchingRecipe(Player player, GuiItems guiItems)
 public record RecipeMatch(Recipe recipe, String errorKey, Map<String, Object> replacements)
 ```
 
-| 字段 | 说明 |
-|------|------|
-| `recipe` | 匹配的配方（未找到时为 null） |
-| `errorKey` | 错误消息键 |
-| `replacements` | 错误消息变量 |
+| 字段           | 说明                          |
+| -------------- | ----------------------------- |
+| `recipe`       | 匹配的配方（未找到时为 null） |
+| `errorKey`     | 错误消息键                    |
+| `replacements` | 错误消息变量                  |
 
 **示例**：
 
@@ -84,10 +84,10 @@ public ValidationResult canForge(Player player, Recipe recipe, GuiItems guiItems
 检查是否可以执行锻造。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `player` | Player | 玩家实例 |
-| `recipe` | Recipe | 配方实例 |
+| 参数名     | 类型     | 说明             |
+| ---------- | -------- | ---------------- |
+| `player`   | Player   | 玩家实例         |
+| `recipe`   | Recipe   | 配方实例         |
 | `guiItems` | GuiItems | GUI 中的物品集合 |
 
 **返回值**：`ValidationResult` 记录类
@@ -117,10 +117,10 @@ public ForgeResult executeForge(Player player, Recipe recipe, GuiItems guiItems)
 执行锻造操作。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `player` | Player | 玩家实例 |
-| `recipe` | Recipe | 配方实例 |
+| 参数名     | 类型     | 说明             |
+| ---------- | -------- | ---------------- |
+| `player`   | Player   | 玩家实例         |
+| `recipe`   | Recipe   | 配方实例         |
 | `guiItems` | GuiItems | GUI 中的物品集合 |
 
 **返回值**：`ForgeResult` 实例
@@ -165,12 +165,12 @@ public record GuiItems(
 )
 ```
 
-| 字段 | 说明 |
-|------|------|
-| `targetItem` | 目标物品 |
-| `blueprints` | 图纸物品映射（槽位 → 物品） |
-| `requiredMaterials` | 必需材料映射 |
-| `optionalMaterials` | 可选材料映射 |
+| 字段                | 说明                        |
+| ------------------- | --------------------------- |
+| `targetItem`        | 目标物品                    |
+| `blueprints`        | 图纸物品映射（槽位 → 物品） |
+| `requiredMaterials` | 必需材料映射                |
+| `optionalMaterials` | 可选材料映射                |
 
 ---
 
@@ -195,9 +195,9 @@ public boolean openForgeGui(Player player, Recipe recipe)
 打开指定配方的锻造界面。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `player` | Player | 玩家实例 |
+| 参数名   | 类型   | 说明                  |
+| -------- | ------ | --------------------- |
+| `player` | Player | 玩家实例              |
 | `recipe` | Recipe | 配方实例（可为 null） |
 
 **返回值**：`boolean` 是否成功打开
@@ -213,8 +213,8 @@ public boolean openGeneralForgeGui(Player player)
 打开通用锻造界面（自动匹配配方）。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名   | 类型   | 说明     |
+| -------- | ------ | -------- |
 | `player` | Player | 玩家实例 |
 
 **返回值**：`boolean` 是否成功打开
@@ -288,10 +288,10 @@ public boolean openRecipeBook(Player player, int page)
 打开配方图鉴界面。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `player` | Player | 玩家实例 |
-| `page` | int | 页码（从 0 开始） |
+| 参数名   | 类型   | 说明              |
+| -------- | ------ | ----------------- |
+| `player` | Player | 玩家实例          |
+| `page`   | int    | 页码（从 0 开始） |
 
 **返回值**：`boolean` 是否成功打开
 
@@ -338,8 +338,8 @@ public ItemSource identifyItem(ItemStack itemStack)
 识别物品的来源类型。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名      | 类型      | 说明     |
+| ----------- | --------- | -------- |
 | `itemStack` | ItemStack | 物品实例 |
 
 **返回值**：`ItemSource` 物品源
@@ -368,10 +368,10 @@ public boolean matchesSource(ItemStack itemStack, ItemSource source)
 检查物品是否匹配指定源。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `itemStack` | ItemStack | 物品实例 |
-| `source` | ItemSource | 目标物品源 |
+| 参数名      | 类型       | 说明       |
+| ----------- | ---------- | ---------- |
+| `itemStack` | ItemStack  | 物品实例   |
+| `source`    | ItemSource | 目标物品源 |
 
 **返回值**：`boolean` 是否匹配
 
@@ -386,10 +386,10 @@ public ItemStack createItem(ItemSource source, int amount)
 根据物品源创建物品。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名   | 类型       | 说明   |
+| -------- | ---------- | ------ |
 | `source` | ItemSource | 物品源 |
-| `amount` | int | 数量 |
+| `amount` | int        | 数量   |
 
 **返回值**：`ItemStack` 或 `null`
 
@@ -407,14 +407,14 @@ public final class Blueprint
 
 ### 属性访问器
 
-| 方法 | 返回类型 | 说明 |
-|------|---------|------|
-| `id()` | String | 图纸ID |
-| `displayName()` | String | 显示名称 |
-| `description()` | List\<String\> | 描述文本 |
-| `source()` | ItemSource | 物品源 |
-| `tags()` | List\<String\> | 标签列表 |
-| `forgeCapacity()` | int | 锻造容量 |
+| 方法              | 返回类型       | 说明     |
+| ----------------- | -------------- | -------- |
+| `id()`            | String         | 图纸ID   |
+| `displayName()`   | String         | 显示名称 |
+| `description()`   | List\<String\> | 描述文本 |
+| `source()`        | ItemSource     | 物品源   |
+| `tags()`          | List\<String\> | 标签列表 |
+| `forgeCapacity()` | int            | 锻造容量 |
 
 ### 实例方法
 
@@ -437,8 +437,8 @@ public boolean matchesSelector(Map<String, Object> selector)
 检查是否匹配选择器。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
+| 参数名     | 类型                  | 说明       |
+| ---------- | --------------------- | ---------- |
 | `selector` | Map\<String, Object\> | 选择器配置 |
 
 **选择器格式**：
@@ -476,15 +476,15 @@ public final class ForgeMaterial
 
 ### 属性访问器
 
-| 方法 | 返回类型 | 说明 |
-|------|---------|------|
-| `id()` | String | 材料ID |
-| `displayName()` | String | 显示名称 |
-| `description()` | List\<String\> | 描述文本 |
-| `source()` | ItemSource | 物品源 |
-| `capacityCost()` | int | 容量消耗 |
-| `priority()` | int | 优先级 |
-| `effects()` | List\<MaterialEffect\> | 效果列表 |
+| 方法             | 返回类型               | 说明     |
+| ---------------- | ---------------------- | -------- |
+| `id()`           | String                 | 材料ID   |
+| `displayName()`  | String                 | 显示名称 |
+| `description()`  | List\<String\>         | 描述文本 |
+| `source()`       | ItemSource             | 物品源   |
+| `capacityCost()` | int                    | 容量消耗 |
+| `priority()`     | int                    | 优先级   |
+| `effects()`      | List\<MaterialEffect\> | 效果列表 |
 
 ### 实例方法
 
@@ -530,22 +530,22 @@ public final class Recipe
 
 ### 属性访问器
 
-| 方法 | 返回类型 | 说明 |
-|------|---------|------|
-| `id()` | String | 配方ID |
-| `displayName()` | String | 显示名称 |
-| `targetItemSource()` | ItemSource | 目标物品源 |
-| `forgeCapacity()` | int | 锻造容量 |
-| `blueprintRequirements()` | List\<BlueprintRequirement\> | 图纸需求 |
-| `requiredMaterials()` | List\<RequiredMaterial\> | 必需材料 |
-| `optionalMaterials()` | OptionalMaterialsConfig | 可选材料配置 |
-| `conditionType()` | String | 条件类型 |
-| `conditions()` | List\<String\> | 条件列表 |
-| `quality()` | QualityConfig | 品质配置 |
-| `gui()` | GuiConfig | GUI配置 |
-| `result()` | ResultConfig | 结果配置 |
-| `permission()` | String | 权限节点 |
-| `action()` | ActionPhases | 操作阶段配置 |
+| 方法                      | 返回类型                     | 说明         |
+| ------------------------- | ---------------------------- | ------------ |
+| `id()`                    | String                       | 配方ID       |
+| `displayName()`           | String                       | 显示名称     |
+| `targetItemSource()`      | ItemSource                   | 目标物品源   |
+| `forgeCapacity()`         | int                          | 锻造容量     |
+| `blueprintRequirements()` | List\<BlueprintRequirement\> | 图纸需求     |
+| `requiredMaterials()`     | List\<RequiredMaterial\>     | 必需材料     |
+| `optionalMaterials()`     | OptionalMaterialsConfig      | 可选材料配置 |
+| `conditionType()`         | String                       | 条件类型     |
+| `conditions()`            | List\<String\>               | 条件列表     |
+| `quality()`               | QualityConfig                | 品质配置     |
+| `gui()`                   | GuiConfig                    | GUI配置      |
+| `result()`                | ResultConfig                 | 结果配置     |
+| `permission()`            | String                       | 权限节点     |
+| `action()`                | ActionPhases                 | 操作阶段配置 |
 
 ### 辅助方法
 
@@ -580,10 +580,10 @@ public void recordCraft(UUID playerId, String recipeId)
 记录玩家锻造历史。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `playerId` | UUID | 玩家UUID |
-| `recipeId` | String | 配方ID |
+| 参数名     | 类型   | 说明     |
+| ---------- | ------ | -------- |
+| `playerId` | UUID   | 玩家UUID |
+| `recipeId` | String | 配方ID   |
 
 ---
 
@@ -651,11 +651,11 @@ public void send(CommandSender sender, String key, Map<String, Object> replaceme
 发送消息给目标。
 
 **参数**：
-| 参数名 | 类型 | 说明 |
-|--------|------|------|
-| `sender` | CommandSender | 消息接收者 |
-| `key` | String | 消息键 |
-| `replacements` | Map\<String, Object\> | 变量替换 |
+| 参数名         | 类型                  | 说明       |
+| -------------- | --------------------- | ---------- |
+| `sender`       | CommandSender         | 消息接收者 |
+| `key`          | String                | 消息键     |
+| `replacements` | Map\<String, Object\> | 变量替换   |
 
 ---
 
@@ -715,23 +715,23 @@ recipes:
 
 ### 动作阶段
 
-| 阶段 | 触发时机 | 说明 |
-|------|---------|------|
-| `pre_forge` | 锻造开始前 | 执行前置动作（如提示、音效） |
+| 阶段         | 触发时机   | 说明                         |
+| ------------ | ---------- | ---------------------------- |
+| `pre_forge`  | 锻造开始前 | 执行前置动作（如提示、音效） |
 | `post_forge` | 锻造成功后 | 执行后置动作（如奖励、通知） |
-| `on_failure` | 锻造失败时 | 执行失败处理（如返还材料） |
+| `on_failure` | 锻造失败时 | 执行失败处理（如返还材料）   |
 
 ### 可用占位符
 
 在动作中可以使用以下占位符：
 
-| 占位符 | 说明 |
-|--------|------|
-| `%player_name%` | 玩家名称 |
-| `%forge_recipe_id%` | 配方ID |
-| `%forge_recipe_name%` | 配方显示名称 |
-| `%forge_quality%` | 品质名称 |
-| `%forge_multiplier%` | 品质倍率 |
+| 占位符                     | 说明         |
+| -------------------------- | ------------ |
+| `%player_name%`            | 玩家名称     |
+| `%forge_recipe_id%`        | 配方ID       |
+| `%forge_recipe_name%`      | 配方显示名称 |
+| `%forge_quality%`          | 品质名称     |
+| `%forge_multiplier%`       | 品质倍率     |
 | `%forge_result_item_name%` | 结果物品名称 |
 
 ### 通过 API 执行动作
