@@ -9,8 +9,8 @@ Emaki Attribute 提供了与 MythicMobs 的深度集成，允许在 MythicMobs �
 ## 前置要求
 
 - MythicMobs 5.0+
-- Emaki Attribute 1.0.0+
-- Emaki CoreLib 1.3.0+
+- Emaki Attribute 1.1.0+
+- Emaki CoreLib 1.4.0+
 
 ***
 
@@ -123,6 +123,8 @@ ComboStrike:
 | `damage_type`    | 伤害类型    |
 
 可在伤害阶段表达式中使用这些上下文值。
+
+这些参数会被收敛到 `DamageContextVariables` 中，并统一规范化为小写下划线键名。
 
 ***
 

@@ -14,7 +14,7 @@
 
 **解决方案**：
 
-1. 确认 `Emaki_CoreLib-1.3.0.jar` 已放入 `plugins/` 目录
+1. 确认 `Emaki_CoreLib-1.5.0.jar` 已放入 `plugins/` 目录
 2. 检查启动日志，确认 CoreLib 先于 Attribute 加载
 3. 在 `plugin.yml` 中确认依赖声明正确
 

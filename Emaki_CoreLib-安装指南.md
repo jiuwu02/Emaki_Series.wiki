@@ -27,7 +27,7 @@
 ```
 server/
 ├── plugins/
-│   └── Emaki_CoreLib-1.0.0.jar    ← 放置在这里
+│   └── Emaki_CoreLib-1.5.0.jar    ← 放置在这里
 ├── server.jar
 └── ...
 ```
@@ -62,7 +62,7 @@ plugins/
 
 ```yaml
 # Emaki CoreLib 默认配置
-config_version: "1.0.0"
+config_version: "1.3.0"
 
 text:
   # 默认消息前缀
@@ -84,7 +84,7 @@ gui:
 
 | 配置路径                            | 类型    | 默认值            | 说明                                |
 | ----------------------------------- | ------- | ----------------- | ----------------------------------- |
-| `config_version`                    | String  | "1.0.0"           | 配置文件版本号，请勿修改            |
+| `config_version`                    | String  | "1.3.0"           | 配置文件版本号，请勿修改            |
 | `text.default_prefix`               | String  | 见上方            | 默认消息前缀，支持 MiniMessage 格式 |
 | `item_source.allow_custom_registry` | Boolean | true              | 是否允许插件注册自定义物品源解析器  |
 | `gui.default_sound.sound`           | String  | "ui.button.click" | 默认点击音效名称                    |
@@ -97,7 +97,7 @@ gui:
 
 ```yaml
 # Emaki CoreLib 默认语言文件
-lang_version: "1.0.0"
+lang_version: "1.3.0"
 
 general:
   prefix: "<gray>[<gold>Emaki CoreLib</gold>]</gray>"
@@ -121,7 +121,7 @@ console:
     <dependency>
         <groupId>emaki.jiuwu.craft</groupId>
         <artifactId>emaki-corelib</artifactId>
-        <version>1.0.0</version>
+        <version>1.5.0</version>
         <scope>provided</scope>
     </dependency>
 </dependencies>
@@ -174,6 +174,16 @@ softdepend:
 2. 确认磁盘空间充足
 3. 尝试手动创建 `Emaki_CoreLib` 目录
 
+### Q: 升级后只想补默认项，不想覆盖自己改过的内容
+
+**说明**：CoreLib 会在版本变化时自动补齐默认文件中新增加、当前文件缺失的键，然后写回新的版本号。
+
+**建议**：
+1. 先备份现有配置
+2. 检查升级后的默认资源变化
+3. 让插件完成一次版本同步
+4. 再人工复核关键数值项
+
 ### Q: 与其他插件冲突
 
 **原因**：可能存在类路径冲突
@@ -202,6 +212,7 @@ softdepend:
 
 ## 下一步
 
+- [YAML工具](Emaki_CoreLib-YAML工具) - 了解共享 YAML 读写与版本同步
 - [GUI系统](Emaki_CoreLib-GUI系统) - 学习如何使用 GUI 框架
 - [物品源系统](Emaki_CoreLib-物品源系统) - 了解物品源管理
 - [API文档](Emaki_CoreLib-API接口文档) - 开始开发集成

@@ -9,7 +9,7 @@
 | Minecraft Server | 1.21     | 1.21+          |
 | 服务端类型       | Paper    | Paper (最新版) |
 | Java Runtime     | 21       | 21+            |
-| Emaki CoreLib    | 1.0.0    | 最新版         |
+| Emaki CoreLib    | 1.4.0+   | 最新版         |
 
 ### 可选依赖
 
@@ -27,7 +27,7 @@
 
 Emaki Forge 依赖 Emaki CoreLib，请先安装：
 
-1. 下载 `Emaki_CoreLib-x.x.x.jar`
+1. 下载 `Emaki_CoreLib-1.5.0.jar`
 2. 放入 `plugins` 目录
 3. 启动服务器确认 CoreLib 正常加载
 
@@ -67,7 +67,7 @@ Emaki Forge 依赖 Emaki CoreLib，请先安装：
 # 版本: 1.4.0
 
 # 配置文件版本号 (请勿修改)
-config_version: "1.0.0"
+config_version: "1.1"
 
 # 语言设置
 language: "zh_CN"
@@ -125,8 +125,10 @@ history:
   save_interval: 6000
 
 # 调试模式
-debug: false
+  debug: false
 ```
+
+Forge 现在也会通过 CoreLib 的 YAML 工具在版本变化时补齐缺失键，同时保留你手动改过的字段。
 
 ### 配置项说明
 
@@ -134,7 +136,7 @@ debug: false
 
 | 配置路径               | 类型    | 默认值  | 说明                 |
 | ---------------------- | ------- | ------- | -------------------- |
-| `config_version`       | String  | "1.0.0" | 配置文件版本         |
+| `config_version`       | String  | "1.1"   | 配置文件版本         |
 | `language`             | String  | "zh_CN" | 语言文件名           |
 | `release_default_data` | Boolean | true    | 是否释放默认数据文件 |
 

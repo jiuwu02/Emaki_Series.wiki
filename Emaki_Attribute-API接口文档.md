@@ -225,9 +225,9 @@ public void unregisterContributionProvider(String providerId)
 ```java
 public void applyDamage(LivingEntity attacker,
                         LivingEntity target,
-                        Projectile projectile,
+                        String damageTypeId,
                         double baseDamage,
-                        Map<String, Object> context)
+                        DamageContextVariables context)
 ```
 
 应用伤害计算。
@@ -237,19 +237,33 @@ public void applyDamage(LivingEntity attacker,
 | ------------ | ------------ | ------------------- |
 | `attacker`   | LivingEntity | 攻击者（可为 null） |
 | `target`     | LivingEntity | 目标                |
-| `projectile` | Projectile   | 投射物（可为 null） |
+| `damageTypeId` | String     | 伤害类型ID（可为 null） |
 | `baseDamage` | double       | 基础伤害            |
 | `context`    | Map          | 上下文信息          |
 
 **示例**：
 
 ```java
-Map<String, Object> context = new LinkedHashMap<>();
-context.put("cause", "CUSTOM");
-context.put("damage_type", "spell");
+DamageContextVariables context = DamageContextVariables.builder()
+    .put("cause", "CUSTOM")
+    .put("damage_type", "spell")
+    .build();
 
-service.applyDamage(attacker, target, null, 100.0, context);
+service.applyDamage(attacker, target, "spell", 100.0, context);
 ```
+
+---
+
+### applyProjectileDamage()
+
+```java
+public boolean applyProjectileDamage(Projectile projectile,
+                                     LivingEntity target,
+                                     double baseDamage,
+                                     DamageContextVariables context)
+```
+
+应用投射物伤害计算。
 
 ---
 
@@ -322,10 +336,11 @@ public DamageResult resolve(DamageRequest request, DamageTypeDefinition definiti
 
 ```java
 DamageRequest request = new DamageRequest(
+    "physical",
     baseDamage,
     attackerSnapshot,
     targetSnapshot,
-    context
+    DamageContextVariables.builder().put("cause", "ENTITY_ATTACK").build()
 );
 
 DamageTypeDefinition damageType = service.resolveDamageType("physical");
@@ -520,6 +535,7 @@ public final class EmakiAttributeDamageEvent extends Event implements Cancellabl
 | `isCritical()`           | boolean               | 是否暴击              |
 | `getRoll()`              | double                | 随机值（0-100）       |
 | `getContext()`           | Map\<String, Object\> | 上下文信息            |
+| `getVariables()`         | DamageContextVariables | 规范化上下文变量      |
 | `getDamageResult()`      | DamageResult          | 伤害结果              |
 | `getFinalDamage()`       | double                | 最终伤害              |
 | `setFinalDamage(double)` | void                  | 修改最终伤害          |
@@ -575,6 +591,37 @@ public record AttributeSnapshot(
 
 ---
 
+### DamageContextVariables
+
+```java
+public record DamageContextVariables(
+    Map<String, Object> values
+)
+```
+
+上下文变量包装对象，会把键规范化为小写下划线格式。
+
+---
+
+### DamageContext
+
+```java
+public record DamageContext(
+    LivingEntity attacker,
+    LivingEntity target,
+    Projectile projectile,
+    EntityDamageEvent.DamageCause cause,
+    String damageTypeId,
+    double sourceDamage,
+    double baseDamage,
+    AttributeSnapshot attackerSnapshot,
+    AttributeSnapshot targetSnapshot,
+    DamageContextVariables variables
+)
+```
+
+---
+
 ### AttributeDefinition
 
 ```java
@@ -608,7 +655,27 @@ public record DamageTypeDefinition(
     Set<String> allowedEvents,          // 允许事件
     boolean hardLock,                   // 硬锁定
     List<DamageStageDefinition> stages, // 伤害阶段
-    String description                  // 描述
+    RecoveryDefinition recovery,        // 回复定义
+    String description,                 // 描述
+    String attackerMessage,             // 攻击者消息
+    String targetMessage                // 目标消息
+)
+```
+
+---
+
+### RecoveryDefinition
+
+```java
+public record RecoveryDefinition(
+    DamageStageSource source,
+    DamageStageSource resistanceSource,
+    List<String> flatAttributes,
+    List<String> percentAttributes,
+    List<String> resistanceAttributes,
+    String expression,
+    Double minResult,
+    Double maxResult
 )
 ```
 
@@ -642,10 +709,7 @@ public record DamageStageDefinition(
 
 ```java
 public record DamageRequest(
-    double baseDamage,              // 基础伤害
-    AttributeSnapshot attackerSnapshot, // 攻击者快照
-    AttributeSnapshot targetSnapshot,   // 目标快照
-    Map<String, Object> context     // 上下文
+    DamageContext damageContext
 )
 ```
 
@@ -660,7 +724,7 @@ public record DamageResult(
     boolean critical,           // 是否暴击
     double roll,                // 随机值
     Map<String, Double> stageValues, // 阶段值
-    Map<String, Object> context // 上下文
+    DamageContext damageContext // 上下文
 )
 ```
 

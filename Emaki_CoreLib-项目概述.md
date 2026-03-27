@@ -22,6 +22,7 @@
 | 动作系统       | 面向配置执行的动作注册、解析与调度             |
 | 占位符         | 对 PlaceholderAPI 与内部上下文占位符的统一解析 |
 | 经济桥接       | 对 Vault、CoinsEngine 等经济实现的适配         |
+| YAML 工具      | 统一配置读写、版本同步与嵌套合并               |
 | 数学与文本工具 | 公共数值工具、文本格式化与消息处理             |
 
 ## 技术基线
@@ -48,7 +49,8 @@ emaki.jiuwu.craft.corelib
 ├── math
 ├── action
 ├── placeholder
-└── text
+├── text
+└── yaml
 ```
 
 ## 依赖关系
@@ -67,6 +69,7 @@ Emaki CoreLib
 - 为 Emaki 系列插件提供统一的基础框架。
 - 为独立业务插件提供 GUI、表达式、条件与动作执行能力。
 - 作为 Paper 插件项目的公共组件层，减少同类实现重复建设。
+- 作为共享 YAML 基础层，统一默认资源复制、版本同步与目录加载。
 
 ## 部署说明
 
@@ -77,6 +80,7 @@ Emaki CoreLib
 ## 后续阅读
 
 - [安装指南](Emaki_CoreLib-安装指南)
+- [YAML 工具](Emaki_CoreLib-YAML工具)
 - [GUI 系统](Emaki_CoreLib-GUI系统)
 - [物品源系统](Emaki_CoreLib-物品源系统)
 - [动作系统](Emaki_CoreLib-动作系统)
@@ -90,7 +94,7 @@ Emaki CoreLib
 <dependency>
     <groupId>emaki.jiuwu.craft</groupId>
     <artifactId>emaki-corelib</artifactId>
-    <version>1.0.0</version>
+    <version>1.5.0</version>
     <scope>provided</scope>
 </dependency>
 ```

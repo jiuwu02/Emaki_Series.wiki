@@ -2,7 +2,7 @@
 
 ## 概述
 
-伤害系统是 Emaki Attribute 的核心计算模块，负责处理所有伤害相关的逻辑。该系统采用可配置的阶段化计算流程，支持多种伤害类型、暴击机制、防御计算等功能。
+伤害系统是 Emaki Attribute 的核心计算模块，负责处理所有伤害相关的逻辑。该系统采用可配置的阶段化计算流程，并把“伤害类型”当作战斗协议层来使用，因此不仅支持数值计算，还支持吸血回复、战斗消息与原版伤害源接管。
 
 ***
 
@@ -20,7 +20,10 @@ public record DamageTypeDefinition(
     Set<String> allowedEvents,          // 允许的触发事件
     boolean hardLock,                   // 是否硬锁定
     List<DamageStageDefinition> stages, // 伤害阶段列表
-    String description                  // 描述
+    RecoveryDefinition recovery,        // 吸血/回复定义
+    String description,                 // 描述
+    String attackerMessage,             // 攻击者消息
+    String targetMessage                // 目标消息
 )
 ```
 
@@ -81,6 +84,82 @@ public record DamageStageDefinition(
 | ---------- | ---------------- | ------------------------------------ |
 | `ADD`      | 加法（伤害增加） | `(input + flat) × (1 + percent/100)` |
 | `SUBTRACT` | 减法（伤害减免） | `(input - flat) × (1 - percent/100)` |
+
+***
+
+## 上下文变量
+
+`DamageContextVariables` 是当前伤害链路使用的上下文包装对象，内部会把键统一规范化为小写下划线格式。
+
+它主要用于：
+
+- `DamageRequest`
+- `DamageResult`
+- `DamageContext`
+- 自定义表达式
+- 伤害来源规则
+- MythicMobs 参数透传
+
+这样可以逐步避免在伤害链路里到处传递松散的 `Map<String, Object>`。
+
+***
+
+## 伤害类型职责
+
+伤害类型现在负责三类事情：
+
+1. 计算：由 `stages` 顺序计算最终伤害
+2. 回复：由 `recovery` 决定是否触发吸血或其它回复
+3. 反馈：由 `attacker_message` 和 `target_message` 决定是否发送消息
+
+如果消息键为空，插件不会发送对应消息。
+
+---
+
+### 回复定义（RecoveryDefinition）
+
+```java
+public record RecoveryDefinition(
+    DamageStageSource source,              // 回复来源
+    DamageStageSource resistanceSource,    // 回复抗性来源
+    List<String> flatAttributes,           // 固定回复属性
+    List<String> percentAttributes,        // 百分比回复属性
+    List<String> resistanceAttributes,     // 抗性属性
+    String expression,                    // 自定义表达式
+    Double minResult,                     // 最小结果
+    Double maxResult                      // 最大结果
+)
+```
+
+当前默认语义里：
+
+- `lifesteal` 表示百分比吸血
+- `percentage_lifesteal` 表示固定吸血
+- `lifesteal_resistance` 表示吸血抗性
+
+---
+
+### 允许伤害来源（allowed_damage_causes）
+
+`allowed_damage_causes` 用来接管原版伤害来源。例如玩家受到窒息伤害时，可以把 `SUFFOCATION` 绑定成物理伤害，并指定固定伤害值。
+
+示例：
+
+```yaml
+allowed_damage_causes:
+  - cause: SUFFOCATION
+    damage_type: physical
+    damage: 1
+```
+
+也可以使用简写字符串：
+
+```yaml
+allowed_damage_causes:
+  - SUFFOCATION
+```
+
+字符串写法只表示“允许该伤害源并使用默认伤害类型”；完整写法则可以同时覆盖 `damage_type`、`damage`、`enabled` 和 `context`。
 
 ***
 
@@ -167,26 +246,34 @@ allowed_events:
   - ENTITY_ATTACK
   - ENTITY_SWEEP_ATTACK
 hard_lock: true
-stages:
-  - id: attack
-    kind: FLAT_PERCENT
+  stages:
+    - id: attack
+      kind: FLAT_PERCENT
+      source: ATTACKER
+      mode: ADD
+      flat_attributes: [physical_attack]
+      percent_attributes: [final_physical_damage]
+    - id: crit
+      kind: CUSTOM
+      source: ATTACKER
+      chance_attributes: [physical_crit_chance]
+      multiplier_attributes: [physical_crit_multiplier]
+      expression: "{input} * (1 + ({crit} * ({multiplier} / 100)))"
+    - id: defense
+      kind: FLAT_PERCENT
+      source: TARGET
+      mode: SUBTRACT
+      flat_attributes: [physical_armor]
+  recovery:
     source: ATTACKER
-    mode: ADD
-    flat_attributes: [physical_attack]
-    percent_attributes: [physical_damage_bonus]
-  - id: crit
-    kind: CUSTOM
-    source: ATTACKER
-    chance_attributes: [physical_crit_rate]
-    multiplier_attributes: [physical_crit_damage]
-    expression: "{input} * (1 + ({crit} * ({multiplier} / 100)))"
-  - id: defense
-    kind: FLAT_PERCENT
-    source: TARGET
-    mode: SUBTRACT
-    flat_attributes: [physical_defense]
-description: "Physical damage resolved entirely through Emaki attributes."
-```
+    resistance_source: TARGET
+    flat_attributes: [flat_lifesteal]
+    percent_attributes: [percent_lifesteal]
+    resistance_attributes: [lifesteal_resistance]
+  attacker_message: "<gray>[<gold>{damage_type}</gold>]</gray> <green>你对 <white>{target}</white> 造成了 <yellow>{final_damage}</yellow> 点伤害</green>{critical_suffix}"
+  target_message: "<gray>[<gold>{damage_type}</gold>]</gray> <red>{attacker}</red> 对你造成了 <yellow>{final_damage}</yellow> 点伤害{critical_suffix}"
+  description: "Physical damage resolved entirely through Emaki attributes."
+  ```
 
 ### 远程伤害配置
 
@@ -197,25 +284,33 @@ aliases: [projectile_damage, ranged]
 allowed_events:
   - PROJECTILE_HIT
 hard_lock: true
-stages:
-  - id: attack
-    kind: FLAT_PERCENT
+  stages:
+    - id: attack
+      kind: FLAT_PERCENT
+      source: ATTACKER
+      mode: ADD
+      flat_attributes: [projectile_attack]
+      percent_attributes: [projectile_damage_bonus]
+    - id: crit
+      kind: CUSTOM
+      source: ATTACKER
+      chance_attributes: [projectile_crit_chance]
+      multiplier_attributes: [projectile_crit_multiplier]
+      expression: "{input} * (1 + ({crit} * ({multiplier} / 100)))"
+    - id: defense
+      kind: FLAT_PERCENT
+      source: TARGET
+      mode: SUBTRACT
+      flat_attributes: [projectile_armor]
+  recovery:
     source: ATTACKER
-    mode: ADD
-    flat_attributes: [projectile_attack]
-    percent_attributes: [projectile_damage_bonus]
-  - id: crit
-    kind: CUSTOM
-    source: ATTACKER
-    chance_attributes: [projectile_crit_rate]
-    multiplier_attributes: [projectile_crit_damage]
-    expression: "{input} * (1 + ({crit} * ({multiplier} / 100)))"
-  - id: defense
-    kind: FLAT_PERCENT
-    source: TARGET
-    mode: SUBTRACT
-    flat_attributes: [projectile_defense]
-```
+    resistance_source: TARGET
+    flat_attributes: [flat_lifesteal]
+    percent_attributes: [percent_lifesteal]
+    resistance_attributes: [lifesteal_resistance]
+  attacker_message: "<gray>[<gold>{damage_type}</gold>]</gray> <green>你对 <white>{target}</white> 造成了 <yellow>{final_damage}</yellow> 点伤害</green>{critical_suffix}"
+  target_message: "<gray>[<gold>{damage_type}</gold>]</gray> <red>{attacker}</red> 对你造成了 <yellow>{final_damage}</yellow> 点伤害{critical_suffix}"
+  ```
 
 ### 法术伤害配置
 
@@ -225,25 +320,33 @@ display_name: "法术伤害"
 aliases: [magic, spell_damage]
 allowed_events: []
 hard_lock: false
-stages:
-  - id: attack
-    kind: FLAT_PERCENT
+  stages:
+    - id: attack
+      kind: FLAT_PERCENT
+      source: ATTACKER
+      mode: ADD
+      flat_attributes: [spell_attack]
+      percent_attributes: [spell_damage_bonus]
+    - id: crit
+      kind: CUSTOM
+      source: ATTACKER
+      chance_attributes: [magic_crit_rate]
+      multiplier_attributes: [magic_crit_damage]
+      expression: "{input} * (1 + ({crit} * ({multiplier} / 100)))"
+    - id: defense
+      kind: FLAT_PERCENT
+      source: TARGET
+      mode: SUBTRACT
+      flat_attributes: [spell_defense]
+  recovery:
     source: ATTACKER
-    mode: ADD
-    flat_attributes: [spell_attack]
-    percent_attributes: [spell_damage_bonus]
-  - id: crit
-    kind: CUSTOM
-    source: ATTACKER
-    chance_attributes: [spell_crit_rate]
-    multiplier_attributes: [spell_crit_damage]
-    expression: "{input} * (1 + ({crit} * ({multiplier} / 100)))"
-  - id: defense
-    kind: FLAT_PERCENT
-    source: TARGET
-    mode: SUBTRACT
-    flat_attributes: [spell_defense]
-```
+    resistance_source: TARGET
+    flat_attributes: [flat_lifesteal]
+    percent_attributes: [percent_lifesteal]
+    resistance_attributes: [lifesteal_resistance]
+  attacker_message: "<gray>[<gold>{damage_type}</gold>]</gray> <green>你对 <white>{target}</white> 造成了 <yellow>{final_damage}</yellow> 点伤害</green>{critical_suffix}"
+  target_message: "<gray>[<gold>{damage_type}</gold>]</gray> <red>{attacker}</red> 对你造成了 <yellow>{final_damage}</yellow> 点伤害{critical_suffix}"
+  ```
 
 ***
 
@@ -259,7 +362,10 @@ stages:
 | `allowed_events` | Set     | 否   | 允许的触发事件，空表示全部允许 |
 | `hard_lock`      | boolean | 否   | 是否硬锁定（取消原版伤害）     |
 | `stages`         | List    | 否   | 伤害阶段列表                   |
+| `recovery`       | Object  | 否   | 吸血/回复定义                  |
 | `description`    | String  | 否   | 描述                           |
+| `attacker_message` | String | 否   | 攻击者看到的战斗消息           |
+| `target_message`    | String | 否   | 受击者看到的战斗消息           |
 
 ### 阶段配置
 

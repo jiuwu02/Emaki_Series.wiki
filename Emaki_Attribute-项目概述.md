@@ -2,7 +2,7 @@
 
 ## 概述
 
-Emaki Attribute 是 Emaki 系列插件的核心属性系统，为 Minecraft 服务器提供完整的 RPG 属性框架。该插件实现了属性定义、词条解析、伤害计算、资源管理（生命值/法力值）等核心功能，支持与其他插件深度集成，打造沉浸式的 RPG 游戏体验。
+Emaki Attribute 是 Emaki 系列插件的核心属性系统，为 Minecraft 服务器提供完整的 RPG 属性与战斗框架。该插件实现了属性定义、词条解析、伤害协议、资源管理（生命值/法力值）与战斗反馈等核心功能，支持与其他插件深度集成，打造沉浸式的 RPG 游戏体验。
 
 ***
 
@@ -12,8 +12,11 @@ Emaki Attribute 是 Emaki 系列插件的核心属性系统，为 Minecraft 服�
 | ------------------- | ---------------------------------------------------------------- |
 | **属性系统**        | 灵活的属性定义，支持多种数值类型（固定值、百分比、几率、回复等） |
 | **词条解析**        | 从物品描述（Lore）自动解析属性，支持自定义格式与正则匹配         |
-| **伤害引擎**        | 可配置的伤害计算流程，支持暴击、防御、伤害类型等                 |
+| **伤害协议层**      | 伤害类型不只负责数值计算，还负责消息、吸血回复与伤害源接管       |
+| **伤害引擎**        | 可配置的阶段化伤害计算流程，支持暴击、防御、上下文变量等         |
 | **资源管理**        | 生命值、法力值等资源系统，支持上限计算与自动回复                 |
+| **属性平衡**        | 通过属性语义表和默认权重表统一计算 `attribute_power`            |
+| **迁移同步**        | 默认配置、语言与目录资源支持版本变化后的缺失键自动补全           |
 | **MythicMobs 集成** | 与 MythicMobs 深度集成，支持技能伤害计算                         |
 | **API 扩展**        | 完整的 API 接口，支持第三方插件贡献属性值                        |
 
@@ -31,6 +34,9 @@ EmakiAttributePlugin
     │       └── DamageTypeDefinition (伤害类型定义)
     │               └── DamageStageDefinition (伤害阶段)
     │
+    ├── AttributeBalanceRegistry (属性平衡注册表)
+    │       └── AttributeSemanticDefinition (属性语义定义)
+    │
     ├── DefaultProfileRegistry (默认配置注册表)
     │       └── DefaultProfile (默认配置)
     │               ├── ResourceDefinition (资源定义)
@@ -42,6 +48,7 @@ EmakiAttributePlugin
     ├── AttributeService (属性服务)
     │       ├── LoreParser (词条解析器)
     │       ├── DamageEngine (伤害引擎)
+    │       ├── DamageContextVariables / DamageContext
     │       └── 属性快照收集与缓存
     │
     └── AttributeListener (事件监听器)
@@ -70,6 +77,15 @@ EmakiAttributePlugin
 
 ***
 
+## 当前设计重点
+
+- 伤害类型现在承担“战斗协议层”的职责，不只是数值公式容器。
+- 默认配置、语言与目录资源都采用嵌套 YAML，并支持版本变化后的缺失键补全。
+- `attribute_power` 的权重由 `attribute_balance.yml` 统一管理。
+- 伤害上下文已经收敛到 `DamageContextVariables`，后续会继续减少松散 `Map` 入口。
+
+***
+
 ## 模块组成
 
 ```
@@ -80,12 +96,14 @@ emaki.jiuwu.craft.attribute
     │   ├── AttributeContributionProvider  # 属性贡献提供者接口
     │   └── EmakiAttributeDamageEvent      # 伤害事件
     │
-    ├── model/                  # 数据模型
-    │   ├── AttributeDefinition      # 属性定义
-    │   ├── AttributeSnapshot        # 属性快照
-    │   ├── AttributeValueKind       # 属性值类型
-    │   ├── AttributeTargetType      # 属性目标类型
-    │   ├── DamageTypeDefinition     # 伤害类型定义
+      ├── model/                  # 数据模型
+      │   ├── AttributeDefinition      # 属性定义
+      │   ├── AttributeSnapshot        # 属性快照
+      │   ├── DamageContextVariables   # 伤害上下文变量
+      │   ├── DamageContext            # 伤害上下文
+      │   ├── AttributeValueKind       # 属性值类型
+      │   ├── AttributeTargetType      # 属性目标类型
+      │   ├── DamageTypeDefinition     # 伤害类型定义
     │   ├── DamageStageDefinition    # 伤害阶段定义
     │   ├── DamageRequest            # 伤害请求
     │   ├── DamageResult             # 伤害结果
@@ -120,7 +138,7 @@ emaki.jiuwu.craft.attribute
 
 ### 1. 安装插件
 
-将 `Emaki_Attribute-1.0.0.jar` 放入服务器的 `plugins/` 目录，确保已安装 Emaki CoreLib。
+将 `Emaki_Attribute-1.1.0.jar` 放入服务器的 `plugins/` 目录，确保已安装 Emaki CoreLib。
 
 ### 2. 首次启动
 
@@ -131,6 +149,7 @@ plugins/Emaki_Attribute/
     ├── defaults/
     │   ├── config.yml              # 主配置
     │   ├── global.yml              # 全局默认配置
+    │   ├── attribute_balance.yml   # 属性语义与权重表
     │   ├── attributes/             # 属性定义
     │   │   ├── health.yml
     │   │   ├── mana.yml
@@ -153,6 +172,8 @@ plugins/Emaki_Attribute/
 ```
 /emakiattribute lint
 ```
+
+如果你是从旧版本升级，插件会在加载时根据版本键自动补齐新增默认项，并保留你手动改过的配置值。
 
 ***
 
@@ -198,12 +219,16 @@ Emaki Attribute 内置了完整的 RPG 属性体系：
 | 属性 ID                | 显示名称     | 类型    | 说明             |
 | ---------------------- | ------------ | ------- | ---------------- |
 | `attribute_power`      | 战斗力       | DERIVED | 综合战斗力评估   |
-| `attack_speed`         | 攻击速度     | SKILL   | 攻击速度加成     |
+| `attack_speed`         | 物品冷却     | SKILL   | 手持物品使用冷却 |
 | `dodge_chance`         | 闪避几率     | CHANCE  | 闪避攻击的几率   |
-| `lifesteal`            | 生命偷取     | FLAT    | 攻击时偷取生命值 |
-| `lifesteal_resistance` | 生命偷取抗性 | FLAT    | 抵抗生命偷取     |
+| `speed`                | 移动速度     | PERCENT | 按当前速度百分比增加 |
+| `movement_speed`       | 移动速度     | FLAT    | 按每秒方块数增加 |
+| `lifesteal`            | 百分比吸血   | PERCENT | 按造成伤害百分比回复 |
+| `percentage_lifesteal` | 固定吸血     | FLAT    | 按固定数值回复生命 |
+| `lifesteal_resistance` | 吸血抗性     | FLAT    | 降低敌方吸血效果 |
 | `real_damage`          | 真实伤害     | FLAT    | 无视防御的伤害   |
-| `movement_speed`       | 移动速度     | PERCENT | 移动速度加成     |
+| `entity_scale`         | 实体体型     | FLAT    | 调整实体体型大小 |
+| `entity_interaction_range` | 交互范围 | FLAT    | 增加实体交互范围 |
 
 ***
 
@@ -218,11 +243,20 @@ Emaki Attribute 内置了完整的 RPG 属性体系：
 
 ***
 
+## 属性平衡表
+
+当前版本新增了 `attribute_balance.yml`，用于维护属性语义和默认权重。
+
+详情请见：[属性平衡](Emaki_Attribute-属性平衡)
+
+***
+
 ## 后续阅读
 
 - [安装指南](Emaki_Attribute-安装指南) - 详细的安装与配置说明
 - [属性系统](Emaki_Attribute-属性系统) - 属性定义与词条解析
 - [伤害系统](Emaki_Attribute-伤害系统) - 伤害计算流程
+- [属性平衡](Emaki_Attribute-属性平衡) - 属性语义与默认权重
 - [资源系统](Emaki_Attribute-资源系统) - 生命值与法力值管理
 - [MythicMobs 集成](Emaki_Attribute-MythicMobs集成) - MythicMobs 技能与条件
 - [API 接口文档](Emaki_Attribute-API接口文档) - 开发者接口参考

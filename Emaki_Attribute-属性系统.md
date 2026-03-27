@@ -27,7 +27,8 @@ public record AttributeDefinition(
     int priority,               // 优先级
     String loreFormatId,        // 词条格式ID
     List<String> lorePatterns,  // 词条匹配正则
-    String description          // 描述
+    String description,         // 描述
+    double attributePower       // 属性战斗力权重
 )
 ```
 
@@ -104,6 +105,18 @@ description: "Adds flat physical damage."
 | `lore_format_id` | String  | 否   | 词条格式ID                           |
 | `lore_patterns`  | List    | 否   | 词条匹配正则表达式列表               |
 | `description`    | String  | 否   | 属性描述                             |
+| `attribute_power`| double  | 否   | 属性战斗力权重，供 `attribute_power` 计算 |
+
+### 词条书写建议
+
+当前默认的 `lore_patterns` 仍然建议使用“名称在前、数值在后”的写法，例如：
+
+```yaml
+lore_patterns:
+  - '^物理伤害\s*([+-]?\d+(?:\.\d+)?)$'
+```
+
+这种写法更适合中文或国风物品文案，也更容易和 MiniMessage 展示保持一致。
 
 ***
 
@@ -237,6 +250,14 @@ AttributeSnapshot
 - **分区**：`combat`
 - **键**：`snapshot`、`source_signature`
 - **失效条件**：装备变更、贡献提供者变更
+
+***
+
+## 属性平衡与战斗力
+
+属性平衡表会为每个属性维护一个默认权重，最终由 `attribute_balance.yml` 统一参与 `attribute_power` 计算。
+
+相关页面： [属性平衡](Emaki_Attribute-属性平衡)
 
 ***
 

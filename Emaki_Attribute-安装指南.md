@@ -20,7 +20,7 @@
 
 | 插件                                    | 是否必需 | 说明                    |
 | --------------------------------------- | -------- | ----------------------- |
-| [Emaki CoreLib](Emaki_CoreLib-安装指南) | **必需** | 核心基础库，版本 1.3.0+ |
+| [Emaki CoreLib](Emaki_CoreLib-安装指南) | **必需** | 核心基础库，版本 1.4.0+ |
 | MythicMobs                              | 可选     | 怪物与技能系统集成      |
 | PlaceholderAPI                          | 可选     | 占位符支持              |
 
@@ -32,13 +32,13 @@
 
 确保已正确安装 Emaki CoreLib：
 
-1. 下载 `Emaki_CoreLib-1.3.0.jar`
+1. 下载 `Emaki_CoreLib-1.5.0.jar`
 2. 放入 `plugins/` 目录
 3. 启动服务器验证插件加载成功
 
 ### 第二步：安装 Emaki Attribute
 
-1. 下载 `Emaki_Attribute-1.0.0.jar`
+1. 下载 `Emaki_Attribute-1.1.0.jar`
 2. 放入 `plugins/` 目录
 3. 启动服务器
 
@@ -67,6 +67,9 @@ Emaki_Attribute/
     └── defaults/
         ├── config.yml              # 主配置文件
         ├── global.yml              # 全局默认配置
+        ├── attribute_balance.yml   # 属性语义与权重表
+        ├── lang/                   # 语言文件
+        │   └── zh_CN.yml
         ├── attributes/             # 属性定义目录
         │   ├── health.yml
         │   ├── mana.yml
@@ -87,10 +90,19 @@ Emaki_Attribute/
         │   ├── spell_damage_bonus.yml
         │   ├── health_regen.yml
         │   ├── mana_regen.yml
-        │   ├── skill_damage_bonus.yml
-        │   ├── skill_crit_rate.yml
-        │   ├── skill_crit_damage.yml
-        │   └── skill_cdr.yml
+          │   ├── skill_damage_bonus.yml
+          │   ├── skill_crit_rate.yml
+          │   ├── skill_crit_damage.yml
+          │   └── skill_cdr.yml
+          │   ├── attack_speed.yml
+          │   ├── movement_speed.yml
+          │   ├── speed.yml
+          │   ├── lifesteal.yml
+          │   ├── percentage_lifesteal.yml
+          │   ├── lifesteal_resistance.yml
+          │   ├── dodge_chance.yml
+          │   ├── real_damage.yml
+          │   └── attribute_power.yml
         ├── damage_types/           # 伤害类型目录
         │   ├── physical.yml
         │   ├── projectile.yml
@@ -110,12 +122,16 @@ Emaki_Attribute/
 ### config.yml
 
 ```yaml
+config_version: "1.0"
 debug: false                      # 调试模式
 hard_lock_damage: true            # 是否硬锁定伤害（取消原版伤害，由插件接管）
 default_damage_type: physical     # 默认伤害类型
 regen_interval_ticks: 20          # 资源回复检测间隔（tick）
 sync_delay_ticks: 1               # 属性同步延迟（tick）
-allowed_damage_causes: []         # 允许的伤害来源（空=全部允许）
+allowed_damage_causes:
+  - cause: SUFFOCATION
+    damage_type: physical
+    damage: 1         # 允许的伤害来源（可映射到伤害类型与固定伤害）
 ```
 
 ### 配置项详解
@@ -127,7 +143,7 @@ allowed_damage_causes: []         # 允许的伤害来源（空=全部允许）
 | `default_damage_type`   | String  | physical | 未指定伤害类型时使用的默认类型                                    |
 | `regen_interval_ticks`  | int     | 20       | 资源回复检测间隔，20tick = 1秒                                    |
 | `sync_delay_ticks`      | int     | 1        | 装备变更后属性同步延迟                                            |
-| `allowed_damage_causes` | List    | []       | 允许的伤害来源白名单，空列表表示允许全部                          |
+| `allowed_damage_causes` | List    | []       | 允许的伤害来源白名单，可映射伤害类型与固定伤害                     |
 
 ***
 
@@ -181,7 +197,7 @@ attributes:
 
 ```
 Emaki_Attribute/
-    ├── defaults/           # 默认配置（会被覆盖）
+    ├── defaults/           # 默认配置（版本同步时只补缺失项）
     ├── attributes/         # 自定义属性
     ├── damage_types/       # 自定义伤害类型
     ├── lore_formats/       # 自定义词条格式
@@ -191,8 +207,9 @@ Emaki_Attribute/
 ### 加载顺序
 
 1. 加载 `defaults/` 目录下的默认配置
-2. 加载根目录下的自定义配置（覆盖同名配置）
-3. 按文件名字母顺序加载
+2. 如果版本号变化，只补齐默认文件中新增加的缺失键
+3. 加载根目录下的自定义配置（覆盖同名配置）
+4. 按文件名字母顺序加载
 
 ***
 
@@ -266,4 +283,5 @@ Skills:
 
 - [属性系统](Emaki_Attribute-属性系统) - 了解属性定义与词条解析
 - [伤害系统](Emaki_Attribute-伤害系统) - 配置伤害计算流程
+- [属性平衡](Emaki_Attribute-属性平衡) - 理解属性语义与默认权重
 - [API 接口文档](Emaki_Attribute-API接口文档) - 开发者集成指南

@@ -588,7 +588,7 @@ public class ForgeHistoryChecker {
 ### 完整 config.yml
 
 ```yaml
-config_version: "1.0.0"
+config_version: "1.1"
 language: "zh_CN"
 release_default_data: true
 

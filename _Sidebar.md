@@ -7,6 +7,7 @@
 
 - [项目概述](Emaki_CoreLib-项目概述)
 - [安装指南](Emaki_CoreLib-安装指南)
+- [YAML 工具](Emaki_CoreLib-YAML工具)
 - [GUI 系统](Emaki_CoreLib-GUI系统)
 - [物品源系统](Emaki_CoreLib-物品源系统)
 - [表达式引擎](Emaki_CoreLib-表达式引擎)
@@ -43,12 +44,15 @@
 - [安装指南](Emaki_Attribute-安装指南)
 - [属性系统](Emaki_Attribute-属性系统)
 - [伤害系统](Emaki_Attribute-伤害系统)
+- [属性平衡](Emaki_Attribute-属性平衡)
 - [资源系统](Emaki_Attribute-资源系统)
 - [MythicMobs 集成](Emaki_Attribute-MythicMobs集成)
 - [API 接口文档](Emaki_Attribute-API接口文档)
 - [常见问题](Emaki_Attribute-常见问题)
 
 </details>
+
+- [发布记录](Release-Notes)
 
 <details>
 <summary>项目资源</summary>
