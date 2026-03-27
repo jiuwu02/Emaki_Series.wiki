@@ -686,6 +686,6 @@ forge:
 
 ## 下一步
 
-- [品质系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E5%93%81%E8%B4%A8%E7%B3%BB%E7%BB%9F) - 了解品质机制
-- [GUI配置](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/GUI%E9%85%8D%E7%BD%AE) - 自定义锻造界面
-- [API文档](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/API%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3) - 开发者接口参考
+- [品质系统](Emaki_Forge-品质系统) - 了解品质机制
+- [GUI配置](Emaki_Forge-GUI配置) - 自定义锻造界面
+- [API文档](Emaki_Forge-API接口文档) - 开发者接口参考

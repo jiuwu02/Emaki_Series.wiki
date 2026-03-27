@@ -348,6 +348,6 @@ release_default_data: false
 
 ## 下一步
 
-- [图纸系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E5%9B%BE%E7%BA%B8%E7%B3%BB%E7%BB%9F) - 学习图纸配置
-- [材料系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E6%9D%90%E6%96%99%E7%B3%BB%E7%BB%9F) - 了解材料设置
-- [配方系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E9%85%8D%E6%96%B9%E7%B3%BB%E7%BB%9F) - 创建锻造配方
+- [图纸系统](Emaki_Forge-图纸系统) - 学习图纸配置
+- [材料系统](Emaki_Forge-材料系统) - 了解材料设置
+- [配方系统](Emaki_Forge-配方系统) - 创建锻造配方

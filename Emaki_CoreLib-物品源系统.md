@@ -465,6 +465,6 @@ public ItemStack safeCreateItem(String shorthand, int amount) {
 
 ## 下一步
 
-- [表达式引擎](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E8%A1%A8%E8%BE%BE%E5%BC%8F%E5%BC%95%E6%93%8E) - 学习数值计算系统
-- [条件评估器](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E6%9D%A1%E4%BB%B6%E8%AF%84%E4%BC%B0%E5%99%A8) - 了解条件判断机制
-- [API文档](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/API%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3) - 查看完整 API 参考
+- [表达式引擎](Emaki_CoreLib-表达式引擎) - 学习数值计算系统
+- [条件评估器](Emaki_CoreLib-条件评估器) - 了解条件判断机制
+- [API文档](Emaki_CoreLib-API接口文档) - 查看完整 API 参考

@@ -422,7 +422,7 @@ public boolean evaluateCached(String condition, Function<String, String> replace
 
 ## 下一步
 
-- [数学工具](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E6%95%B0%E5%AD%A6%E5%B7%A5%E5%85%B7) - 了解数值处理和随机数生成
-- [文本处理](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E6%96%87%E6%9C%AC%E5%A4%84%E7%90%86) - 学习文本格式化
-- [API文档](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/API%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3) - 查看完整 API 参考
+- [数学工具](Emaki_CoreLib-数学工具) - 了解数值处理和随机数生成
+- [文本处理](Emaki_CoreLib-文本处理) - 学习文本格式化
+- [API文档](Emaki_CoreLib-API接口文档) - 查看完整 API 参考
 

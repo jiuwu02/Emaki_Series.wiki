@@ -399,6 +399,6 @@ description:
 
 ## 下一步
 
-- [材料系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E6%9D%90%E6%96%99%E7%B3%BB%E7%BB%9F) - 了解材料配置
-- [配方系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E9%85%8D%E6%96%B9%E7%B3%BB%E7%BB%9F) - 学习配方创建
-- [GUI配置](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/GUI%E9%85%8D%E7%BD%AE) - 自定义锻造界面
+- [材料系统](Emaki_Forge-材料系统) - 了解材料配置
+- [配方系统](Emaki_Forge-配方系统) - 学习配方创建
+- [GUI配置](Emaki_Forge-GUI配置) - 自定义锻造界面

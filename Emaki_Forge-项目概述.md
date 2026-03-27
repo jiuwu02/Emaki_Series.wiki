@@ -73,12 +73,17 @@ Emaki Forge
 
 ## 后续阅读
 
-- [安装指南](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E5%AE%89%E8%A3%85%E6%8C%87%E5%8D%97)
-- [图纸系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E5%9B%BE%E7%BA%B8%E7%B3%BB%E7%BB%9F)
-- [材料系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E6%9D%90%E6%96%99%E7%B3%BB%E7%BB%9F)
-- [配方系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E9%85%8D%E6%96%B9%E7%B3%BB%E7%BB%9F)
-- [品质系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E5%93%81%E8%B4%A8%E7%B3%BB%E7%BB%9F)
-- [API 接口文档](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/API%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3)
+- [安装指南](Emaki_Forge-安装指南)
+- [图纸系统](Emaki_Forge-图纸系统)
+- [材料系统](Emaki_Forge-材料系统)
+- [配方系统](Emaki_Forge-配方系统)
+- [品质系统](Emaki_Forge-品质系统)
+- [API 接口文档](Emaki_Forge-API接口文档)
+
+## 默认目录结构
+
+```text
+plugins/Emaki_Forge/
 ├── blueprints/                # 图纸配置目录
 │   ├── universal_blueprint.yml
 │   └── weapon_sword.yml
@@ -138,9 +143,9 @@ Emaki Forge
 
 ## 下一步
 
-- [安装指南](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E5%AE%89%E8%A3%85%E6%8C%87%E5%8D%97) - 详细的安装与配置说明
-- [图纸系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E5%9B%BE%E7%BA%B8%E7%B3%BB%E7%BB%9F) - 了解图纸配置
-- [材料系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E6%9D%90%E6%96%99%E7%B3%BB%E7%BB%9F) - 学习材料配置
-- [配方系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E9%85%8D%E6%96%B9%E7%B3%BB%E7%BB%9F) - 掌握配方创建
-- [品质系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E5%93%81%E8%B4%A8%E7%B3%BB%E7%BB%9F) - 配置品质机制
-- [API文档](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/API%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3) - 开发者接口参考
+- [安装指南](Emaki_Forge-安装指南) - 详细的安装与配置说明
+- [图纸系统](Emaki_Forge-图纸系统) - 了解图纸配置
+- [材料系统](Emaki_Forge-材料系统) - 学习材料配置
+- [配方系统](Emaki_Forge-配方系统) - 掌握配方创建
+- [品质系统](Emaki_Forge-品质系统) - 配置品质机制
+- [API文档](Emaki_Forge-API接口文档) - 开发者接口参考

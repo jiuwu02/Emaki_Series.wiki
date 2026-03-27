@@ -76,11 +76,11 @@ Emaki CoreLib
 
 ## 后续阅读
 
-- [安装指南](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E5%AE%89%E8%A3%85%E6%8C%87%E5%8D%97)
-- [GUI 系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/GUI%E7%B3%BB%E7%BB%9F)
-- [物品源系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E7%89%A9%E5%93%81%E6%BA%90%E7%B3%BB%E7%BB%9F)
-- [动作系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E5%8A%A8%E4%BD%9C%E7%B3%BB%E7%BB%9F)
-- [API 接口文档](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/API%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3)
+- [安装指南](Emaki_CoreLib-安装指南)
+- [GUI 系统](Emaki_CoreLib-GUI系统)
+- [物品源系统](Emaki_CoreLib-物品源系统)
+- [动作系统](Emaki_CoreLib-动作系统)
+- [API 接口文档](Emaki_CoreLib-API接口文档)
 
 ### 作为依赖使用
 
@@ -128,13 +128,13 @@ EmakiCoreLibPlugin plugin = EmakiCoreLibPlugin.getInstance();
 
 ## 下一步
 
-- [安装指南](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E5%AE%89%E8%A3%85%E6%8C%87%E5%8D%97) - 详细的安装与配置说明
-- [GUI系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/GUI%E7%B3%BB%E7%BB%9F) - 了解强大的GUI框架
-- [物品源系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E7%89%A9%E5%93%81%E6%BA%90%E7%B3%BB%E7%BB%9F) - 统一的物品管理方案
-- [表达式引擎](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E8%A1%A8%E8%BE%BE%E5%BC%8F%E5%BC%95%E6%93%8E) - 灵活的数值计算
-- [条件评估器](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E6%9D%A1%E4%BB%B6%E8%AF%84%E4%BC%B0%E5%99%A8) - 条件判断系统
-- [数学工具](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E6%95%B0%E5%AD%A6%E5%B7%A5%E5%85%B7) - 数值处理与随机数生成
-- [动作系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E5%8A%A8%E4%BD%9C%E7%B3%BB%E7%BB%9F) - 动作注册、执行与内置动作
-- [API文档](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/API%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3) - 完整的开发者接口
-- [常见问题](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98) - 问题解答与故障排查
-- [使用示例](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E4%BD%BF%E7%94%A8%E7%A4%BA%E4%BE%8B) - 完整代码示例
+- [安装指南](Emaki_CoreLib-安装指南) - 详细的安装与配置说明
+- [GUI系统](Emaki_CoreLib-GUI系统) - 了解强大的GUI框架
+- [物品源系统](Emaki_CoreLib-物品源系统) - 统一的物品管理方案
+- [表达式引擎](Emaki_CoreLib-表达式引擎) - 灵活的数值计算
+- [条件评估器](Emaki_CoreLib-条件评估器) - 条件判断系统
+- [数学工具](Emaki_CoreLib-数学工具) - 数值处理与随机数生成
+- [动作系统](Emaki_CoreLib-动作系统) - 动作注册、执行与内置动作
+- [API文档](Emaki_CoreLib-API接口文档) - 完整的开发者接口
+- [常见问题](Emaki_CoreLib-常见问题) - 问题解答与故障排查
+- [使用示例](Emaki_CoreLib-使用示例) - 完整代码示例

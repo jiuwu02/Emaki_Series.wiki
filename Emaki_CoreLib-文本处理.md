@@ -83,7 +83,7 @@ ConsoleOutputs.sendGradientAscii(plugin, """
 
 ## 相关文档
 
-- [项目概述](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E9%A1%B9%E7%9B%AE%E6%A6%82%E8%BF%B0)
-- [动作系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/%E5%8A%A8%E4%BD%9C%E7%B3%BB%E7%BB%9F)
-- [GUI系统](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/GUI%E7%B3%BB%E7%BB%9F)
-- [API接口文档](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_CoreLib/API%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3)
+- [项目概述](Emaki_CoreLib-项目概述)
+- [动作系统](Emaki_CoreLib-动作系统)
+- [GUI系统](Emaki_CoreLib-GUI系统)
+- [API接口文档](Emaki_CoreLib-API接口文档)

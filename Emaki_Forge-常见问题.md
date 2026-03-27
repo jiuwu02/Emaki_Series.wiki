@@ -428,6 +428,6 @@ debug: true
 
 如果以上解决方案无法解决您的问题：
 
-1. 查看完整文档：[项目概述](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E9%A1%B9%E7%9B%AE%E6%A6%82%E8%BF%B0)
-2. 检查 API 文档：[API接口文档](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/API%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3)
-3. 查看使用示例：[使用示例](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E4%BD%BF%E7%94%A8%E7%A4%BA%E4%BE%8B)
+1. 查看完整文档：[项目概述](Emaki_Forge-项目概述)
+2. 检查 API 文档：[API接口文档](Emaki_Forge-API接口文档)
+3. 查看使用示例：[使用示例](Emaki_Forge-使用示例)

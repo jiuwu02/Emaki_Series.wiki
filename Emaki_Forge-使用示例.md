@@ -649,5 +649,5 @@ debug: false
 
 ## 下一步
 
-- [API接口文档](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/API%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3) - 深入了解 API
-- [常见问题](https://github.com/jiuwu02/Emaki_Series/wiki/Emaki_Forge/%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98) - 解决遇到的问题
+- [API接口文档](Emaki_Forge-API接口文档) - 深入了解 API
+- [常见问题](Emaki_Forge-常见问题) - 解决遇到的问题
