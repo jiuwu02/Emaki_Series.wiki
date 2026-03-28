@@ -2,60 +2,79 @@
 
 - [首页](Home)
 
-<details>
-<summary>Emaki CoreLib</summary>
+***
 
+### Emaki CoreLib
+
+**基础**
 - [项目概述](Emaki_CoreLib-项目概述)
 - [安装指南](Emaki_CoreLib-安装指南)
-- [YAML 工具](Emaki_CoreLib-YAML工具)
+
+**核心功能**
 - [GUI 系统](Emaki_CoreLib-GUI系统)
-- [物品源系统](Emaki_CoreLib-物品源系统)
+- [动作系统](Emaki_CoreLib-动作系统)
 - [表达式引擎](Emaki_CoreLib-表达式引擎)
+- [物品源系统](Emaki_CoreLib-物品源系统)
 - [条件评估器](Emaki_CoreLib-条件评估器)
+
+**工具**
+- [YAML 工具](Emaki_CoreLib-YAML工具)
 - [数学工具](Emaki_CoreLib-数学工具)
 - [文本处理](Emaki_CoreLib-文本处理)
-- [动作系统](Emaki_CoreLib-动作系统)
+
+**开发**
 - [API 接口文档](Emaki_CoreLib-API接口文档)
-- [常见问题](Emaki_CoreLib-常见问题)
 - [使用示例](Emaki_CoreLib-使用示例)
+- [常见问题](Emaki_CoreLib-常见问题)
 
-</details>
+***
 
-<details>
-<summary>Emaki Forge</summary>
+### Emaki Forge
 
+**基础**
 - [项目概述](Emaki_Forge-项目概述)
 - [安装指南](Emaki_Forge-安装指南)
+
+**核心功能**
 - [图纸系统](Emaki_Forge-图纸系统)
 - [材料系统](Emaki_Forge-材料系统)
 - [配方系统](Emaki_Forge-配方系统)
 - [品质系统](Emaki_Forge-品质系统)
 - [GUI 配置](Emaki_Forge-GUI配置)
+
+**开发**
 - [API 接口文档](Emaki_Forge-API接口文档)
-- [常见问题](Emaki_Forge-常见问题)
 - [使用示例](Emaki_Forge-使用示例)
+- [常见问题](Emaki_Forge-常见问题)
 
-</details>
+***
 
-<details>
-<summary>Emaki Attribute</summary>
+### Emaki Attribute
 
+**基础**
 - [项目概述](Emaki_Attribute-项目概述)
 - [安装指南](Emaki_Attribute-安装指南)
+
+**核心功能**
 - [属性系统](Emaki_Attribute-属性系统)
 - [伤害系统](Emaki_Attribute-伤害系统)
-- [属性平衡](Emaki_Attribute-属性平衡)
 - [资源系统](Emaki_Attribute-资源系统)
+- [属性平衡](Emaki_Attribute-属性平衡)
 - [MythicMobs 集成](Emaki_Attribute-MythicMobs集成)
+
+**开发**
 - [API 接口文档](Emaki_Attribute-API接口文档)
 - [常见问题](Emaki_Attribute-常见问题)
 
-</details>
+***
+
+### 其他
 
 - [发布记录](Release-Notes)
 
-<details>
-<summary>项目资源</summary>
+***
+
+### 项目资源
 
 - [源代码仓库](https://github.com/jiuwu02/Emaki_Series)
 - [问题反馈](https://github.com/jiuwu02/Emaki_Series/issues)
@@ -64,5 +83,3 @@
 - [MythicMobs](https://mythiccraft.io/index.php?resources/mythicmobs.1/)
 - [NeigeItems](https://github.com/NepNep21/NeigeItems)
 - [CraftEngine](https://github.com/xenondevs/CraftEngine)
-
-</details>

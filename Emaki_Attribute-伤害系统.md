@@ -2,164 +2,77 @@
 
 ## 概述
 
-伤害系统是 Emaki Attribute 的核心计算模块，负责处理所有伤害相关的逻辑。该系统采用可配置的阶段化计算流程，并把“伤害类型”当作战斗协议层来使用，因此不仅支持数值计算，还支持吸血回复、战斗消息与原版伤害源接管。
+伤害系统是 Emaki Attribute 的核心计算模块，负责处理所有伤害相关的逻辑。该系统采用可配置的阶段化计算流程，并把"伤害类型"当作战斗协议层来使用，因此不仅支持数值计算，还支持吸血回复、战斗消息与原版伤害源接管。
+
+***
+
+## 快速上手
+
+### 创建第一个伤害类型
+
+在 `plugins/Emaki_Attribute/damage_types/` 目录下创建 `my_damage.yml`：
+
+```yaml
+id: my_damage
+display_name: "自定义伤害"
+hard_lock: true
+stages:
+  - id: attack
+    kind: FLAT_PERCENT
+    source: ATTACKER
+    mode: ADD
+    flat_attributes: [my_attack]
+    percent_attributes: [my_damage_bonus]
+  - id: defense
+    kind: FLAT_PERCENT
+    source: TARGET
+    mode: SUBTRACT
+    flat_attributes: [my_defense]
+attacker_message: "<green>你对 {target} 造成了 {final_damage} 点伤害</green>"
+target_message: "<red>{attacker} 对你造成了 {final_damage} 点伤害</red>"
+```
+
+重载插件后，该伤害类型即可生效。
 
 ***
 
 ## 核心概念
 
-### 伤害类型（DamageTypeDefinition）
+### 伤害类型
 
-伤害类型定义了一类伤害的计算流程：
+伤害类型定义了一类伤害的完整计算流程，包含以下核心要素：
 
-```java
-public record DamageTypeDefinition(
-    String id,                          // 伤害类型ID
-    String displayName,                 // 显示名称
-    List<String> aliases,               // 别名列表
-    Set<String> allowedEvents,          // 允许的触发事件
-    boolean hardLock,                   // 是否硬锁定
-    List<DamageStageDefinition> stages, // 伤害阶段列表
-    RecoveryDefinition recovery,        // 吸血/回复定义
-    String description,                 // 描述
-    String attackerMessage,             // 攻击者消息
-    String targetMessage                // 目标消息
-)
-```
+| 要素                | 说明                                       |
+| ------------------- | ------------------------------------------ |
+| 基础信息            | ID、显示名称、别名、描述                   |
+| 触发控制            | 允许的事件类型、是否硬锁定                 |
+| 计算阶段            | 按顺序执行的伤害计算步骤                   |
+| 回复机制            | 吸血、回复等效果                           |
+| 战斗消息            | 攻击者和受击者看到的提示信息               |
 
-### 伤害阶段（DamageStageDefinition）
+### 伤害阶段
 
-每个伤害类型包含多个阶段，按顺序执行：
+每个伤害类型包含多个阶段，按顺序执行。每个阶段负责一次数值转换：
 
-```java
-public record DamageStageDefinition(
-    String id,                      // 阶段ID
-    DamageStageKind kind,           // 阶段类型
-    DamageStageSource source,       // 属性来源
-    DamageStageMode mode,           // 计算模式
-    List<String> flatAttributes,    // 固定值属性
-    List<String> percentAttributes, // 百分比属性
-    List<String> chanceAttributes,  // 几率属性
-    List<String> multiplierAttributes, // 倍率属性
-    String expression,              // 自定义表达式
-    Double minResult,               // 最小结果
-    Double maxResult,               // 最大结果
-    Double minChance,               // 最小几率
-    Double maxChance,               // 最大几率
-    Double minMultiplier,           // 最小倍率
-    Double maxMultiplier            // 最大倍率
-)
-```
+| 阶段类型       | 说明             | 计算公式                              |
+| -------------- | ---------------- | ------------------------------------- |
+| `FLAT_PERCENT` | 固定值+百分比    | `(input ± flat) × (1 ± percent/100)`  |
+| `CUSTOM`       | 自定义表达式计算 | 由 `expression` 字段指定              |
 
-***
+### 属性来源
 
-## 伤害阶段类型
+| 来源       | 说明               |
+| ---------- | ------------------ |
+| `ATTACKER` | 从攻击者快照获取   |
+| `TARGET`   | 从目标快照获取     |
+| `CONTEXT`  | 从上下文变量获取   |
 
-`DamageStageKind` 定义了阶段的计算方式：
+### 计算模式
 
-| 类型           | 说明          | 计算公式                             |
-| -------------- | ------------- | ------------------------------------ |
-| `FLAT_PERCENT` | 固定值+百分比 | `(input ± flat) × (1 ± percent/100)` |
-| `CUSTOM`       | 自定义表达式  | 由 `expression` 指定                 |
-
-***
-
-## 属性来源
-
-`DamageStageSource` 定义了从哪里获取属性值：
-
-| 来源       | 说明             |
-| ---------- | ---------------- |
-| `ATTACKER` | 从攻击者快照获取 |
-| `TARGET`   | 从目标快照获取   |
-| `CONTEXT`  | 从上下文获取     |
-
-***
-
-## 计算模式
-
-`DamageStageMode` 定义了计算方向：
-
-| 模式       | 说明             | 公式                                 |
-| ---------- | ---------------- | ------------------------------------ |
-| `ADD`      | 加法（伤害增加） | `(input + flat) × (1 + percent/100)` |
-| `SUBTRACT` | 减法（伤害减免） | `(input - flat) × (1 - percent/100)` |
-
-***
-
-## 上下文变量
-
-`DamageContextVariables` 是当前伤害链路使用的上下文包装对象，内部会把键统一规范化为小写下划线格式。
-
-它主要用于：
-
-- `DamageRequest`
-- `DamageResult`
-- `DamageContext`
-- 自定义表达式
-- 伤害来源规则
-- MythicMobs 参数透传
-
-这样可以逐步避免在伤害链路里到处传递松散的 `Map<String, Object>`。
-
-***
-
-## 伤害类型职责
-
-伤害类型现在负责三类事情：
-
-1. 计算：由 `stages` 顺序计算最终伤害
-2. 回复：由 `recovery` 决定是否触发吸血或其它回复
-3. 反馈：由 `attacker_message` 和 `target_message` 决定是否发送消息
-
-如果消息键为空，插件不会发送对应消息。
-
----
-
-### 回复定义（RecoveryDefinition）
-
-```java
-public record RecoveryDefinition(
-    DamageStageSource source,              // 回复来源
-    DamageStageSource resistanceSource,    // 回复抗性来源
-    List<String> flatAttributes,           // 固定回复属性
-    List<String> percentAttributes,        // 百分比回复属性
-    List<String> resistanceAttributes,     // 抗性属性
-    String expression,                    // 自定义表达式
-    Double minResult,                     // 最小结果
-    Double maxResult                      // 最大结果
-)
-```
-
-当前默认语义里：
-
-- `lifesteal` 表示百分比吸血
-- `percentage_lifesteal` 表示固定吸血
-- `lifesteal_resistance` 表示吸血抗性
-
----
-
-### 允许伤害来源（allowed_damage_causes）
-
-`allowed_damage_causes` 用来接管原版伤害来源。例如玩家受到窒息伤害时，可以把 `SUFFOCATION` 绑定成物理伤害，并指定固定伤害值。
-
-示例：
-
-```yaml
-allowed_damage_causes:
-  - cause: SUFFOCATION
-    damage_type: physical
-    damage: 1
-```
-
-也可以使用简写字符串：
-
-```yaml
-allowed_damage_causes:
-  - SUFFOCATION
-```
-
-字符串写法只表示“允许该伤害源并使用默认伤害类型”；完整写法则可以同时覆盖 `damage_type`、`damage`、`enabled` 和 `context`。
+| 模式       | 说明               | 公式                                 |
+| ---------- | ------------------ | ------------------------------------ |
+| `ADD`      | 加法（伤害增加）   | `(input + flat) × (1 + percent/100)` |
+| `SUBTRACT` | 减法（伤害减免）   | `(input - flat) × (1 - percent/100)` |
 
 ***
 
@@ -234,9 +147,62 @@ Stage 3 (defense):
 
 ***
 
-## 伤害类型配置
+## 配置详解
 
-### 物理伤害配置
+### 伤害类型配置
+
+| 配置项             | 类型     | 必填 | 说明                             |
+| ------------------ | -------- | ---- | -------------------------------- |
+| `id`               | String   | 是   | 伤害类型唯一标识                 |
+| `display_name`     | String   | 否   | 显示名称，用于消息显示           |
+| `aliases`          | List     | 否   | 别名列表，用于命令或API调用      |
+| `allowed_events`   | Set      | 否   | 允许的触发事件，空表示全部允许   |
+| `hard_lock`        | boolean  | 否   | 是否硬锁定（取消原版伤害计算）   |
+| `stages`           | List     | 否   | 伤害阶段列表                     |
+| `recovery`         | Object   | 否   | 吸血/回复定义                    |
+| `description`      | String   | 否   | 描述文本                         |
+| `attacker_message` | String   | 否   | 攻击者看到的战斗消息             |
+| `target_message`   | String   | 否   | 受击者看到的战斗消息             |
+| `message`          | String   | 否   | 通用消息模板（同时设置两者）     |
+
+### 阶段配置
+
+| 配置项                  | 类型   | 必填 | 说明                             |
+| ----------------------- | ------ | ---- | --------------------------------- |
+| `id`                    | String | 是   | 阶段标识                         |
+| `kind`                  | Enum   | 否   | 阶段类型，默认 `FLAT_PERCENT`    |
+| `source`                | Enum   | 否   | 属性来源，默认 `ATTACKER`        |
+| `mode`                  | Enum   | 否   | 计算模式，默认 `ADD`             |
+| `flat_attributes`       | List   | 否   | 固定值属性ID列表                 |
+| `percent_attributes`    | List   | 否   | 百分比属性ID列表                 |
+| `chance_attributes`     | List   | 否   | 几率属性ID列表（CUSTOM类型）     |
+| `multiplier_attributes` | List   | 否   | 倍率属性ID列表（CUSTOM类型）     |
+| `expression`            | String | 否   | 自定义表达式（CUSTOM类型）       |
+| `min_result`            | Double | 否   | 结果最小值                       |
+| `max_result`            | Double | 否   | 结果最大值                       |
+| `min_chance`            | Double | 否   | 几率最小值（0-100）              |
+| `max_chance`            | Double | 否   | 几率最大值（0-100）              |
+| `min_multiplier`        | Double | 否   | 倍率最小值                       |
+| `max_multiplier`        | Double | 否   | 倍率最大值                       |
+
+### 回复配置
+
+| 配置项                | 类型   | 必填 | 说明                       |
+| --------------------- | ------ | ---- | -------------------------- |
+| `source`              | Enum   | 否   | 回复属性来源，默认ATTACKER |
+| `resistance_source`   | Enum   | 否   | 抗性属性来源，默认TARGET   |
+| `flat_attributes`     | List   | 否   | 固定回复属性ID列表         |
+| `percent_attributes`  | List   | 否   | 百分比回复属性ID列表       |
+| `resistance_attributes` | List | 否   | 抗性属性ID列表             |
+| `expression`          | String | 否   | 自定义回复表达式           |
+| `min_result`          | Double | 否   | 回复最小值                 |
+| `max_result`          | Double | 否   | 回复最大值                 |
+
+***
+
+## 配置示例
+
+### 物理伤害
 
 ```yaml
 id: physical
@@ -246,36 +212,36 @@ allowed_events:
   - ENTITY_ATTACK
   - ENTITY_SWEEP_ATTACK
 hard_lock: true
-  stages:
-    - id: attack
-      kind: FLAT_PERCENT
-      source: ATTACKER
-      mode: ADD
-      flat_attributes: [physical_attack]
-      percent_attributes: [final_physical_damage]
-    - id: crit
-      kind: CUSTOM
-      source: ATTACKER
-      chance_attributes: [physical_crit_chance]
-      multiplier_attributes: [physical_crit_multiplier]
-      expression: "{input} * (1 + ({crit} * ({multiplier} / 100)))"
-    - id: defense
-      kind: FLAT_PERCENT
-      source: TARGET
-      mode: SUBTRACT
-      flat_attributes: [physical_armor]
-  recovery:
+stages:
+  - id: attack
+    kind: FLAT_PERCENT
     source: ATTACKER
-    resistance_source: TARGET
-    flat_attributes: [flat_lifesteal]
-    percent_attributes: [percent_lifesteal]
-    resistance_attributes: [lifesteal_resistance]
-  attacker_message: "<gray>[<gold>{damage_type}</gold>]</gray> <green>你对 <white>{target}</white> 造成了 <yellow>{final_damage}</yellow> 点伤害</green>{critical_suffix}"
-  target_message: "<gray>[<gold>{damage_type}</gold>]</gray> <red>{attacker}</red> 对你造成了 <yellow>{final_damage}</yellow> 点伤害{critical_suffix}"
-  description: "Physical damage resolved entirely through Emaki attributes."
-  ```
+    mode: ADD
+    flat_attributes: [physical_attack]
+    percent_attributes: [physical_damage_bonus]
+  - id: crit
+    kind: CUSTOM
+    source: ATTACKER
+    chance_attributes: [physical_crit_rate]
+    multiplier_attributes: [physical_crit_multiplier]
+    expression: "{input} * (1 + ({crit} * ({multiplier} / 100)))"
+  - id: defense
+    kind: FLAT_PERCENT
+    source: TARGET
+    mode: SUBTRACT
+    flat_attributes: [physical_defense]
+recovery:
+  source: ATTACKER
+  resistance_source: TARGET
+  flat_attributes: [lifesteal]
+  percent_attributes: [percentage_lifesteal]
+  resistance_attributes: [lifesteal_resistance]
+attacker_message: "<gray>[<gold>{damage_type}</gold>]</gray> <green>你对 <white>{target}</white> 造成了 <yellow>{final_damage}</yellow> 点伤害</green>{critical_suffix}"
+target_message: "<gray>[<gold>{damage_type}</gold>]</gray> <red>{attacker}</red> 对你造成了 <yellow>{final_damage}</yellow> 点伤害{critical_suffix}"
+description: "物理伤害，通过近战攻击触发"
+```
 
-### 远程伤害配置
+### 远程伤害
 
 ```yaml
 id: projectile
@@ -284,35 +250,36 @@ aliases: [projectile_damage, ranged]
 allowed_events:
   - PROJECTILE_HIT
 hard_lock: true
-  stages:
-    - id: attack
-      kind: FLAT_PERCENT
-      source: ATTACKER
-      mode: ADD
-      flat_attributes: [projectile_attack]
-      percent_attributes: [projectile_damage_bonus]
-    - id: crit
-      kind: CUSTOM
-      source: ATTACKER
-      chance_attributes: [projectile_crit_chance]
-      multiplier_attributes: [projectile_crit_multiplier]
-      expression: "{input} * (1 + ({crit} * ({multiplier} / 100)))"
-    - id: defense
-      kind: FLAT_PERCENT
-      source: TARGET
-      mode: SUBTRACT
-      flat_attributes: [projectile_armor]
-  recovery:
+stages:
+  - id: attack
+    kind: FLAT_PERCENT
     source: ATTACKER
-    resistance_source: TARGET
-    flat_attributes: [flat_lifesteal]
-    percent_attributes: [percent_lifesteal]
-    resistance_attributes: [lifesteal_resistance]
-  attacker_message: "<gray>[<gold>{damage_type}</gold>]</gray> <green>你对 <white>{target}</white> 造成了 <yellow>{final_damage}</yellow> 点伤害</green>{critical_suffix}"
-  target_message: "<gray>[<gold>{damage_type}</gold>]</gray> <red>{attacker}</red> 对你造成了 <yellow>{final_damage}</yellow> 点伤害{critical_suffix}"
-  ```
+    mode: ADD
+    flat_attributes: [projectile_attack]
+    percent_attributes: [projectile_damage_bonus]
+  - id: crit
+    kind: CUSTOM
+    source: ATTACKER
+    chance_attributes: [projectile_crit_rate]
+    multiplier_attributes: [projectile_crit_multiplier]
+    expression: "{input} * (1 + ({crit} * ({multiplier} / 100)))"
+  - id: defense
+    kind: FLAT_PERCENT
+    source: TARGET
+    mode: SUBTRACT
+    flat_attributes: [projectile_defense]
+recovery:
+  source: ATTACKER
+  resistance_source: TARGET
+  flat_attributes: [lifesteal]
+  percent_attributes: [percentage_lifesteal]
+  resistance_attributes: [lifesteal_resistance]
+attacker_message: "<gray>[<gold>{damage_type}</gold>]</gray> <green>你对 <white>{target}</white> 造成了 <yellow>{final_damage}</yellow> 点伤害</green>{critical_suffix}"
+target_message: "<gray>[<gold>{damage_type}</gold>]</gray> <red>{attacker}</red> 对你造成了 <yellow>{final_damage}</yellow> 点伤害{critical_suffix}"
+description: "远程伤害，通过弓箭等投射物触发"
+```
 
-### 法术伤害配置
+### 法术伤害
 
 ```yaml
 id: spell
@@ -320,72 +287,58 @@ display_name: "法术伤害"
 aliases: [magic, spell_damage]
 allowed_events: []
 hard_lock: false
-  stages:
-    - id: attack
-      kind: FLAT_PERCENT
-      source: ATTACKER
-      mode: ADD
-      flat_attributes: [spell_attack]
-      percent_attributes: [spell_damage_bonus]
-    - id: crit
-      kind: CUSTOM
-      source: ATTACKER
-      chance_attributes: [magic_crit_rate]
-      multiplier_attributes: [magic_crit_damage]
-      expression: "{input} * (1 + ({crit} * ({multiplier} / 100)))"
-    - id: defense
-      kind: FLAT_PERCENT
-      source: TARGET
-      mode: SUBTRACT
-      flat_attributes: [spell_defense]
-  recovery:
+stages:
+  - id: attack
+    kind: FLAT_PERCENT
     source: ATTACKER
-    resistance_source: TARGET
-    flat_attributes: [flat_lifesteal]
-    percent_attributes: [percent_lifesteal]
-    resistance_attributes: [lifesteal_resistance]
-  attacker_message: "<gray>[<gold>{damage_type}</gold>]</gray> <green>你对 <white>{target}</white> 造成了 <yellow>{final_damage}</yellow> 点伤害</green>{critical_suffix}"
-  target_message: "<gray>[<gold>{damage_type}</gold>]</gray> <red>{attacker}</red> 对你造成了 <yellow>{final_damage}</yellow> 点伤害{critical_suffix}"
-  ```
+    mode: ADD
+    flat_attributes: [spell_attack]
+    percent_attributes: [spell_damage_bonus]
+  - id: crit
+    kind: CUSTOM
+    source: ATTACKER
+    chance_attributes: [magic_crit_rate]
+    multiplier_attributes: [magic_crit_damage]
+    expression: "{input} * (1 + ({crit} * ({multiplier} / 100)))"
+  - id: defense
+    kind: FLAT_PERCENT
+    source: TARGET
+    mode: SUBTRACT
+    flat_attributes: [spell_defense]
+recovery:
+  source: ATTACKER
+  resistance_source: TARGET
+  flat_attributes: [lifesteal]
+  percent_attributes: [percentage_lifesteal]
+  resistance_attributes: [lifesteal_resistance]
+attacker_message: "<gray>[<gold>{damage_type}</gold>]</gray> <green>你对 <white>{target}</white> 造成了 <yellow>{final_damage}</yellow> 点法术伤害</green>{critical_suffix}"
+target_message: "<gray>[<gold>{damage_type}</gold>]</gray> <red>{attacker}</red> 对你造成了 <yellow>{final_damage}</yellow> 点法术伤害{critical_suffix}"
+description: "法术伤害，由技能或特殊效果触发"
+```
 
-***
+### 技能伤害
 
-## 配置项详解
-
-### 伤害类型配置
-
-| 配置项           | 类型    | 必填 | 说明                           |
-| ---------------- | ------- | ---- | ------------------------------ |
-| `id`             | String  | 是   | 伤害类型唯一标识               |
-| `display_name`   | String  | 否   | 显示名称                       |
-| `aliases`        | List    | 否   | 别名列表                       |
-| `allowed_events` | Set     | 否   | 允许的触发事件，空表示全部允许 |
-| `hard_lock`      | boolean | 否   | 是否硬锁定（取消原版伤害）     |
-| `stages`         | List    | 否   | 伤害阶段列表                   |
-| `recovery`       | Object  | 否   | 吸血/回复定义                  |
-| `description`    | String  | 否   | 描述                           |
-| `attacker_message` | String | 否   | 攻击者看到的战斗消息           |
-| `target_message`    | String | 否   | 受击者看到的战斗消息           |
-
-### 阶段配置
-
-| 配置项                  | 类型   | 必填 | 说明                         |
-| ----------------------- | ------ | ---- | ---------------------------- |
-| `id`                    | String | 是   | 阶段标识                     |
-| `kind`                  | Enum   | 否   | 阶段类型，默认 FLAT_PERCENT  |
-| `source`                | Enum   | 否   | 属性来源，默认 ATTACKER      |
-| `mode`                  | Enum   | 否   | 计算模式，默认 ADD           |
-| `flat_attributes`       | List   | 否   | 固定值属性ID列表             |
-| `percent_attributes`    | List   | 否   | 百分比属性ID列表             |
-| `chance_attributes`     | List   | 否   | 几率属性ID列表（CUSTOM类型） |
-| `multiplier_attributes` | List   | 否   | 倍率属性ID列表（CUSTOM类型） |
-| `expression`            | String | 否   | 自定义表达式（CUSTOM类型）   |
-| `min_result`            | Double | 否   | 结果最小值                   |
-| `max_result`            | Double | 否   | 结果最大值                   |
-| `min_chance`            | Double | 否   | 几率最小值（0-100）          |
-| `max_chance`            | Double | 否   | 几率最大值（0-100）          |
-| `min_multiplier`        | Double | 否   | 倍率最小值                   |
-| `max_multiplier`        | Double | 否   | 倍率最大值                   |
+```yaml
+id: skill
+display_name: "技能伤害"
+aliases: [skill_damage]
+allowed_events: []
+hard_lock: false
+stages:
+  - id: attack
+    kind: FLAT_PERCENT
+    source: ATTACKER
+    mode: ADD
+    flat_attributes: [skill_damage_bonus]
+    percent_attributes: [skill_damage_percent]
+  - id: crit
+    kind: CUSTOM
+    source: ATTACKER
+    chance_attributes: [skill_crit_rate]
+    multiplier_attributes: [skill_crit_damage]
+    expression: "{input} * (1 + ({crit} * ({multiplier} / 100)))"
+description: "技能伤害，由MythicMobs或其他技能插件触发"
+```
 
 ***
 
@@ -393,16 +346,16 @@ hard_lock: false
 
 ### 可用变量
 
-| 变量           | 说明             |
-| -------------- | ---------------- |
-| `{input}`      | 当前输入值       |
-| `{base}`       | 基础伤害         |
-| `{flat}`       | 固定值总和       |
-| `{percent}`    | 百分比总和       |
-| `{chance}`     | 几率值           |
-| `{multiplier}` | 倍率值           |
-| `{roll}`       | 随机值（0-100）  |
-| `{crit}`       | 是否暴击（0或1） |
+| 变量           | 说明               |
+| -------------- | ------------------ |
+| `{input}`      | 当前输入值         |
+| `{base}`       | 基础伤害           |
+| `{flat}`       | 固定值总和         |
+| `{percent}`    | 百分比总和         |
+| `{chance}`     | 几率值             |
+| `{multiplier}` | 倍率值             |
+| `{roll}`       | 随机值（0-100）    |
+| `{crit}`       | 是否暴击（0或1）   |
 
 ### 表达式示例
 
@@ -415,175 +368,217 @@ expression: "{input} + ({roll} <= {chance} ? {flat} : 0)"
 
 # 复杂公式
 expression: "{input} * (1 + {percent}/100) * (1 + {crit} * {multiplier}/100)"
+
+# 保底暴击机制
+expression: "{input} * (1 + ({crit} * max({multiplier}, 100) / 100))"
 ```
+
+### 表达式语法
+
+表达式使用 exp4j 库解析，支持：
+
+- 基本运算：`+` `-` `*` `/` `%`
+- 数学函数：`sin` `cos` `tan` `sqrt` `abs` `log` `exp`
+- 条件运算：`condition ? value_if_true : value_if_false`
+- 比较运算：`<` `>` `<=` `>=` `==` `!=`
+- 逻辑运算：`&&` `||` `!`
 
 ***
 
-## 伤害事件
+## 战斗消息
 
-### EmakiAttributeDamageEvent
+### 消息占位符
 
-当伤害计算完成时触发此事件：
+| 占位符             | 说明                   |
+| ------------------ | ---------------------- |
+| `{damage_type}`    | 伤害类型显示名称       |
+| `{attacker}`       | 攻击者名称             |
+| `{target}`         | 目标名称               |
+| `{base_damage}`    | 基础伤害               |
+| `{final_damage}`   | 最终伤害               |
+| `{critical_suffix}`| 暴击后缀（如"！"）     |
+| `{roll}`           | 随机值                 |
 
-```java
-public final class EmakiAttributeDamageEvent extends Event implements Cancellable {
-    
-    LivingEntity getAttacker();      // 攻击者
-    LivingEntity getTarget();        // 目标
-    Projectile getProjectile();      // 投射物（如果有）
-    String getDamageTypeId();        // 伤害类型ID
-    double getBaseDamage();          // 基础伤害
-    boolean isCritical();            // 是否暴击
-    double getRoll();                // 随机值
-    Map<String, Object> getContext(); // 上下文
-    DamageResult getDamageResult();  // 伤害结果
-    double getFinalDamage();         // 最终伤害
-    void setFinalDamage(double);     // 修改最终伤害
-}
-```
+### 消息格式
 
-### 监听事件
-
-```java
-@EventHandler(priority = EventPriority.NORMAL)
-public void onEmakiDamage(EmakiAttributeDamageEvent event) {
-    if (event.isCritical()) {
-        event.getTarget().sendMessage("§c你受到了暴击伤害！");
-    }
-    
-    // 修改最终伤害
-    if (event.getTarget().hasPermission("damage.reduction")) {
-        event.setFinalDamage(event.getFinalDamage() * 0.8);
-    }
-}
-```
-
-***
-
-## 投射物伤害
-
-### 投射物快照
-
-当投射物发射时，系统会保存发射者的属性快照：
-
-```java
-attributeService.snapshotProjectile(projectile, shooter);
-```
-
-### 投射物伤害计算
-
-```java
-attributeService.applyProjectileDamage(projectile, target, baseDamage, context);
-```
-
-### 投射物上下文
-
-投射物伤害会自动包含发射者的属性快照。
-
-***
-
-## 与 MythicMobs 集成
-
-### 技能伤害类型
-
-在 MythicMobs 技能中使用自定义伤害类型：
+消息支持 MiniMessage 富文本格式：
 
 ```yaml
-Skills:
-  - damage{amount=100;damageType=spell} @target
-  - damage{amount=50;damageType=skill} @EntitiesInRadius{r=5}
+attacker_message: "<gray>[<gold>{damage_type}</gold>]</gray> <green>你对 <white>{target}</white> 造成了 <yellow>{final_damage}</yellow> 点伤害</green>{critical_suffix}"
+target_message: "<gray>[<gold>{damage_type}</gold>]</gray> <red>{attacker}</red> 对你造成了 <yellow>{final_damage}</yellow> 点伤害{critical_suffix}"
 ```
 
-### 自定义伤害类型
+### 禁用消息
 
-创建 `damage_types/mythic_fire.yml`：
+将消息字段留空或省略即可禁用：
 
 ```yaml
-id: mythic_fire
-display_name: "神话火焰"
-allowed_events: []
-hard_lock: false
+attacker_message: ""
+target_message: ""
+```
+
+***
+
+## 原版伤害接管
+
+### 配置方式
+
+在 `config.yml` 中配置 `allowed_damage_causes`：
+
+```yaml
+allowed_damage_causes:
+  # 完整写法：指定伤害类型和伤害值
+  - cause: SUFFOCATION
+    damage_type: physical
+    damage: 1
+    enabled: true
+  
+  # 简写：仅允许该伤害源
+  - DROWNING
+  
+  # 带上下文
+  - cause: FALL
+    damage_type: physical
+    context:
+      environment: natural
+```
+
+### 可用伤害源
+
+| 伤害源            | 说明         |
+| ----------------- | ------------ |
+| `ENTITY_ATTACK`   | 实体近战攻击 |
+| `PROJECTILE`      | 投射物伤害   |
+| `SUFFOCATION`     | 窒息伤害     |
+| `FALL`            | 摔落伤害     |
+| `FIRE`            | 火焰伤害     |
+| `LAVA`            | 岩浆伤害     |
+| `DROWNING`        | 溺水伤害     |
+| `BLOCK_EXPLOSION` | 方块爆炸     |
+| `ENTITY_EXPLOSION`| 实体爆炸     |
+| `LIGHTNING`       | 闪电伤害     |
+| `POISON`          | 中毒伤害     |
+| `MAGIC`           | 魔法伤害     |
+| `WITHER`          | 凋零伤害     |
+| `THORNS`          | 荆棘伤害     |
+
+***
+
+## 进阶用法
+
+### 多阶段伤害计算
+
+创建复杂的伤害计算流程：
+
+```yaml
 stages:
-  - id: base
-    kind: FLAT_PERCENT
-    source: CONTEXT
-    mode: ADD
-    flat_attributes: []
-  - id: fire_bonus
+  # 第一阶段：基础伤害加成
+  - id: base_attack
     kind: FLAT_PERCENT
     source: ATTACKER
     mode: ADD
-    flat_attributes: [fire_damage]
-    percent_attributes: [fire_damage_bonus]
-```
-
-***
-
-## 调试技巧
-
-### 查看伤害计算过程
-
-启用调试模式：
-
-```yaml
-debug: true
-```
-
-日志输出：
-```
-[Emaki_Attribute] Damage calculation for physical:
-[Emaki_Attribute]   Stage attack: 10 -> 72
-[Emaki_Attribute]   Stage crit: 72 -> 180 (CRITICAL!)
-[Emaki_Attribute]   Stage defense: 180 -> 150
-[Emaki_Attribute]   Final damage: 150
-```
-
-### 使用命令调试
-
-```
-/emakiattribute dump <player>
-```
-
-查看玩家当前属性快照，验证伤害相关属性值。
-
-***
-
-## 最佳实践
-
-### 1. 合理设计伤害阶段
-
-- 攻击阶段放在前面
-- 暴击阶段在攻击后
-- 防御阶段在最后
-
-### 2. 使用 min/max 限制
-
-```yaml
-stages:
+    flat_attributes: [physical_attack]
+    percent_attributes: [physical_damage_bonus]
+  
+  # 第二阶段：穿透计算
+  - id: penetration
+    kind: FLAT_PERCENT
+    source: ATTACKER
+    mode: ADD
+    flat_attributes: [physical_penetration]
+  
+  # 第三阶段：暴击判定
   - id: crit
     kind: CUSTOM
+    source: ATTACKER
     chance_attributes: [physical_crit_rate]
-    min_chance: 0
-    max_chance: 100
     multiplier_attributes: [physical_crit_damage]
-    min_multiplier: 100
-    max_multiplier: 500
+    expression: "{input} * (1 + ({crit} * ({multiplier} / 100)))"
+  
+  # 第四阶段：防御减免
+  - id: defense
+    kind: FLAT_PERCENT
+    source: TARGET
+    mode: SUBTRACT
+    flat_attributes: [physical_defense]
+    percent_attributes: [physical_damage_reduction]
+  
+  # 第五阶段：最终修正
+  - id: final_adjust
+    kind: FLAT_PERCENT
+    source: CONTEXT
+    mode: ADD
+    percent_attributes: [global_damage_modifier]
+    min_result: 1
+    max_result: 99999
 ```
 
-### 3. 避免负值问题
+### 条件性伤害阶段
+
+使用上下文变量控制阶段行为：
 
 ```yaml
 stages:
-  - id: defense
-    kind: FLAT_PERCENT
-    mode: SUBTRACT
-    min_result: 0
+  - id: conditional_boost
+    kind: CUSTOM
+    source: ATTACKER
+    expression: "{input} * (1 + ({backstab} * 0.5))"
+```
+
+在触发伤害时传入上下文：
+
+```yaml
+# MythicMobs 技能示例
+Skills:
+  - damage{amount=100;damageType=physical;context.backstab=1} @target
 ```
 
 ***
 
-## 下一步
+## 故障排查
 
-- [资源系统](Emaki_Attribute-资源系统) - 生命值与法力值管理
-- [API 接口文档](Emaki_Attribute-API接口文档) - 开发者接口参考
-- [常见问题](Emaki_Attribute-常见问题) - 问题解答
+### 伤害不生效
+
+**可能原因：**
+1. `hard_lock` 设置为 `true` 但原版事件被其他插件取消
+2. `allowed_events` 未包含对应的事件类型
+3. 属性ID配置错误，无法找到对应属性
+
+**解决方案：**
+1. 检查其他插件的事件优先级
+2. 确认 `allowed_events` 配置正确
+3. 在控制台启用调试模式查看详细日志
+
+### 暴击不触发
+
+**可能原因：**
+1. 暴击率属性值过低
+2. `chance_attributes` 配置错误
+3. 随机值范围配置不当
+
+**解决方案：**
+1. 检查 `physical_crit_rate` 等属性值
+2. 确认阶段配置中 `chance_attributes` 正确
+3. 使用 `min_chance` 和 `max_chance` 限制范围
+
+### 吸血不生效
+
+**可能原因：**
+1. `recovery` 配置缺失
+2. 吸血属性值为0
+3. 目标有吸血抗性
+
+**解决方案：**
+1. 确认伤害类型包含 `recovery` 配置
+2. 检查 `lifesteal` 等属性值
+3. 检查目标的 `lifesteal_resistance` 属性
+
+***
+
+## 相关链接
+
+- [属性系统](Emaki_Attribute-属性系统)
+- [属性平衡](Emaki_Attribute-属性平衡)
+- [资源系统](Emaki_Attribute-资源系统)
+- [MythicMobs 集成](Emaki_Attribute-MythicMobs集成)
+- [API 接口文档](Emaki_Attribute-API接口文档)
