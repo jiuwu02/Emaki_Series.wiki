@@ -17,6 +17,10 @@
 - [物品源系统](Emaki_CoreLib-物品源系统)
 - [条件评估器](Emaki_CoreLib-条件评估器)
 
+**进阶服务**
+- [物品组装服务](Emaki_CoreLib-API接口文档#emakiitemassemblyservice---物品组装服务)
+- [PDC 数据服务](Emaki_CoreLib-API接口文档#pdcservice---pdc数据服务)
+
 **工具**
 - [YAML 工具](Emaki_CoreLib-YAML工具)
 - [数学工具](Emaki_CoreLib-数学工具)
@@ -62,15 +66,15 @@
 - [属性平衡](Emaki_Attribute-属性平衡)
 - [MythicMobs 集成](Emaki_Attribute-MythicMobs集成)
 
+**进阶API**
+- [属性快照收集](Emaki_Attribute-API接口文档#attributesnapshotcollector---属性快照收集器)
+- [投射物伤害快照](Emaki_Attribute-API接口文档#projectiledamagesnapshot---投射物伤害快照)
+- [属性贡献提供者](Emaki_Attribute-API接口文档#attributecontributionprovider---属性贡献提供者详解)
+- [原版属性同步](Emaki_Attribute-API接口文档#vanillaattributesynchronizer---原版属性同步器)
+
 **开发**
 - [API 接口文档](Emaki_Attribute-API接口文档)
 - [常见问题](Emaki_Attribute-常见问题)
-
-***
-
-### 其他
-
-- [发布记录](Release-Notes)
 
 ***
 

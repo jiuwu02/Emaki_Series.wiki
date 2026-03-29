@@ -1309,6 +1309,398 @@ if (plugin.appConfig().debug()) {
 
 ---
 
+---
+
+## EmakiItemAssemblyService - 物品组装服务
+
+### 类定义
+
+```java
+package emaki.jiuwu.craft.corelib.assembly;
+
+public final class EmakiItemAssemblyService
+```
+
+### 构造方法
+
+```java
+public EmakiItemAssemblyService(
+    EmakiNamespaceRegistry namespaceRegistry,
+    EmakiItemLayerCodecRegistry codecRegistry,
+    ItemSourceService itemSourceService
+)
+```
+
+**参数**：
+| 参数名              | 类型                        | 说明             |
+| ------------------- | --------------------------- | ---------------- |
+| `namespaceRegistry` | EmakiNamespaceRegistry      | 命名空间注册表   |
+| `codecRegistry`     | EmakiItemLayerCodecRegistry | 层编解码器注册表 |
+| `itemSourceService` | ItemSourceService           | 物品源服务       |
+
+---
+
+### preview()
+
+```java
+public ItemStack preview(EmakiItemAssemblyRequest request)
+```
+
+预览组装后的物品（不实际给予玩家）。
+
+**参数**：
+| 参数名    | 类型                       | 说明         |
+| --------- | -------------------------- | ------------ |
+| `request` | EmakiItemAssemblyRequest   | 组装请求对象 |
+
+**返回值**：
+- 成功：`ItemStack` 组装后的物品
+- 失败：`null`
+
+**示例**：
+
+```java
+EmakiItemAssemblyRequest request = new EmakiItemAssemblyRequest(
+    ItemSourceUtil.parse("ni-base_sword"),
+    1,
+    null,
+    List.of(
+        new ForgeLayerSnapshot("forge", forgeSnapshot),
+        new AttributeLayerSnapshot("attribute", attributeSnapshot)
+    )
+);
+
+ItemStack preview = assemblyService.preview(request);
+```
+
+---
+
+### give()
+
+```java
+public ItemStack give(Player player, EmakiItemAssemblyRequest request)
+```
+
+组装物品并给予玩家。
+
+**参数**：
+| 参数名    | 类型                     | 说明         |
+| --------- | ------------------------ | ------------ |
+| `player`  | Player                   | 目标玩家     |
+| `request` | EmakiItemAssemblyRequest | 组装请求对象 |
+
+**返回值**：
+- 成功：`ItemStack` 给予的物品
+- 失败：`null`
+
+**说明**：
+- 物品会尝试放入玩家背包
+- 背包满时会掉落在玩家位置
+
+---
+
+### rebuild()
+
+```java
+public ItemStack rebuild(ItemStack itemStack)
+```
+
+重新构建物品（重新渲染所有层）。
+
+**参数**：
+| 参数名      | 类型      | 说明     |
+| ----------- | --------- | -------- |
+| `itemStack` | ItemStack | 待重建物品 |
+
+**返回值**：重建后的 `ItemStack`
+
+**用途**：当层的配置发生变化时，重新渲染物品的名称、Lore和属性
+
+---
+
+### isEmakiItem()
+
+```java
+public boolean isEmakiItem(ItemStack itemStack)
+```
+
+检查物品是否为 Emaki 组装物品。
+
+**参数**：
+| 参数名      | 类型      | 说明     |
+| ----------- | --------- | -------- |
+| `itemStack` | ItemStack | 待检查物品 |
+
+**返回值**：`boolean`
+
+---
+
+### readBaseSource()
+
+```java
+public ItemSource readBaseSource(ItemStack itemStack)
+```
+
+读取物品的基础物品源。
+
+**返回值**：`ItemSource` 或 `null`
+
+---
+
+### readActiveLayers()
+
+```java
+public List<String> readActiveLayers(ItemStack itemStack)
+```
+
+读取物品的激活层列表。
+
+**返回值**：`List<String>` 层ID列表（按优先级排序）
+
+---
+
+### readLayerSnapshots()
+
+```java
+public Map<String, EmakiItemLayerSnapshot> readLayerSnapshots(ItemStack itemStack)
+```
+
+读取物品的所有层数据快照。
+
+**返回值**：`Map<String, EmakiItemLayerSnapshot>` 层ID到快照的映射
+
+---
+
+## PdcService - PDC数据服务
+
+### 类定义
+
+```java
+package emaki.jiuwu.craft.corelib.pdc;
+
+public final class PdcService
+```
+
+### 构造方法
+
+```java
+public PdcService(String rootNamespace)
+```
+
+**参数**：
+| 参数名           | 类型   | 说明           |
+| ---------------- | ------ | -------------- |
+| `rootNamespace`  | String | 根命名空间名称 |
+
+---
+
+### partition()
+
+```java
+public PdcPartition partition(String name)
+```
+
+创建数据分区。
+
+**参数**：
+| 参数名 | 类型   | 说明       |
+| ------ | ------ | ---------- |
+| `name` | String | 分区名称   |
+
+**返回值**：`PdcPartition` 分区实例
+
+**示例**：
+
+```java
+PdcService pdcService = new PdcService("emaki");
+PdcPartition itemPartition = pdcService.partition("item");
+```
+
+---
+
+### get() / set() / has()
+
+```java
+public <T> T get(ItemStack itemStack, PdcPartition partition, String key, PersistentDataType<T, T> type)
+public <T> void set(ItemStack itemStack, PdcPartition partition, String key, PersistentDataType<T, T> type, T value)
+public <T> boolean has(ItemStack itemStack, PdcPartition partition, String key, PersistentDataType<T, T> type)
+```
+
+读写 PDC 数据。
+
+**参数**：
+| 参数名      | 类型                    | 说明           |
+| ----------- | ----------------------- | -------------- |
+| `itemStack` | ItemStack               | 物品实例       |
+| `partition` | PdcPartition            | 数据分区       |
+| `key`       | String                  | 数据键         |
+| `type`      | PersistentDataType<T,T> | 数据类型       |
+| `value`     | T                       | 数据值（set用）|
+
+**支持的数据类型**：
+- `PersistentDataType.STRING`
+- `PersistentDataType.INTEGER`
+- `PersistentDataType.DOUBLE`
+- `PersistentDataType.LONG`
+- `PersistentDataType.BYTE`
+- `PersistentDataType.SHORT`
+- `PersistentDataType.FLOAT`
+- `PersistentDataType.BOOLEAN`
+
+---
+
+### readBlob() / writeBlob()
+
+```java
+public <T> T readBlob(ItemStack itemStack, PdcPartition partition, String key, SnapshotCodec<T> codec)
+public <T> void writeBlob(ItemStack itemStack, PdcPartition partition, String key, SnapshotCodec<T> codec, T value)
+```
+
+读写复杂数据对象（通过编解码器序列化）。
+
+**参数**：
+| 参数名      | 类型              | 说明         |
+| ----------- | ----------------- | ------------ |
+| `codec`     | SnapshotCodec<T>  | 编解码器     |
+| `value`     | T                 | 数据对象     |
+
+**示例**：
+
+```java
+public class AttributeSnapshotCodec implements SnapshotCodec<AttributeSnapshot> {
+    @Override
+    public AttributeSnapshot decode(byte[] data) {
+        // 反序列化逻辑
+    }
+    
+    @Override
+    public byte[] encode(AttributeSnapshot value) {
+        // 序列化逻辑
+    }
+}
+
+// 使用
+AttributeSnapshot snapshot = pdcService.readBlob(itemStack, partition, "snapshot", new AttributeSnapshotCodec());
+```
+
+---
+
+## SignatureUtil - 签名工具
+
+### 类定义
+
+```java
+package emaki.jiuwu.craft.corelib.pdc;
+
+public final class SignatureUtil
+```
+
+### 静态方法
+
+#### stableSignature()
+
+```java
+public static String stableSignature(Object value)
+public static String stableSignature(List<?> values)
+```
+
+生成稳定的签名哈希。
+
+**参数**：
+| 参数名  | 类型     | 说明         |
+| ------- | -------- | ------------ |
+| `value` | Object   | 待签名对象   |
+| `values`| List<?>  | 待签名对象列表 |
+
+**返回值**：`String` 签名字符串
+
+**用途**：用于缓存验证，检测数据是否发生变化
+
+---
+
+#### combine()
+
+```java
+public static String combine(String... signatures)
+```
+
+合并多个签名。
+
+**返回值**：合并后的签名字符串
+
+---
+
+## EmakiNamespaceRegistry - 命名空间注册表
+
+### 类定义
+
+```java
+package emaki.jiuwu.craft.corelib.assembly;
+
+public final class EmakiNamespaceRegistry
+```
+
+### register()
+
+```java
+public void register(EmakiNamespaceDefinition definition)
+```
+
+注册命名空间定义。
+
+**参数**：
+| 参数名       | 类型                      | 说明         |
+| ------------ | ------------------------- | ------------ |
+| `definition` | EmakiNamespaceDefinition  | 命名空间定义 |
+
+**示例**：
+
+```java
+namespaceRegistry.register(new EmakiNamespaceDefinition("forge", 100, "Forge"));
+namespaceRegistry.register(new EmakiNamespaceDefinition("attribute", 200, "Attribute"));
+```
+
+---
+
+### orderNamespaces()
+
+```java
+public List<String> orderNamespaces(Collection<String> ids)
+```
+
+按优先级排序命名空间。
+
+**返回值**：排序后的命名空间ID列表
+
+---
+
+## EmakiItemLayerSnapshot - 物品层快照
+
+### 类定义
+
+```java
+package emaki.jiuwu.craft.corelib.assembly;
+
+public record EmakiItemLayerSnapshot(String namespaceId, Map<String, Object> data)
+```
+
+### 访问器方法
+
+| 方法           | 返回类型             | 说明         |
+| -------------- | -------------------- | ------------ |
+| `namespaceId()`| String               | 命名空间ID   |
+| `data()`       | Map<String, Object>  | 层数据映射   |
+
+### toMap()
+
+```java
+public Map<String, Object> toMap()
+```
+
+转换为可序列化的映射。
+
+---
+
 ## 下一步
 
 - [常见问题](Emaki_CoreLib-常见问题) - 查看常见问题解答

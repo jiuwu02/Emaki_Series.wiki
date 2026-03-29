@@ -904,3 +904,377 @@ public class SetBonusProvider implements AttributeContributionProvider {
 - [属性系统](Emaki_Attribute-属性系统) - 属性定义与词条解析
 - [伤害系统](Emaki_Attribute-伤害系统) - 伤害计算流程
 - [MythicMobs 集成](Emaki_Attribute-MythicMobs集成) - MythicMobs 技能与条件
+
+---
+
+## 进阶API
+
+### AttributeSnapshotCollector - 属性快照收集器
+
+属性快照收集器负责从多个来源收集和合并属性值，是属性系统的核心组件。
+
+#### 收集流程
+
+```
+1. 默认属性值（DefaultProfile）
+      ↓
+2. 装备属性（主手、副手、头盔、胸甲、护腿、靴子）
+      ↓
+3. 贡献提供者（Contribution Providers）
+      ↓
+4. 派生属性计算
+      ↓
+5. 缓存验证与存储
+```
+
+#### 物品快照收集
+
+```java
+AttributeSnapshot snapshot = collector.collectItemSnapshot(itemStack);
+```
+
+**收集逻辑**：
+1. 检查物品是否有 Lore
+2. 标准化 Lore 内容（去颜色代码、去空格）
+3. 使用 LoreParser 解析属性
+4. 验证缓存签名，命中则返回缓存
+5. 未命中则重新解析并缓存结果
+
+#### 战斗快照收集
+
+```java
+AttributeSnapshot snapshot = collector.collectCombatSnapshot(player);
+AttributeSnapshot snapshot = collector.collectCombatSnapshot(livingEntity);
+```
+
+**收集逻辑**：
+1. 加载默认属性值
+2. 遍历装备槽位，收集每个物品的属性快照
+3. 合并所有装备属性
+4. 调用所有注册的贡献提供者
+5. 应用派生属性计算
+6. 生成签名并缓存
+
+---
+
+### ProjectileDamageSnapshot - 投射物伤害快照
+
+投射物伤害快照用于存储投射物发射时的攻击者属性，确保伤害计算使用正确的属性值。
+
+#### 类定义
+
+```java
+package emaki.jiuwu.craft.attribute.model;
+
+public record ProjectileDamageSnapshot(
+    UUID projectileId,      // 投射物UUID
+    UUID shooterId,         // 射手UUID
+    AttributeSnapshot snapshot, // 射手属性快照
+    String damageTypeId,    // 伤害类型ID
+    double baseDamage,      // 基础伤害
+    long timestamp          // 时间戳
+)
+```
+
+#### 使用场景
+
+当玩家发射箭矢时，系统会记录玩家当前的属性快照。当箭矢命中目标时，使用记录的快照进行伤害计算，而不是重新收集属性。
+
+**优势**：
+- 避免属性变化导致的伤害不一致
+- 支持延迟命中（如长距离射击）
+- 确保伤害计算的公平性
+
+#### 存储与读取
+
+```java
+// 存储投射物快照
+service.storeProjectileSnapshot(projectile, snapshot, "physical", baseDamage);
+
+// 读取投射物快照
+ProjectileDamageSnapshot snapshot = service.readProjectileSnapshot(projectile);
+```
+
+#### 自动清理
+
+系统会自动清理过期的投射物快照（默认 TTL 为 5 分钟），防止内存泄漏。
+
+---
+
+### AttributeContributionProvider - 属性贡献提供者详解
+
+属性贡献提供者是扩展属性系统的核心接口，允许第三方插件动态添加属性值。
+
+#### 接口定义
+
+```java
+public interface AttributeContributionProvider {
+    
+    String id();
+    
+    int priority();
+    
+    Collection<AttributeContribution> collect(LivingEntity entity);
+}
+```
+
+#### 优先级规则
+
+- 优先级数值越大，越先被调用
+- 同优先级按 ID 字典序排列
+- 建议范围：0-1000
+
+#### 完整实现示例
+
+```java
+public class SetBonusProvider implements AttributeContributionProvider {
+    
+    private final Plugin plugin;
+    private final Map<String, SetBonus> setBonuses = new HashMap<>();
+    
+    public SetBonusProvider(Plugin plugin) {
+        this.plugin = plugin;
+        loadSetBonuses();
+    }
+    
+    @Override
+    public String id() {
+        return "set_bonus";
+    }
+    
+    @Override
+    public int priority() {
+        return 100;
+    }
+    
+    @Override
+    public Collection<AttributeContribution> collect(LivingEntity entity) {
+        if (!(entity instanceof Player player)) {
+            return List.of();
+        }
+        
+        List<AttributeContribution> contributions = new ArrayList<>();
+        Map<String, Integer> equippedSets = countEquippedSets(player);
+        
+        for (Map.Entry<String, Integer> entry : equippedSets.entrySet()) {
+            String setId = entry.getKey();
+            int count = entry.getValue();
+            
+            SetBonus bonus = setBonuses.get(setId);
+            if (bonus == null || count < bonus.requiredCount()) {
+                continue;
+            }
+            
+            for (Map.Entry<String, Double> attr : bonus.attributes().entrySet()) {
+                contributions.add(new AttributeContribution(
+                    attr.getKey(),
+                    attr.getValue(),
+                    setId + "_set_" + count
+                ));
+            }
+        }
+        
+        return contributions;
+    }
+    
+    private Map<String, Integer> countEquippedSets(Player player) {
+        Map<String, Integer> counts = new HashMap<>();
+        PlayerInventory inv = player.getInventory();
+        
+        for (ItemStack item : List.of(
+            inv.getHelmet(),
+            inv.getChestplate(),
+            inv.getLeggings(),
+            inv.getBoots()
+        )) {
+            if (item == null) continue;
+            
+            String setId = readSetId(item);
+            if (setId != null) {
+                counts.merge(setId, 1, Integer::sum);
+            }
+        }
+        
+        return counts;
+    }
+    
+    private String readSetId(ItemStack item) {
+        // 从物品 NBT 或 Lore 读取套装ID
+        return null;
+    }
+    
+    private void loadSetBonuses() {
+        // 从配置文件加载套装奖励
+    }
+}
+
+record SetBonus(String id, int requiredCount, Map<String, Double> attributes) {}
+```
+
+#### 注册与注销
+
+```java
+// 注册
+AttributeContributionProvider provider = new SetBonusProvider(plugin);
+attributeService.registerContributionProvider(provider);
+
+// 注销
+attributeService.unregisterContributionProvider("set_bonus");
+```
+
+---
+
+### VanillaAttributeSynchronizer - 原版属性同步器
+
+原版属性同步器负责将 Emaki 属性同步到 Minecraft 原版属性系统。
+
+#### 支持的原版属性
+
+| Emaki 属性目标     | 原版属性                    |
+| ------------------ | --------------------------- |
+| `speed`            | `GENERIC_MOVEMENT_SPEED`    |
+| `attack_speed`     | `GENERIC_ATTACK_SPEED`      |
+| `max_health`       | `GENERIC_MAX_HEALTH`        |
+| `block_interaction_range` | `PLAYER_BLOCK_INTERACTION_RANGE` |
+| `entity_interaction_range` | `PLAYER_ENTITY_INTERACTION_RANGE` |
+| `entity_scale`     | `GENERIC_SCALE`             |
+
+#### 同步机制
+
+```java
+// 自动同步（在属性收集后）
+service.syncVanillaAttributes(player, snapshot);
+
+// 手动触发
+service.resyncPlayer(player);
+```
+
+#### 配置示例
+
+```yaml
+# attributes/speed.yml
+id: speed
+display_name: "移动速度"
+target_type: VANILLA
+target_id: speed
+value_kind: PERCENT
+default_value: 0.0
+```
+
+---
+
+### AttributeDamageCoordinator - 伤害协调器
+
+伤害协调器负责处理伤害事件的完整生命周期。
+
+#### 处理流程
+
+```
+EntityDamageEvent
+      ↓
+1. 检查是否为 Emaki 管理的伤害类型
+      ↓
+2. 收集攻击者和目标的属性快照
+      ↓
+3. 调用 DamageEngine 计算伤害
+      ↓
+4. 触发 EmakiAttributeDamageEvent
+      ↓
+5. 应用回复效果（吸血等）
+      ↓
+6. 发送战斗消息
+      ↓
+7. 更新原版伤害值
+```
+
+#### API调用
+
+```java
+// 直接应用伤害
+service.applyDamage(attacker, target, "physical", 100.0, context);
+
+// 应用投射物伤害
+service.applyProjectileDamage(projectile, target, 50.0, context);
+```
+
+---
+
+### AttributeResourceCoordinator - 资源协调器
+
+资源协调器负责管理玩家的资源状态（生命值、法力值等）。
+
+#### 资源同步时机
+
+| 时机           | 触发条件                     |
+| -------------- | ---------------------------- |
+| `INITIALIZE`   | 玩家加入服务器               |
+| `EQUIPMENT`    | 装备变更                     |
+| `HEALTH_CHANGE`| 生命值变化                   |
+| `REGEN`        | 定时回复                     |
+| `MANUAL`       | 手动调用                    |
+
+#### 资源状态管理
+
+```java
+// 读取资源状态
+ResourceState health = service.readResourceState(player, "health");
+double current = health.currentValue();
+double max = health.currentMax();
+
+// 同步资源
+service.syncResource(player, resourceDef, snapshot, ResourceSyncReason.MANUAL, null);
+
+// 设置当前值
+service.syncResource(player, resourceDef, snapshot, ResourceSyncReason.MANUAL, 50.0);
+```
+
+#### 自动回复
+
+系统会根据属性的 `REGEN` 类型自动计算每秒回复量：
+
+```yaml
+# attributes/health_regen.yml
+id: health_regen
+display_name: "生命回复"
+target_type: RESOURCE
+target_id: health
+value_kind: REGEN
+```
+
+---
+
+### 缓存机制
+
+属性系统使用多层缓存优化性能。
+
+#### 缓存层级
+
+```
+1. 物品快照缓存（PDC存储）
+   - 键：物品实例
+   - 值：AttributeSnapshot
+   - 签名：Lore内容 + 属性定义签名
+
+2. 战斗快照缓存（PDC存储）
+   - 键：玩家/实体
+   - 值：AttributeSnapshot
+   - 签名：装备签名 + 默认属性签名
+
+3. 资源状态缓存（PDC存储）
+   - 键：玩家 + 资源ID
+   - 值：ResourceState
+```
+
+#### 缓存失效
+
+缓存会在以下情况自动失效：
+- 装备变更
+- 属性定义更新
+- 配置重载
+- 手动调用 `resyncPlayer()`
+
+#### 性能建议
+
+1. **避免频繁重载**：配置重载会清除所有缓存
+2. **使用贡献提供者**：比直接修改物品更高效
+3. **批量操作时使用异步**：大量玩家查询建议异步处理
