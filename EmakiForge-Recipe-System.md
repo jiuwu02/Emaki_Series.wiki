@@ -372,5 +372,5 @@ result:
 
 ## 下一步
 
-- [材料系统](Material-System) - 了解材料配置
-- [蓝图系统](Blueprint-System) - 蓝图设计说明
+- [材料系统](EmakiForge-Material-System) - 了解材料配置
+- [蓝图系统](EmakiForge-Blueprint-System) - 蓝图设计说明

@@ -188,8 +188,8 @@ EmakiForge 支持从多种物品插件获取锻造材料和成品：
 
 ## 下一步
 
-- [安装指南](Installation) - 详细的安装步骤
-- [配置说明](Configuration) - 完整配置参数参考
-- [配方系统](Recipe-System) - 配方创建指南
-- [材料系统](Material-System) - 材料配置详解
-- [蓝图系统](Blueprint-System) - 蓝图设计说明
+- [安装指南](EmakiForge-Installation) - 详细的安装步骤
+- [配置说明](EmakiForge-Configuration) - 完整配置参数参考
+- [配方系统](EmakiForge-Recipe-System) - 配方创建指南
+- [材料系统](EmakiForge-Material-System) - 材料配置详解
+- [蓝图系统](EmakiForge-Blueprint-System) - 蓝图设计说明

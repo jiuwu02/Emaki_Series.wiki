@@ -6,4 +6,4 @@
 
 ---
 
-[首页](Home) | [EmakiCoreLib](EmakiCoreLib/Home) | [EmakiAttribute](EmakiAttribute/Home) | [EmakiForge](EmakiForge/Home)
+[首页](Home) | [EmakiCoreLib](EmakiCoreLib-Home) | [EmakiAttribute](EmakiAttribute-Home) | [EmakiForge](EmakiForge-Home)

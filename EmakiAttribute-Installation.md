@@ -25,7 +25,7 @@
 
 ### 第一步：安装 EmakiCoreLib
 
-EmakiAttribute 依赖 EmakiCoreLib，请确保已正确安装。详见 [EmakiCoreLib 安装指南](../EmakiCoreLib/Installation)。
+EmakiAttribute 依赖 EmakiCoreLib，请确保已正确安装。详见 [EmakiCoreLib 安装指南](EmakiCoreLib-Installation)。
 
 ### 第二步：安装 EmakiAttribute
 
@@ -176,7 +176,7 @@ allowed_damage_causes:
 
 ## 下一步
 
-- [配置说明](Configuration) - 详细了解各项配置参数
-- [属性定义](Attribute-Definition) - 学习创建自定义属性
-- [伤害类型](Damage-Types) - 了解伤害计算系统
-- [API参考](API-Reference) - 开发者集成指南
+- [配置说明](EmakiAttribute-Configuration) - 详细了解各项配置参数
+- [属性定义](EmakiAttribute-Attribute-Definition) - 学习创建自定义属性
+- [伤害类型](EmakiAttribute-Damage-Types) - 了解伤害计算系统
+- [API参考](EmakiAttribute-API-Reference) - 开发者集成指南

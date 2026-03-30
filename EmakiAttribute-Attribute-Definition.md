@@ -365,5 +365,5 @@ priority: 200  # 加成属性（后计算）
 
 ## 下一步
 
-- [伤害类型](Damage-Types) - 了解伤害计算系统
-- [API参考](API-Reference) - 开发者集成指南
+- [伤害类型](EmakiAttribute-Damage-Types) - 了解伤害计算系统
+- [API参考](EmakiAttribute-API-Reference) - 开发者集成指南

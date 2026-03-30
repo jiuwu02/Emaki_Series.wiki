@@ -416,6 +416,6 @@ try (GuiSession session = guiService.getSession(player).orElse(null)) {
 
 ## 下一步
 
-- [动作系统](Action-System) - 深入了解动作系统
-- [GUI系统](GUI-System) - 学习界面开发
-- [配置说明](Configuration) - 详细配置参数
+- [动作系统](EmakiCoreLib-Action-System) - 深入了解动作系统
+- [GUI系统](EmakiCoreLib-GUI-System) - 学习界面开发
+- [配置说明](EmakiCoreLib-Configuration) - 详细配置参数

@@ -26,7 +26,7 @@
 
 ### 第一步：安装 EmakiCoreLib
 
-EmakiForge 依赖 EmakiCoreLib，请确保已正确安装。详见 [EmakiCoreLib 安装指南](../EmakiCoreLib/Installation)。
+EmakiForge 依赖 EmakiCoreLib，请确保已正确安装。详见 [EmakiCoreLib 安装指南](EmakiCoreLib-Installation)。
 
 ### 第二步：安装 EmakiForge
 
@@ -188,7 +188,7 @@ debug: false
 
 ## 下一步
 
-- [配置说明](Configuration) - 详细了解各项配置参数
-- [配方系统](Recipe-System) - 学习创建锻造配方
-- [材料系统](Material-System) - 了解材料配置
-- [蓝图系统](Blueprint-System) - 蓝图设计说明
+- [配置说明](EmakiForge-Configuration) - 详细了解各项配置参数
+- [配方系统](EmakiForge-Recipe-System) - 学习创建锻造配方
+- [材料系统](EmakiForge-Material-System) - 了解材料配置
+- [蓝图系统](EmakiForge-Blueprint-System) - 蓝图设计说明

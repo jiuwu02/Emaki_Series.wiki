@@ -129,6 +129,6 @@ action:
 
 ## 下一步
 
-- [配置说明](Configuration) - 详细了解各项配置参数
-- [动作系统](Action-System) - 学习动作系统的使用
-- [API参考](API-Reference) - 开发者集成指南
+- [配置说明](EmakiCoreLib-Configuration) - 详细了解各项配置参数
+- [动作系统](EmakiCoreLib-Action-System) - 学习动作系统的使用
+- [API参考](EmakiCoreLib-API-Reference) - 开发者集成指南

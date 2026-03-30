@@ -139,8 +139,8 @@ EmakiCoreLib 适合以下场景：
 
 ## 下一步
 
-- [安装指南](Installation) - 了解如何安装和配置
-- [配置说明](Configuration) - 详细的配置参数说明
-- [动作系统](Action-System) - 深入了解动作系统
-- [GUI系统](GUI-System) - 学习界面开发
-- [API参考](API-Reference) - 开发者集成指南
+- [安装指南](EmakiCoreLib-Installation) - 了解如何安装和配置
+- [配置说明](EmakiCoreLib-Configuration) - 详细的配置参数说明
+- [动作系统](EmakiCoreLib-Action-System) - 深入了解动作系统
+- [GUI系统](EmakiCoreLib-GUI-System) - 学习界面开发
+- [API参考](EmakiCoreLib-API-Reference) - 开发者集成指南

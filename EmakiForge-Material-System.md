@@ -392,5 +392,5 @@ stats:
 
 ## 下一步
 
-- [配方系统](Recipe-System) - 学习创建锻造配方
-- [蓝图系统](Blueprint-System) - 蓝图设计说明
+- [配方系统](EmakiForge-Recipe-System) - 学习创建锻造配方
+- [蓝图系统](EmakiForge-Blueprint-System) - 蓝图设计说明

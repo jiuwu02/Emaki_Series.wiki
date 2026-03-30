@@ -199,8 +199,8 @@ stages:
 
 ## 下一步
 
-- [安装指南](Installation) - 详细的安装步骤
-- [配置说明](Configuration) - 完整配置参数参考
-- [属性定义](Attribute-Definition) - 自定义属性创建指南
-- [伤害类型](Damage-Types) - 伤害类型配置详解
-- [API参考](API-Reference) - 开发者集成指南
+- [安装指南](EmakiAttribute-Installation) - 详细的安装步骤
+- [配置说明](EmakiAttribute-Configuration) - 完整配置参数参考
+- [属性定义](EmakiAttribute-Attribute-Definition) - 自定义属性创建指南
+- [伤害类型](EmakiAttribute-Damage-Types) - 伤害类型配置详解
+- [API参考](EmakiAttribute-API-Reference) - 开发者集成指南

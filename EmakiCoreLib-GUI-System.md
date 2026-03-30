@@ -298,5 +298,5 @@ slots:
 
 ## 下一步
 
-- [动作系统](Action-System) - 深入了解动作系统
-- [API参考](API-Reference) - 开发者集成指南
+- [动作系统](EmakiCoreLib-Action-System) - 深入了解动作系统
+- [API参考](EmakiCoreLib-API-Reference) - 开发者集成指南

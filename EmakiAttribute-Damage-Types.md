@@ -388,5 +388,5 @@ attacker_message: |
 
 ## 下一步
 
-- [属性定义](Attribute-Definition) - 学习创建自定义属性
-- [API参考](API-Reference) - 开发者集成指南
+- [属性定义](EmakiAttribute-Attribute-Definition) - 学习创建自定义属性
+- [API参考](EmakiAttribute-API-Reference) - 开发者集成指南

@@ -1,4 +1,4 @@
-# API参考
+ # API参考
 
 本文档面向插件开发者，介绍如何在您的插件中集成和使用 EmakiAttribute 提供的API。
 
@@ -389,6 +389,6 @@ public void onDamage(EmakiAttributeDamageEvent event) {
 
 ## 下一步
 
-- [属性定义](Attribute-Definition) - 学习创建自定义属性
-- [伤害类型](Damage-Types) - 了解伤害计算系统
-- [EmakiCoreLib API](../EmakiCoreLib/API-Reference) - 核心库API参考
+- [属性定义](EmakiAttribute-Attribute-Definition) - 学习创建自定义属性
+- [伤害类型](EmakiAttribute-Damage-Types) - 了解伤害计算系统
+- [EmakiCoreLib API](EmakiCoreLib-API-Reference) - 核心库API参考

@@ -467,5 +467,5 @@ action:
 
 ## 下一步
 
-- [GUI系统](GUI-System) - 学习界面开发
-- [API参考](API-Reference) - 开发者集成指南
+- [GUI系统](EmakiCoreLib-GUI-System) - 学习界面开发
+- [API参考](EmakiCoreLib-API-Reference) - 开发者集成指南

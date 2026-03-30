@@ -15,28 +15,28 @@ Emaki Craft 由三个相互协作的插件组成，共同构建了一个完整�
 ## 快速导航
 
 ### EmakiCoreLib 文档
-- [项目概述](EmakiCoreLib/Home) - 核心库简介与架构设计
-- [安装指南](EmakiCoreLib/Installation) - 环境要求与安装步骤
-- [配置说明](EmakiCoreLib/Configuration) - 完整配置参数参考
-- [API参考](EmakiCoreLib/API-Reference) - 开发者集成指南
-- [动作系统](EmakiCoreLib/Action-System) - 动作执行器详解
-- [GUI系统](EmakiCoreLib/GUI-System) - 界面框架使用指南
+- [项目概述](EmakiCoreLib-Home) - 核心库简介与架构设计
+- [安装指南](EmakiCoreLib-Installation) - 环境要求与安装步骤
+- [配置说明](EmakiCoreLib-Configuration) - 完整配置参数参考
+- [API参考](EmakiCoreLib-API-Reference) - 开发者集成指南
+- [动作系统](EmakiCoreLib-Action-System) - 动作执行器详解
+- [GUI系统](EmakiCoreLib-GUI-System) - 界面框架使用指南
 
 ### EmakiAttribute 文档
-- [项目概述](EmakiAttribute/Home) - 属性系统简介
-- [安装指南](EmakiAttribute/Installation) - 环境要求与安装步骤
-- [配置说明](EmakiAttribute/Configuration) - 主配置与属性配置
-- [属性定义](EmakiAttribute/Attribute-Definition) - 自定义属性创建指南
-- [伤害类型](EmakiAttribute/Damage-Types) - 伤害类型配置详解
-- [API参考](EmakiAttribute/API-Reference) - 开发者事件与接口
+- [项目概述](EmakiAttribute-Home) - 属性系统简介
+- [安装指南](EmakiAttribute-Installation) - 环境要求与安装步骤
+- [配置说明](EmakiAttribute-Configuration) - 主配置与属性配置
+- [属性定义](EmakiAttribute-Attribute-Definition) - 自定义属性创建指南
+- [伤害类型](EmakiAttribute-Damage-Types) - 伤害类型配置详解
+- [API参考](EmakiAttribute-API-Reference) - 开发者事件与接口
 
 ### EmakiForge 文档
-- [项目概述](EmakiForge/Home) - 锻造系统简介
-- [安装指南](EmakiForge/Installation) - 环境要求与安装步骤
-- [配置说明](EmakiForge/Configuration) - 主配置与品质系统
-- [配方系统](EmakiForge/Recipe-System) - 锻造配方创建指南
-- [材料系统](EmakiForge/Material-System) - 锻造材料配置详解
-- [蓝图系统](EmakiForge/Blueprint-System) - 锻造蓝图设计
+- [项目概述](EmakiForge-Home) - 锻造系统简介
+- [安装指南](EmakiForge-Installation) - 环境要求与安装步骤
+- [配置说明](EmakiForge-Configuration) - 主配置与品质系统
+- [配方系统](EmakiForge-Recipe-System) - 锻造配方创建指南
+- [材料系统](EmakiForge-Material-System) - 锻造材料配置详解
+- [蓝图系统](EmakiForge-Blueprint-System) - 锻造蓝图设计
 
 ## 系统架构
 
