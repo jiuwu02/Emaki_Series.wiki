@@ -1,6 +1,9 @@
 ---
 
-**Emaki Series Documentation**  
-[仓库主页](https://github.com/jiuwu02/Emaki_Series) | [问题反馈](https://github.com/jiuwu02/Emaki_Series/issues) | [Wiki 首页](Home)
+**Emaki Craft 插件系列** | 版本 1.x
 
-本文档用于说明 Emaki Series 的安装、配置、接口与维护方式；具体行为以对应版本源码与发布包为准。
+© 2026 JiuWu. 保留所有权利。
+
+---
+
+[首页](Home) | [EmakiCoreLib](EmakiCoreLib/Home) | [EmakiAttribute](EmakiAttribute/Home) | [EmakiForge](EmakiForge/Home)
