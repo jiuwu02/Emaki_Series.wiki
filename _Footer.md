@@ -1,9 +1,8 @@
 ---
 
-**Emaki Craft 插件系列** | 版本 1.x
+Emaki Series Wiki
 
-© 2026 JiuWu. 保留所有权利。
-
----
-
-[首页](Home) | [EmakiCoreLib](EmakiCoreLib-Home) | [EmakiAttribute](EmakiAttribute-Home) | [EmakiForge](EmakiForge-Home)
+- Repository: [jiuwu02/Emaki_Series](https://github.com/jiuwu02/Emaki_Series)
+- Release Notes: [release-notes.md](https://github.com/jiuwu02/Emaki_Series/blob/main/release-notes.md)
+- Issue Tracker: [GitHub Issues](https://github.com/jiuwu02/Emaki_Series/issues)
+- Wiki Guide: [Wiki Maintenance](Wiki-Maintenance)

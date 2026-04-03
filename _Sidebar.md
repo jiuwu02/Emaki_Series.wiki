@@ -1,41 +1,51 @@
-## Emaki Craft
+# Emaki Series Wiki
 
-### 快速导航
+## Project
 
-- [首页](Home)
-- [项目概览](Home#项目概览)
-- [系统架构](Home#系统架构)
+- [Home](Home)
+- [Getting Started](Getting-Started)
+- [Build and Release](Build-and-Release)
+- [Project Architecture](Project-Architecture)
 
-### EmakiCoreLib
+## EmakiCoreLib
 
-- [项目概述](EmakiCoreLib-Home)
-- [安装指南](EmakiCoreLib-Installation)
-- [配置说明](EmakiCoreLib-Configuration)
-- [动作系统](EmakiCoreLib-Action-System)
-- [GUI系统](EmakiCoreLib-GUI-System)
-- [API参考](EmakiCoreLib-API-Reference)
+- [EmakiCoreLib](EmakiCoreLib)
+- [EmakiCoreLib Installation](EmakiCoreLib-Installation)
+- [CoreLib Action System](CoreLib-Action-System)
+- [EmakiCoreLib GUI System](EmakiCoreLib-GUI-System)
+- [EmakiCoreLib Item Sources](EmakiCoreLib-Item-Sources)
+- [CoreLib Item Assembly](CoreLib-Item-Assembly)
+- [EmakiCoreLib Economy and Placeholders](EmakiCoreLib-Economy-and-Placeholders)
+- [EmakiCoreLib Async and Monitoring](EmakiCoreLib-Async-and-Monitoring)
+- [EmakiCoreLib API](EmakiCoreLib-API)
+- [EmakiCoreLib FAQ](EmakiCoreLib-FAQ)
 
-### EmakiAttribute
+## EmakiAttribute
 
-- [项目概述](EmakiAttribute-Home)
-- [安装指南](EmakiAttribute-Installation)
-- [配置说明](EmakiAttribute-Configuration)
-- [属性定义](EmakiAttribute-Attribute-Definition)
-- [伤害类型](EmakiAttribute-Damage-Types)
-- [API参考](EmakiAttribute-API-Reference)
+- [EmakiAttribute](EmakiAttribute)
+- [EmakiAttribute Installation](EmakiAttribute-Installation)
+- [EmakiAttribute Commands and Permissions](EmakiAttribute-Commands-and-Permissions)
+- [EmakiAttribute Attribute System](EmakiAttribute-Attribute-System)
+- [EmakiAttribute Damage Engine](EmakiAttribute-Damage-Engine)
+- [EmakiAttribute Resources](EmakiAttribute-Resources)
+- [EmakiAttribute Integrations](EmakiAttribute-Integrations)
+- [EmakiAttribute API](EmakiAttribute-API)
+- [EmakiAttribute FAQ](EmakiAttribute-FAQ)
 
-### EmakiForge
+## EmakiForge
 
-- [项目概述](EmakiForge-Home)
-- [安装指南](EmakiForge-Installation)
-- [配置说明](EmakiForge-Configuration)
-- [配方系统](EmakiForge-Recipe-System)
-- [材料系统](EmakiForge-Material-System)
-- [蓝图系统](EmakiForge-Blueprint-System)
+- [EmakiForge](EmakiForge)
+- [EmakiForge Installation](EmakiForge-Installation)
+- [EmakiForge Commands and Permissions](EmakiForge-Commands-and-Permissions)
+- [EmakiForge Recipes](EmakiForge-Recipes)
+- [EmakiForge Materials and Blueprints](EmakiForge-Materials-and-Blueprints)
+- [EmakiForge Quality System](EmakiForge-Quality-System)
+- [EmakiForge GUI Templates](EmakiForge-GUI-Templates)
+- [EmakiForge Workflow](EmakiForge-Workflow)
+- [EmakiForge API](EmakiForge-API)
+- [EmakiForge FAQ](EmakiForge-FAQ)
 
----
+## Maintenance
 
-### 版本信息
-
-- **服务端**: Paper 1.21+
-- **Java**: Java 21+
+- [Global FAQ](FAQ)
+- [Wiki Maintenance](Wiki-Maintenance)

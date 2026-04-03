@@ -1,0 +1,59 @@
+# EmakiForge Commands and Permissions
+
+本页只讨论 Forge 的命令、权限和运维入口。
+
+## 主命令
+
+- `/emakiforge`
+- 别名：`/emforge`、`/forge`
+
+## 子命令一览
+
+| 子命令 | 用法 | 权限 | 说明 |
+| --- | --- | --- | --- |
+| `help` | `/emakiforge help` | `emakiforge.use` | 查看帮助 |
+| `forge` | `/emakiforge forge` | `emakiforge.use` | 打开主锻造台 |
+| `book` | `/emakiforge book` | `emakiforge.book` 或 `emakiforge.admin` | 打开配方图鉴 |
+| `reload` | `/emakiforge reload` | `emakiforge.reload` 或 `emakiforge.admin` | 重载配置和索引 |
+| `list recipes` | `/emakiforge list recipes` | `emakiforge.admin` | 列出配方 |
+| `list blueprints` | `/emakiforge list blueprints` | `emakiforge.admin` | 列出图纸 |
+| `list materials` | `/emakiforge list materials` | `emakiforge.admin` | 列出材料 |
+
+## 权限节点
+
+| 权限 | 默认值 | 说明 |
+| --- | --- | --- |
+| `emakiforge.use` | `true` | 基础使用 |
+| `emakiforge.book` | `true` | 图鉴访问 |
+| `emakiforge.reload` | `op` | 重载 |
+| `emakiforge.debug` | `op` | 调试预留 |
+| `emakiforge.admin` | `op` | 管理员权限 |
+
+## 配方权限
+
+配方本身还可以单独声明 `permission`。一旦声明：
+
+- 普通玩家必须拥有该权限
+- 当 `permission.op_bypass` 为 `true` 时，OP 可绕过
+
+## `reload` 的当前行为
+
+当前 `/emakiforge reload` 会：
+
+1. 关闭相关打开中的 GUI
+2. 重新加载主配置与语言
+3. 重新加载蓝图、材料、配方、GUI 模板
+4. 重新载入玩家数据
+5. 刷新物品源和内部索引
+6. 刷新在线玩家相关物品状态
+
+## `list` 适合什么时候用
+
+- 确认某个配置文件是否被正确加载
+- 查当前实例里到底有哪些蓝图、材料、配方
+- 快速验证热重载是否成功
+
+## Tab 补全
+
+- 第一参数：`help`、`forge`、`book`、`reload`、`list`
+- `list` 第二参数：`recipes`、`blueprints`、`materials`
