@@ -17,7 +17,7 @@
     - [使用方式](#使用方式)
       - [通过动作系统（YAML）](#通过动作系统yaml)
       - [通过 Java API](#通过-java-api)
-  - [占位符系统 (PlaceholderRegistry)](#占位符系统-placeholderregistry)
+  - [占位符系统](#占位符系统)
     - [三层解析器链](#三层解析器链)
     - [ActionContextPlaceholderResolver](#actioncontextplaceholderresolver)
     - [ActionInlineTokenResolver](#actioninlinetokenresolver)

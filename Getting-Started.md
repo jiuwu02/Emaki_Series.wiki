@@ -1,44 +1,55 @@
-# Getting Started
+# 快速开始
 
-本页只负责启动前的准备、依赖判断和首次检查点，不展开模块内部功能。
+本页介绍安装 Emaki 插件套件前的准备工作。
 
 ## 环境要求
 
-| 项目     | 要求                                                            |
-| -------- | --------------------------------------------------------------- |
-| Java     | `21`                                                            |
-| 服务端   | Paper `1.21.11-R0.1-SNAPSHOT` 或兼容 `api-version: 1.21` 的环境 |
-| 构建工具 | Maven                                                           |
-| 硬依赖链 | `EmakiAttribute` 和 `EmakiForge` 都依赖 `EmakiCoreLib`          |
+| 项目     | 要求                  |
+| -------- | --------------------- |
+| Java     | 21                    |
+| 服务端   | Paper 1.21.x          |
+| 构建工具 | Maven（仅开发时需要） |
 
 ## 安装顺序
 
-1. 先安装 `EmakiCoreLib`
-2. 再安装 `EmakiAttribute`
-3. 最后安装 `EmakiForge`
+插件之间存在依赖关系，必须按以下顺序安装：
+
+1. **EmakiCoreLib**（基础库，必须最先安装）
+2. **EmakiAttribute**（属性系统，依赖 CoreLib）
+3. **EmakiForge**（锻造系统，依赖 CoreLib）
+
+只需要将 `.jar` 文件放入服务器的 `plugins/` 文件夹即可。
 
 ## 可选插件
 
-| 插件           | 作用                     |
-| -------------- | ------------------------ |
-| Vault          | 提供统一货币后端         |
-| CoinsEngine    | 多货币支持               |
-| PlaceholderAPI | 占位符桥接               |
-| MythicMobs     | 技能伤害与怪物属性桥接   |
-| MMOItems       | 装备属性读取和物品源支持 |
-| NeigeItems     | Forge 外部物品源支持     |
-| CraftEngine    | Forge 外部物品源支持     |
+以下插件不是必需的，但可以增强功能：
 
-## 第一次启动后应该检查什么
+**经济相关：**
+- Vault - 统一经济后端
+- CoinsEngine - 多货币系统支持
 
-1. 控制台应看到三个插件都成功启动。
-2. `EmakiAttribute` 能响应 `/emakiattribute help`。
-3. `EmakiForge` 能响应 `/emakiforge help`。
-4. 如果安装了 PlaceholderAPI，`%emakiattribute_power%` 应可解析。
-5. 玩家执行 `/forge` 时应能打开锻造 GUI。
+**功能扩展：**
+- PlaceholderAPI - 占位符变量支持
+- MythicMobs - 怪物属性桥接，并可在技能中调用 Attribute 机制
+- MMOItems - 从装备读取属性
+- NeigeItems / CraftEngine - 外部物品源支持
 
-## 什么时候看模块页
+## 安装后的检查
 
-- 想知道动作系统和装配系统：看 [EmakiCoreLib](EmakiCoreLib)
-- 想知道属性、伤害和资源：看 [EmakiAttribute](EmakiAttribute)
-- 想知道锻造、配方、品质和 GUI：看 [EmakiForge](EmakiForge)
+启动服务器后，确认以下几点：
+
+1. 控制台没有报错信息，三个插件都显示启动成功
+2. 输入 `/emakiattribute help` 能看到命令列表
+3. 输入 `/emakiforge help` 能看到命令列表
+4. 玩家输入 `/eforge` 或 `/ef` 能打开锻造界面
+5. 如果安装了 PlaceholderAPI，`%emakiattribute_power%` 应该能正常解析
+
+## 下一步
+
+根据你要使用的功能，选择对应的文档：
+
+- 想了解动作系统和物品装配 → [EmakiCoreLib 文档](EmakiCoreLib)
+- 想配置属性和战斗系统 → [EmakiAttribute 文档](EmakiAttribute)
+- 想设置锻造配方和品质 → [EmakiForge 文档](EmakiForge)
+
+遇到问题？先看看 [常见问题汇总](FAQ)。

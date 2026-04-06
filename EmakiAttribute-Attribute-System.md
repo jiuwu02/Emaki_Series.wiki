@@ -1,348 +1,242 @@
-﻿# EmakiAttribute 属性系统
+# EmakiAttribute 属性系统
 
-属性系统是 EmakiAttribute 插件的核心模块，提供了一套完整的**可配置属性定义框架**。通过 YAML 文件定义属性，系统自动处理属性的存储、计算、Lore 格式化以及与战斗引擎的集成。
+属性系统是 EmakiAttribute 的核心功能。它让你可以通过 YAML 文件定义各种 RPG 属性，然后通过物品 Lore 赋予给玩家。
 
----
+## 什么是属性
 
-## 目录
+属性就是影响游戏数值的参数，比如：
 
-- [EmakiAttribute 属性系统](#emakiattribute-属性系统)
-  - [目录](#目录)
-  - [属性定义 (AttributeDefinition)](#属性定义-attributedefinition)
-    - [完整字段说明](#完整字段说明)
-    - [AttributeValueKind — 值类型枚举](#attributevaluekind--值类型枚举)
-    - [AttributeTargetType — 目标类型枚举](#attributetargettype--目标类型枚举)
-  - [属性定义文件](#属性定义文件)
-    - [YAML 文件结构](#yaml-文件结构)
-    - [实际示例：各值类型的属性定义](#实际示例各值类型的属性定义)
-      - [FLAT 类型 — 攻击速度 (attack\_speed.yml)](#flat-类型--攻击速度-attack_speedyml)
-      - [FLAT 类型（允许负值）— 物理伤害 (physical\_attack.yml)](#flat-类型允许负值-物理伤害-physical_attackyml)
-      - [CHANCE 类型 — 闪避率 (dodge\_chance.yml)](#chance-类型--闪避率-dodge_chanceyml)
-      - [PERCENT 类型 — 百分比吸血 (lifesteal.yml)](#percent-类型--百分比吸血-lifestealyml)
-      - [RESOURCE 类型 — 法力值 (mana.yml)](#resource-类型--法力值-manayml)
-  - [Lore 格式化系统](#lore-格式化系统)
-    - [内置格式模板](#内置格式模板)
-    - [lore\_patterns 高级用法](#lore_patterns-高级用法)
-  - [默认属性组 (Profile)](#默认属性组-profile)
-    - [全局默认组 (global.yml)](#全局默认组-globalyml)
-  - [属性平衡配置](#属性平衡配置)
-    - [attribute\_balance.yml](#attribute_balanceyml)
-  - [条件绑定](#条件绑定)
-    - [默认绑定 (conditions/default\_bind.yml)](#默认绑定-conditionsdefault_bindyml)
+- **物理攻击** - 增加近战伤害
+- **暴击率** - 触发暴击的概率
+- **闪避率** - 完全躲避攻击的概率
+- **生命恢复** - 每秒回复的生命值
+- **法力值** - 技能消耗的资源上限
 
----
-
-## 属性定义 (AttributeDefinition)
-
-每个属性文件最终都会整理成一条统一的属性定义，配置含义如下：
-
-
-### 完整字段说明
-
-| 字段               | 类型           | 必填 | 默认值    | 说明                                               |
-| ------------------ | -------------- | ---- | --------- | -------------------------------------------------- |
-| `id`               | String         | ✅    | —         | 唯一标识符，自动规范化为小写+下划线                |
-| `display_name`     | String         | ❌    | 同 `id`   | 人可读显示名称（支持 MiniMessage）                 |
-| `value_kind`       | Enum           | ❌    | `FLAT`    | 数值语义类型（见下方枚举）                         |
-| `target_type`      | Enum           | ❌    | `GENERIC` | 属性的目标应用域（见下方枚举）                     |
-| `target_id`        | String         | ❌    | `""`      | 具体目标标识（如 Vanilla 属性名）                  |
-| `mmoitems_stat_id` | String         | ❌    | `""`      | MMOItems 统计 ID（兼容性）                         |
-| `default_value`    | double         | ✅    | —         | 新实体/物品的初始值                                |
-| `min_value`        | Double         | ❌    | null      | 最小值约束（clamp 下界）                           |
-| `max_value`        | Double         | ❌    | null      | 最大值约束（clamp 上界）                           |
-| `allow_negative`   | boolean        | ❌    | `false`   | 是否允许负数值                                     |
-| `priority`         | int            | ❌    | `0`       | Lore 中属性的排列顺序（数字越小越靠前）            |
-| `lore_format_id`   | String         | ❌    | `""`      | 关联的 Lore 格式模板 ID                            |
-| `lore_patterns`    | List\<String\> | ❌    | `[]`      | 自定义正则表达式模式（用于从已有 Lore 解析属性值） |
-| `description`      | String         | ❌    | `""`      | 属性的功能描述文本                                 |
-| `attribute_power`  | double         | ❌    | `1.0`     | 属性威力系数（用于平衡计算）                       |
-
-### AttributeValueKind — 值类型枚举
-
-``AttributeValueKind`` 决定属性值的**语义含义**和 **Lore 显示方式**：
-
-| 枚举值     | 含义                         | Lore 显示风格       | 典型属性                         |
-| ---------- | ---------------------------- | ------------------- | -------------------------------- |
-| `FLAT`     | 固定数值（绝对值）           | `攻击力: +15`       | physical_attack, health_regen    |
-| `PERCENT`  | 百分比（乘法加成）           | `暴击伤害: +25%`    | lifesteal, skill_damage_bonus    |
-| `CHANCE`   | 概率（0~100%）               | `闪避率: 12.5%`     | dodge_chance, physical_crit_rate |
-| `REGEN`    | 每秒恢复量                   | `生命恢复: +2.5/s`  | health_regen, mana_regen         |
-| `RESOURCE` | 资源池容量                   | `法力值: 500/500`   | mana, max_health                 |
-| `SKILL`    | 技能相关数值                 | `技能冷却缩减: 10%` | skill_cdr, skill_damage_bonus    |
-| `DERIVED`  | 派生值（由其他属性计算得出） | 由公式动态生成      | derived attributes               |
-
-**辅助判断方法（AttributeDefinition 内置）：**
-
-
-**clamp 方法：**
-
-
-### AttributeTargetType — 目标类型枚举
-
-``AttributeTargetType`` 决定属性影响的游戏领域：
-
-| 枚举值     | 含义     | target_id 示例            | 典型属性                      |
-| ---------- | -------- | ------------------------- | ----------------------------- |
-| `DAMAGE`   | 伤害计算 | `"physical"`, `"spell"`   | physical_attack, spell_attack |
-| `RESOURCE` | 资源管理 | `"mana"`, `"health"`      | mana, max_health              |
-| `SKILL`    | 技能系统 | `"cdr"`, `"damage_bonus"` | skill_cdr, skill_crit_rate    |
-| `GENERIC`  | 通用属性 | `"dodge"`, `"lifesteal"`  | dodge_chance, lifesteal       |
-| `VANILLA`  | 原生映射 | `"generic.attack_damage"` | 映射到 Bukkit Attribute       |
-
----
+每个属性都可以配置在物品上，当玩家装备该物品时自动生效。
 
 ## 属性定义文件
 
-所有属性定义存放在 `EmakiAttribute/src/main/resources/attributes/` 目录下，每个属性一个 `.yml` 文件。
+所有属性定义都存放在 `attributes/` 目录下，每个属性一个 `.yml` 文件。
 
-### YAML 文件结构
+### 基本结构
 
 ```yaml
-id: "属性唯一标识"
-display_name: "显示名称"
-value_kind: FLAT               # 值类型（见上方枚举）
-target_type: GENERIC            # 目标类型（见上方枚举）
-target_id: "目标标识"
+id: "physical_attack"           # 属性ID（唯一标识）
+display_name: "物理伤害"        # 显示名称
+value_kind: FLAT               # 数值类型
+target_type: DAMAGE            # 影响领域
 default_value: 0.0             # 默认值
-min_value: 0.0                 # 最小值（可选）
-max_value: 999999.0            # 最大值（可选）
-allow_negative: false          # 是否允许负数
-priority: 35                   # Lore 排序优先级
-lore_format_id: default_flat   # Lore 格式模板 ID
-lore_patterns:                  # 自定义解析正则（高级用法）
-  - "{Key}.*?: ?{Value} Hit/s$"
-attribute_power: 1.0            # 属性威力系数
-description: "功能描述文本"
+min_value: -999999.0          # 最小值
+max_value: 999999.0           # 最大值
+allow_negative: true           # 允许负数
+priority: 100                  # Lore 中显示顺序
+lore_format_id: default_flat   # 使用哪种Lore格式
+attribute_power: 1.0           # 平衡系数
+description: "增加物理伤害"    # 描述文本
 ```
 
-### 实际示例：各值类型的属性定义
+### 字段说明
 
-#### FLAT 类型 — 攻击速度 (attack_speed.yml)
+| 字段                      | 必填 | 说明                                |
+| ------------------------- | ---- | ----------------------------------- |
+| `id`                      | ✅    | 属性的唯一标识符，会自动转为小写    |
+| `display_name`            | ❌    | 显示名称，支持颜色代码（默认同 id） |
+| `value_kind`              | ❌    | 数值类型（见下方说明）              |
+| `target_type`             | ❌    | 属性影响的领域                      |
+| `default_value`           | ✅    | 新实体/物品的初始值                 |
+| `min_value` / `max_value` | ❌    | 数值范围限制                        |
+| `allow_negative`          | ❌    | 是否允许负值（默认 false）          |
+| `priority`                | ❌    | Lore 显示顺序，数字越小越靠前       |
+| `lore_format_id`          | ❌    | 关联的 Lore 格式模板                |
+| `attribute_power`         | ❌    | 用于平衡计算的系数（默认 1.0）      |
+| `description`             | ❌    | 功能描述                            |
 
-```yaml
-id: attack_speed
-display_name: "攻击速度"
-value_kind: FLAT
-target_type: GENERIC
-target_id: attack_speed
-default_value: 0.0
-min_value: 0.0
-max_value: 999999.0
-allow_negative: false
-priority: 35
-lore_format_id: default_flat
-lore_patterns:
-  - "{Key}.*?: ?{Value} Hit/s$"
-attribute_power: 1.0
-description: "Adds attack rate in hits per second; cooldown is the inverse."
-```
+## 数值类型 (value_kind)
 
-**Lore 输出示例：** `攻击速度: +2.5 Hit/s`
+不同类型的属性在 Lore 中的显示方式不同：
 
-#### FLAT 类型（允许负值）— 物理伤害 (physical_attack.yml)
+| 类型       | 显示示例         | 适用场景           |
+| ---------- | ---------------- | ------------------ |
+| `FLAT`     | 物理攻击: +15    | 固定数值加成       |
+| `PERCENT`  | 吸血: +8.5%      | 百分比加成         |
+| `CHANCE`   | 闪避率: 12.5%    | 概率相关（0-100%） |
+| `REGEN`    | 生命恢复: +2.5/s | 每秒恢复量         |
+| `RESOURCE` | 法力值: 500/500  | 资源池容量         |
 
+**实际使用示例：**
+
+FLAT 类型：
 ```yaml
 id: physical_attack
 display_name: "物理伤害"
 value_kind: FLAT
-target_type: DAMAGE
-target_id: physical
 default_value: 0.0
-min_value: -999999.0
-max_value: 999999.0
-allow_negative: true        # ← 允许负值（减益效果）
-priority: 100
-lore_format_id: default_flat
-attribute_power: 1.0
-description: "Adds flat physical damage."
+allow_negative: true
 ```
+物品 Lore 显示：`物理伤害: +15`
 
-#### CHANCE 类型 — 闪避率 (dodge_chance.yml)
-
+CHANCE 类型：
 ```yaml
 id: dodge_chance
 display_name: "闪避率"
 value_kind: CHANCE
-target_type: GENERIC
-target_id: dodge
 default_value: 0.0
-min_value: 0.0
-max_value: 100.0         # ← 概率类通常限制在 0~100
-allow_negative: false
-priority: 77
-lore_format_id: default_percent
-attribute_power: 1.0
-description: "Dodge chance used by combat logic."
+max_value: 100.0
 ```
+物品 Lore 显示：`闪避率: 15.5%`
 
-**Lore 输出示例：** `闪避率: 15.5%`
-
-#### PERCENT 类型 — 百分比吸血 (lifesteal.yml)
-
-```yaml
-id: lifesteal
-display_name: "百分比吸血"
-value_kind: PERCENT
-target_type: GENERIC
-target_id: lifesteal
-default_value: 0.0
-min_value: -100.0
-max_value: 10000.0      # ← 允许超 100%（如某些特殊效果）
-allow_negative: true
-priority: 60
-lore_format_id: default_percent
-attribute_power: 1.0
-description: "Heals a percentage of dealt damage."
-```
-
-**Lore 输出示例：** `百分比吸血: +8.5%`
-
-#### RESOURCE 类型 — 法力值 (mana.yml)
-
+RESOURCE 类型：
 ```yaml
 id: mana
 display_name: "法力值"
 value_kind: RESOURCE
-target_type: RESOURCE
-target_id: mana
 default_value: 0.0
-min_value: 0.0
 max_value: 1000000.0
-allow_negative: false
-priority: 100
-lore_format_id: default_resource
-attribute_power: 1.0
-description: "Adds maximum mana."
 ```
+物品 Lore 显示：`法力值: 500`
 
-**Lore 输出示例：** `法力值: 500`
+## Lore 格式模板
 
----
+Lore 格式决定了属性值在物品描述中的显示样式。
 
-## Lore 格式化系统
+内置格式模板位于 `lore_formats/` 目录：
 
-属性值通过 ``LoreFormatDefinition`` 和 ``LoreParser`` 转换为玩家可见的文本。
+| 模板文件               | ID               | 适用类型        | 显示格式          |
+| ---------------------- | ---------------- | --------------- | ----------------- |
+| `default_flat.yml`     | default_flat     | FLAT            | `名称: ±值`       |
+| `default_percent.yml`  | default_percent  | PERCENT, CHANCE | `名称: ±值%`      |
+| `default_regen.yml`    | default_regen    | REGEN           | `名称: ±值/s`     |
+| `default_resource.yml` | default_resource | RESOURCE        | `名称: 当前/最大` |
 
-### 内置格式模板
+你可以创建自定义格式模板来改变显示方式。
 
-位于 `lore_formats/` 目录：
+## 高级功能：自定义解析规则
 
-| 格式文件               | lore_format_id     | 适用 value_kind            | 输出格式                         |
-| ---------------------- | ------------------ | -------------------------- | -------------------------------- |
-| `default_flat.yml`     | `default_flat`     | `FLAT`, `SKILL`, `DERIVED` | `{displayName}: ±{value}`        |
-| `default_percent.yml`  | `default_percent`  | `PERCENT`, `CHANCE`        | `{displayName}: ±{value}%`       |
-| `default_regen.yml`    | `default_regen`    | `REGEN`                    | `{displayName}: ±{value}/s`      |
-| `default_resource.yml` | `default_resource` | `RESOURCE`                 | `{displayName}: {current}/{max}` |
-
-### lore_patterns 高级用法
-
-`lore_patterns` 字段允许定义自定义正则表达式模式，用于从**已有的 Lore 行中反向解析**属性值（例如读取其他插件写入的 Lore）。
-
-**语法规则：**
-- `{Key}` — 匹配属性显示名称
-- `{Value}` — 捕获数值部分
-- `$` — 行尾锚点
+如果你想让系统能读取其他插件写入的 Lore 格式，可以使用 `lore_patterns` 字段：
 
 ```yaml
-# 示例：匹配形如 "Attack Speed: 2.5 Hit/s" 的 Lore 行
+id: attack_speed
+display_name: "攻击速度"
 lore_patterns:
   - "{Key}.*?: ?{Value} Hit/s$"
+```
 
-# 示例：匹配形如 "❤ 生命值: +100" 的 Lore 行  
+这个正则表达式会让系统识别形如 `攻击速度: 2.5 Hit/s` 的 Lore 行。
+
+**语法说明：**
+- `{Key}` - 匹配属性显示名称
+- `{Value}` - 捕获数值部分
+- `$` - 表示行尾
+
+**更多示例：**
+```yaml
+# 匹配带心形符号的格式
 lore_patterns:
   - "❤ {Key}: ?\\+?{Value}$"
 ```
 
----
+## 默认属性组
 
-## 默认属性组 (Profile)
-
-``DefaultProfileRegistry`` 管理新实体/物品的默认属性值。
-
-### 全局默认组 (global.yml)
+默认属性组定义了新实体或新物品的基础属性值。配置文件在 `profiles/global.yml`。
 
 ```yaml
-# EmakiAttribute/src/main/resources/profiles/global.yml
 id: global
 priority: 0
 
-resources:
+resources:                    # 资源定义（如生命值、法力值）
   health:
     display_name: "生命值"
-    default_max: 20.0
-    min_max: 1.0
-    max_max: 2048.0
-    sync_to_bukkit: true       # 同步到 Bukkit 原生血量
-    full_on_init: true         # 初始化时满状态
+    default_max: 20.0         # 初始最大值
+    min_max: 1.0              # 允许的最小上限
+    max_max: 2048.0           # 允许的最大上限
+    sync_to_bukkit: true      # 同步到原版血量
+    full_on_init: true        # 初始化时满状态
 
   mana:
     display_name: "法力值"
     default_max: 100.0
-    min_max: 0.0
-    max_max: 99999.0
-    sync_to_bukkit: false      # 法力值是自定义的，不同步到 Bukkit
-    full_on_init: true
+    sync_to_bukkit: false     # 不同步（自定义资源）
 
-attributes:
+attributes:                   # 各属性的默认值
   physical_attack: 0.0
   physical_defense: 0.0
-  physical_damage_bonus: 0.0
-  physical_crit_rate: 0.0
-  physical_crit_damage: 0.0
-  projectile_attack: 0.0
-  projectile_damage_bonus: 0.0
-  projectile_crit_rate: 0.0
-  projectile_crit_damage: 0.0
-  projectile_defense: 0.0
-  spell_attack: 0.0
-  spell_damage_bonus: 0.0
-  spell_crit_rate: 0.0
-  spell_crit_damage: 0.0
-  spell_defense: 0.0
   health_regen: 0.0
   mana_regen: 0.0
-  skill_damage_bonus: 0.0
-  skill_crit_rate: 0.0
-  skill_crit_damage: 0.0
-  skill_cdr: 0.0
+  # ... 更多属性
 ```
 
-**字段说明：**
+**关键字段：**
 
-| 字段                         | 说明                                         |
-| ---------------------------- | -------------------------------------------- |
-| `resources.*.display_name`   | 资源的显示名称                               |
-| `resources.*.default_max`    | 新实体的默认最大值                           |
-| `resources.*.min_max`        | 允许的最小最大值                             |
-| `resources.*.max_max`        | 允许的最大最大值上限                         |
-| `resources.*.sync_to_bukkit` | 是否同步到 Bukkit 原生属性（仅 health 有效） |
-| `resources.*.full_on_init`   | 初始化时是否设为满值                         |
-| `attributes.*`               | 各属性的默认值                               |
-
----
+| 字段                         | 说明                                   |
+| ---------------------------- | -------------------------------------- |
+| `resources.*.sync_to_bukkit` | 是否同步到原版属性（仅对 health 有效） |
+| `resources.*.full_on_init`   | 新实体是否以满状态初始化               |
+| `attributes.*`               | 各属性的默认初始值                     |
 
 ## 属性平衡配置
 
-``AttributeBalanceRegistry`` 管理属性间的平衡关系。
+`attribute_balance.yml` 文件用于控制属性间的数值平衡关系，包括缩放系数和转换比率等参数。这个文件主要影响伤害计算中的数值处理方式。
 
-### attribute_balance.yml
+一般情况下不需要修改此文件，除非你要调整整体数值平衡。
 
-此文件控制属性值的**缩放系数、转换比率**等平衡参数，确保不同来源的属性加成在合理的数值范围内运作。
+## 条件绑定（高级）
 
----
+条件绑定可以让属性只在特定条件下生效。配置文件在 `conditions/default_bind.yml`。
 
-## 条件绑定
+这个功能比较复杂，通常用于特殊场景。如果需要使用，可以参考动作系统的条件表达式语法。
 
-条件绑定系统允许将属性与特定条件关联——只有满足条件时属性才生效。
+## 实际应用示例
 
-### 默认绑定 (conditions/default_bind.yml)
+### 创建一个自定义属性
+
+1. 在 `attributes/` 目录新建 `crit_resistance.yml`：
 
 ```yaml
-# 示例：某些属性仅在持有特定物品时生效
-# 或者在特定生物群系/世界中有不同的倍率
+id: crit_resistance
+display_name: "暴击抗性"
+value_kind: PERCENT
+target_type: GENERIC
+default_value: 0.0
+min_value: 0.0
+max_value: 80.0
+priority: 85
+lore_format_id: default_percent
+description: "减少受到的暴击伤害"
 ```
 
-条件绑定使用 ``ConditionEvaluator`` 进行求值，支持与动作系统相同的条件表达式语法。
+2. 使用 `/emakiattribute reload` 重载配置
 
+3. 给物品添加 Lore：`暴击抗性: 25%`
 
+4. 装备后即可生效（前提是你有对应的伤害处理逻辑）
 
+### 批量修改属性默认值
+
+编辑 `profiles/global.yml`，调整 `attributes` 部分：
+
+```yaml
+attributes:
+  physical_attack: 5.0       # 所有实体基础+5物理攻击
+  physical_defense: 3.0      # 基础+3防御
+  health_regen: 1.0          # 每秒回1点血
+```
+
+这样新生成的实体会带有这些基础属性值。
+
+## 常见问题
+
+**Q: 修改属性定义后需要重启吗？**
+
+A: 不需要，使用 `/emakiattribute reload` 即可热重载。
+
+**Q: 可以添加多少个属性？**
+
+A: 理论上没有限制，但建议控制在合理范围内（50-100个），以免影响性能。
+
+**Q: 属性ID有什么要求？**
+
+A: 只能包含小写字母、数字和下划线，且必须以字母开头。系统会自动转换为小写。
+
+**Q: 如何让属性显示在其他位置？**
+
+A: 通过 PlaceholderAPI，可以使用 `%emakiattribute_属性ID%` 占位符在记分板、标题栏等位置显示。

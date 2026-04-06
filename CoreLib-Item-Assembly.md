@@ -6,7 +6,7 @@
 - 不同命名空间层按什么顺序叠加
 - `name_modifications` 和 `lore_actions` 到底支持哪些操作
 
----
+***
 
 ## 快速跳转
 
@@ -14,19 +14,19 @@
 - [EmakiForge Materials and Blueprints](EmakiForge-Materials-and-Blueprints)
 - [EmakiCoreLib API](EmakiCoreLib-API)
 
----
+***
 
 ## 你真正需要关心的输入
 
 一次装配通常包含以下输入：
 
-| 输入项 | 作用 | 常见来源 |
-| --- | --- | --- |
-| `baseSource` | 决定最终物品的基础材质、基础名称和基础 Meta | 目标物品、配方结果、基础模板 |
-| `amount` | 结果数量 | 配方或调用方 |
-| `existingItem` | 重建已有物品时使用 | 刷新、重算、回写场景 |
-| `layerSnapshots` | 各模块产出的层数据 | 属性、锻造、强化、附魔、自定义模块 |
-| `feedbackPlayerId` | 用于反馈编译问题或提示 | GUI、命令或后台刷新 |
+| 输入项                | 作用                       | 常见来源              |
+| ------------------ | ------------------------ | ----------------- |
+| `baseSource`       | 决定最终物品的基础材质、基础名称和基础 Meta | 目标物品、配方结果、基础模板    |
+| `amount`           | 结果数量                     | 配方或调用方            |
+| `existingItem`     | 重建已有物品时使用                | 刷新、重算、回写场景        |
+| `layerSnapshots`   | 各模块产出的层数据                | 属性、锻造、强化、附魔、自定义模块 |
+| `feedbackPlayerId` | 用于反馈编译问题或提示              | GUI、命令或后台刷新       |
 
 如果你只是写配置，可以把它理解为：
 
@@ -34,7 +34,7 @@
 2. 再让不同模块分别贡献属性和展示。
 3. 最后按顺序拼成一件真正发给玩家的物品。
 
----
+***
 
 ## 命名空间层怎么叠加
 
@@ -54,17 +54,17 @@
 
 一个常见顺序如下：
 
-| 命名空间 | 推荐顺序 | 用途 |
-| --- | --- | --- |
-| `base` | `0` | 基础物品 |
-| `attribute` | `10` | 属性基础值 |
-| `forge` | `20` | 锻造结果与品质 |
+| 命名空间         | 推荐顺序 | 用途       |
+| ------------ | ---- | -------- |
+| `base`       | `0`  | 基础物品     |
+| `attribute`  | `10` | 属性基础值    |
+| `forge`      | `20` | 锻造结果与品质  |
 | `strengthen` | `30` | 强化星级与里程碑 |
-| `enchant` | `40` | 附魔或额外后处理 |
+| `enchant`    | `40` | 附魔或额外后处理 |
 
 如果两个层都改名字或 Lore，不是谁“覆盖全部”，而是按顺序继续往下做操作。
 
----
+***
 
 ## Presentation 条目怎么理解
 
@@ -80,7 +80,7 @@
 
 下面的内容是给使用者最重要的部分，也是这页补全后的完整参考。
 
----
+***
 
 ## 名称与 Lore 操作
 
@@ -88,14 +88,14 @@
 
 `name_modifications` 支持以下动作：
 
-| 写法 | 别名 | 需要的字段 | 效果 |
-| --- | --- | --- | --- |
-| `append_suffix` | `name_append`, `name_append_suffix` | `value` | 在当前名称末尾追加文本 |
-| `prepend_prefix` | `name_prepend`, `name_prepend_prefix` | `value` | 在当前名称开头插入文本 |
-| `replace` | `name_replace` | `value` | 直接替换整条名称 |
-| `regex_replace` | `name_regex_replace` | `regex_pattern` + `replacement` | 用正则替换名称中的部分文本 |
+| 写法               | 需要的字段                           | 效果            |
+| ---------------- | ------------------------------- | ------------- |
+| `append_suffix`  | `value`                         | 在当前名称末尾追加文本   |
+| `prepend_prefix` | `value`                         | 在当前名称开头插入文本   |
+| `replace`        | `value`                         | 直接替换整条名称      |
+| `regex_replace`  | `regex_pattern` + `replacement` | 用正则替换名称中的部分文本 |
 
-`value` 也可以写成 `template`；`replacement` 在部分配置里也可以用 `value` 或 `template` 表示。
+这里只接受规范操作名和规范字段，不再支持旧别名。
 
 示例：
 
@@ -125,15 +125,17 @@ name_modifications:
 
 #### 1. 固定位置操作
 
-| 写法 | 常见别名 | 需要的字段 | 行为 |
-| --- | --- | --- | --- |
-| `append` | `append_line`, `append_lines`, `lore_append` | `content` 或 `lines` | 在 Lore 末尾追加 |
-| `prepend` | `prepend_line`, `prepend_lines`, `append_first_line`, `append_first_lines`, `insert_first`, `lore_prepend` | `content` 或 `lines` | 在 Lore 开头插入 |
-| `insert_below` | `lore_insert_below` | `target_pattern` + `content` | 在首个包含目标文本的行后面插入；没找到则追加到末尾 |
-| `insert_above` | `lore_insert_above` | `target_pattern` + `content` | 在首个包含目标文本的行前面插入；没找到则追加到末尾 |
-| `replace_line` | `lore_replace_line` | `target_pattern` + `content` | 替换首个命中的 Lore 行；只取 `content` 第一行 |
-| `delete_line` | `lore_delete_line` | `target_pattern` | 删除所有包含目标文本的 Lore 行 |
-| `regex_replace` | `lore_regex_replace` | `regex_pattern` + `replacement` | 对所有 Lore 行做正则替换 |
+| 写法              | 需要的字段                        | 行为                              |
+| --------------- | ---------------------------- | ------------------------------- |
+| `append`        | `content`                    | 在 Lore 末尾追加                     |
+| `prepend`       | `content`                    | 在 Lore 开头插入                     |
+| `insert_below`  | `target_pattern` + `content` | 在首个包含目标文本的行后面插入；没找到则追加到末尾       |
+| `insert_above`  | `target_pattern` + `content` | 在首个包含目标文本的行前面插入；没找到则追加到末尾       |
+| `replace_line`  | `target_pattern` + `content` | 替换首个命中的 Lore 行；只取 `content` 第一行 |
+| `delete_line`   | `target_pattern`             | 删除所有包含目标文本的 Lore 行              |
+| `regex_replace` | `regex_pattern` + `replacement` | 对所有 Lore 行做正则替换                 |
+
+这里同样只接受规范操作名和规范字段。
 
 示例：
 
@@ -154,14 +156,14 @@ lore_actions:
 
 当你需要更精确地控制“插到哪一行附近”时，用这组动作：
 
-| 写法 | 匹配方式 | 插入位置 |
-| --- | --- | --- |
-| `search_insert_below` | 包含匹配 | 在命中行下方插入 |
-| `search_insert_above` | 包含匹配 | 在命中行上方插入 |
+| 写法                          | 匹配方式   | 插入位置     |
+| --------------------------- | ------ | -------- |
+| `search_insert_below`       | 包含匹配   | 在命中行下方插入 |
+| `search_insert_above`       | 包含匹配   | 在命中行上方插入 |
 | `exact_search_insert_below` | 完全相等匹配 | 在命中行下方插入 |
 | `exact_search_insert_above` | 完全相等匹配 | 在命中行上方插入 |
-| `regex_search_insert_below` | 正则匹配 | 在命中行下方插入 |
-| `regex_search_insert_above` | 正则匹配 | 在命中行上方插入 |
+| `regex_search_insert_below` | 正则匹配   | 在命中行下方插入 |
+| `regex_search_insert_above` | 正则匹配   | 在命中行上方插入 |
 
 这组动作还支持指定“第几个命中”：
 
@@ -171,20 +173,20 @@ lore_actions:
 
 相关字段如下：
 
-| 字段 | 默认值 | 说明 |
-| --- | --- | --- |
-| `target_pattern` | 无 | 要查找的目标文本或正则 |
-| `content` / `lines` | 无 | 要插入的内容 |
-| `ignore_case` | `false` | 是否忽略大小写 |
-| `inherit_style` | `true` | 插入内容是否继承锚点行的样式 |
-| `on_not_found` | `skip` | 未找到目标时的处理策略 |
+| 字段                  | 默认值     | 说明             |
+| ------------------- | ------- | -------------- |
+| `target_pattern`    | 无       | 要查找的目标文本或正则    |
+| `content`           | 无       | 要插入的内容         |
+| `ignore_case`       | `false` | 是否忽略大小写        |
+| `inherit_style`     | `true`  | 插入内容是否继承锚点行的样式 |
+| `on_not_found`      | `skip`  | 未找到目标时的处理策略    |
 
 `on_not_found` 支持三种策略：
 
-| 值 | 行为 |
-| --- | --- |
-| `skip` | 不插入，也不报错 |
-| `error` | 记为一次配置错误反馈 |
+| 值               | 行为            |
+| --------------- | ------------- |
+| `skip`          | 不插入，也不报错      |
+| `error`         | 记为一次配置错误反馈    |
 | `append_to_end` | 直接追加到 Lore 末尾 |
 
 示例：
@@ -227,7 +229,7 @@ lore_actions:
 - 品质倍率结算后再回填最终数值
 - 多个层共同影响同一属性时，展示最终合计值
 
----
+***
 
 ## 常见配置组合
 
@@ -264,7 +266,7 @@ lore_actions:
     target_pattern: "过时说明"
 ```
 
----
+***
 
 ## 使用建议
 
@@ -274,7 +276,7 @@ lore_actions:
 - 会被多个模块共同改写的名称，尽量约定顺序，不要在后层直接整条 `replace`。
 - 玩家看得见的页面尽量只保留配置语义；实现细节请放到 [EmakiCoreLib API](EmakiCoreLib-API)。
 
----
+***
 
 ## 相关页面
 

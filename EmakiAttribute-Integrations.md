@@ -32,9 +32,9 @@ MMOItems 集成用于把装备上的 Stat 映射为 Emaki 属性贡献。
 
 MythicMobs 集成主要解决：
 
-- 技能伤害进入 Emaki 体系
 - Mythic 怪物自身属性进入 Emaki 快照
 - 条件判断中直接读取属性或资源
+- 在 Mythic 技能里显式调用 Emaki 的伤害结算
 
 ### 当前支持的机制名
 
@@ -59,5 +59,7 @@ Attribute 会向动作系统额外注册一个属性伤害动作，方便配置�
 
 - 展示类需求优先用 PlaceholderAPI
 - 装备生态接入优先用 MMOItems 映射
-- 技能战斗接入优先用 MythicMobs 机制
+- 需要在 Mythic 技能中触发属性伤害时，优先用 `emaki_damage` 并显式指定已有 `damage_type`
 - 配置驱动的战斗流程优先用动作系统
+
+> 当前默认配置不再内置 `skill_*` 属性和 `skill` 伤害类型；如果你需要独立的技能伤害流派，需要自行补充对应属性与 `damage_types/*.yml`。

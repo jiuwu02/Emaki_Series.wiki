@@ -5,7 +5,7 @@
 ## 主命令
 
 - `/emakiattribute`
-- 别名：`/eattr`、`/ea`、`/attr`
+- 别名：`/eattribute`、`/ea`
 
 ## 子命令一览
 

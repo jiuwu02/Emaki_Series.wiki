@@ -1,64 +1,82 @@
 # EmakiAttribute
 
-`EmakiAttribute` 是套件中的 RPG 属性与战斗核心，负责属性定义、Lore 解析、资源状态、多阶段伤害、自定义伤害类型和战斗反馈。
+EmakiAttribute 是套件中的 RPG 属性与战斗系统。它提供了完整的属性定义、伤害计算、资源管理和战斗反馈功能。
 
-## 模块定位
+## 基本信息
 
-| 项目 | 当前值 |
-| --- | --- |
-| 插件名 | `EmakiAttribute` |
-| 版本 | `2.0.0` |
-| 主命令 | `/emakiattribute` |
-| 别名 | `/eattr`、`/ea`、`/attr` |
-| 硬依赖 | `EmakiCoreLib` |
-| 软依赖 | MythicMobs、PlaceholderAPI、MMOItems |
-| 默认属性定义数 | `46` |
-| 默认伤害类型数 | `4` |
-| 默认默认组数 | `1` |
+| 项目     | 说明                                                |
+| -------- | --------------------------------------------------- |
+| 插件名   | EmakiAttribute                                      |
+| 主命令   | `/emakiattribute`（别名：`/eattribute`、`/ea`） |
+| 版本     | 2.0.0                                               |
+| 必需依赖 | EmakiCoreLib                                        |
+| 可选依赖 | MythicMobs、PlaceholderAPI、MMOItems                |
 
-## 这个模块解决什么问题
+## 主要功能
 
-- 让属性系统脱离原版原始数值限制
-- 让物品 Lore、外部装备与默认组共同参与属性快照
-- 让不同伤害类型走不同的阶段管线
-- 让资源上限、资源回复和同步行为可配置
-- 让技能、投射物和环境伤害都能进入同一套战斗体系
+- **属性系统** - 定义和管理各种 RPG 属性（攻击力、防御力、暴击率等）
+- **伤害引擎** - 多阶段伤害计算，支持不同伤害类型
+- **资源系统** - 管理生命值、法力值等资源及其恢复
+- **Lore 解析** - 从物品描述文本中读取属性值
+- **战斗集成** - 与原版战斗系统无缝衔接
 
-## 页面分工
+## 默认内容
 
-| 主题 | 页面 |
-| --- | --- |
-| 安装与启动 | [EmakiAttribute Installation](EmakiAttribute-Installation) |
-| 命令与权限 | [EmakiAttribute Commands and Permissions](EmakiAttribute-Commands-and-Permissions) |
-| 属性定义、Lore、默认组、权重 | [EmakiAttribute Attribute System](EmakiAttribute-Attribute-System) |
-| 伤害类型、阶段、环境伤害映射 | [EmakiAttribute Damage Engine](EmakiAttribute-Damage-Engine) |
-| 资源系统与同步 | [EmakiAttribute Resources](EmakiAttribute-Resources) |
-| PlaceholderAPI、MMOItems、MythicMobs 集成 | [EmakiAttribute Integrations](EmakiAttribute-Integrations) |
-| Java 扩展面 | [EmakiAttribute API](EmakiAttribute-API) |
+插件首次启动时会生成以下配置：
 
-## 目录说明
+- **46** 个预定义属性
+- **3** 种伤害类型（物理、投射物、法术）
+- **1** 个默认属性组
+- 多种 Lore 显示格式
 
-| 目录 | 作用 |
-| --- | --- |
-| `attributes/` | 属性定义 |
-| `damage_types/` | 伤害类型和阶段规则 |
-| `profiles/` | 默认组和资源定义 |
-| `lore_formats/` | Lore 词条格式 |
-| `attribute_balance.yml` | 属性分组、摘要和权重 |
-| `lang/` | 语言文件 |
+## 文档导航
 
-## 当前版本重点
+**安装与配置：**
 
-- `/emakiattribute reload` 已经是异步流程
-- 伤害计算可以异步执行，再回主线程完成最终落地
-- 环境伤害允许通过配置映射进 Emaki 伤害类型
-- PlaceholderAPI、MythicMobs、MMOItems 都已有接入点
+- [安装指南](EmakiAttribute-Installation)
+- [命令与权限](EmakiAttribute-Commands-and-Permissions)
 
-## 推荐阅读顺序
+**核心功能：**
 
-1. [EmakiAttribute Installation](EmakiAttribute-Installation)
-2. [EmakiAttribute Commands and Permissions](EmakiAttribute-Commands-and-Permissions)
-3. [EmakiAttribute Attribute System](EmakiAttribute-Attribute-System)
-4. [EmakiAttribute Damage Engine](EmakiAttribute-Damage-Engine)
-5. [EmakiAttribute Resources](EmakiAttribute-Resources)
-6. [EmakiAttribute API](EmakiAttribute-API)
+- [属性系统详解](EmakiAttribute-Attribute-System) - 如何定义和配置属性
+- [伤害引擎](EmakiAttribute-Damage-Engine) - 伤害计算流程
+- [资源系统](EmakiAttribute-Resources) - 生命值、法力值等
+- [外部集成](EmakiAttribute-Integrations) - 与其他插件的配合
+
+**开发相关：**
+
+- [API 文档](EmakiAttribute-API)
+
+**帮助：**
+
+- [常见问题](EmakiAttribute-FAQ)
+
+## 配置文件说明
+
+插件数据目录下会生成以下文件和文件夹：
+
+| 目录/文件               | 用途              |
+| ----------------------- | ----------------- |
+| `config.yml`            | 主配置文件        |
+| `attribute_balance.yml` | 属性平衡参数      |
+| `attributes/`           | 属性定义文件      |
+| `damage_types/`         | 伤害类型定义      |
+| `profiles/`             | 默认属性组        |
+| `lore_formats/`         | Lore 显示格式模板 |
+| `lang/`                 | 语言文件          |
+
+## 快速上手
+
+1. 安装并启动插件
+2. 编辑 `attributes/` 目录下的文件来调整属性定义
+3. 修改 `profiles/global.yml` 设置默认属性值
+4. 使用 `/emakiattribute reload` 重载配置
+5. 给物品添加 Lore 来赋予属性
+
+示例 Lore 格式：
+
+```
+物理攻击: +15
+暴击率: 12.5%
+生命恢复: +2.5/s
+```

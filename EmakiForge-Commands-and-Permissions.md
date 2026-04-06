@@ -5,29 +5,29 @@
 ## 主命令
 
 - `/emakiforge`
-- 别名：`/emforge`、`/forge`
+- 别名：`/eforge`、`/ef`
 
 ## 子命令一览
 
-| 子命令 | 用法 | 权限 | 说明 |
-| --- | --- | --- | --- |
-| `help` | `/emakiforge help` | `emakiforge.use` | 查看帮助 |
-| `forge` | `/emakiforge forge` | `emakiforge.use` | 打开主锻造台 |
-| `book` | `/emakiforge book` | `emakiforge.book` 或 `emakiforge.admin` | 打开配方图鉴 |
-| `reload` | `/emakiforge reload` | `emakiforge.reload` 或 `emakiforge.admin` | 重载配置和索引 |
-| `list recipes` | `/emakiforge list recipes` | `emakiforge.admin` | 列出配方 |
-| `list blueprints` | `/emakiforge list blueprints` | `emakiforge.admin` | 列出图纸 |
-| `list materials` | `/emakiforge list materials` | `emakiforge.admin` | 列出材料 |
+| 子命令            | 用法                          | 权限                                      | 说明           |
+| ----------------- | ----------------------------- | ----------------------------------------- | -------------- |
+| `help`            | `/emakiforge help`            | `emakiforge.use`                          | 查看帮助       |
+| `forge`           | `/emakiforge forge`           | `emakiforge.use`                          | 打开主锻造台   |
+| `book`            | `/emakiforge book`            | `emakiforge.book` 或 `emakiforge.admin`   | 打开配方图鉴   |
+| `reload`          | `/emakiforge reload`          | `emakiforge.reload` 或 `emakiforge.admin` | 重载配置和索引 |
+| `list recipes`    | `/emakiforge list recipes`    | `emakiforge.admin`                        | 列出配方       |
+| `list blueprints` | `/emakiforge list blueprints` | `emakiforge.admin`                        | 列出图纸       |
+| `list materials`  | `/emakiforge list materials`  | `emakiforge.admin`                        | 列出材料       |
 
 ## 权限节点
 
-| 权限 | 默认值 | 说明 |
-| --- | --- | --- |
-| `emakiforge.use` | `true` | 基础使用 |
-| `emakiforge.book` | `true` | 图鉴访问 |
-| `emakiforge.reload` | `op` | 重载 |
-| `emakiforge.debug` | `op` | 调试预留 |
-| `emakiforge.admin` | `op` | 管理员权限 |
+| 权限                | 默认值 | 说明       |
+| ------------------- | ------ | ---------- |
+| `emakiforge.use`    | `true` | 基础使用   |
+| `emakiforge.book`   | `true` | 图鉴访问   |
+| `emakiforge.reload` | `op`   | 重载       |
+| `emakiforge.debug`  | `op`   | 调试预留   |
+| `emakiforge.admin`  | `op`   | 管理员权限 |
 
 ## 配方权限
 

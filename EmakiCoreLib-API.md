@@ -1,154 +1,205 @@
-# EmakiCoreLib API
+# EmakiCoreLib API 文档
 
-本页只讨论当前代码层面对外可用的扩展面，不承担功能介绍。
+> **面向读者：** 插件开发者、需要进行二次开发的人员
+>
+> 如果你只是想配置或使用插件，请查看[使用文档](EmakiCoreLib)。本页包含代码接口和技术实现细节。
 
 ## 插件入口
 
-当前最直接的入口是 `EmakiCoreLibPlugin`。
-
-### 常用获取方式
+获取插件实例：
 
 ```java
 EmakiCoreLibPlugin coreLib = EmakiCoreLibPlugin.getInstance();
 ```
 
-### 当前可从插件实例拿到的核心服务
+## 核心服务接口
 
-| Getter | 作用 |
-| --- | --- |
-| `actionRegistry()` | 注册或移除动作 |
-| `actionTemplateRegistry()` | 访问动作模板 |
-| `actionExecutor()` | 执行动作批次 |
-| `placeholderRegistry()` | 注册占位符解析器 |
-| `itemSourceService()` | 注册物品源解析器 |
-| `namespaceRegistry()` | 注册装配命名空间 |
-| `itemLayerCodecRegistry()` | 注册层快照编解码 |
-| `itemAssemblyService()` | 预览、发放、重建装配物品 |
-| `pdcService()` | 访问持久化数据工具 |
-| `asyncTaskScheduler()` | 提交异步任务 |
-| `asyncYamlFiles()` | 异步 YAML 文件处理 |
-| `performanceMonitor()` | 记录性能数据 |
+通过插件实例可以访问以下核心服务：
 
-## 动作扩展 SPI
+| Getter                     | 返回类型                    | 用途                      |
+| -------------------------- | --------------------------- | ------------------------- |
+| `actionRegistry()`         | ActionRegistry              | 注册或移除动作            |
+| `actionTemplateRegistry()` | ActionTemplateRegistry      | 访问和管理动作模板        |
+| `actionExecutor()`         | ActionExecutor              | 执行动作批次              |
+| `placeholderRegistry()`    | PlaceholderRegistry         | 注册自定义占位符解析器    |
+| `itemSourceService()`      | ItemSourceService           | 注册物品源解析器          |
+| `namespaceRegistry()`      | EmakiNamespaceRegistry      | 注册装配命名空间          |
+| `itemLayerCodecRegistry()` | EmakiItemLayerCodecRegistry | 注册层快照编解码器        |
+| `itemAssemblyService()`    | EmakiItemAssemblyService    | 预览、发放、重建装配物品  |
+| `pdcService()`             | PdcService                  | 访问持久化数据工具（PDC） |
+| `asyncTaskScheduler()`     | AsyncTaskScheduler          | 提交异步任务              |
+| `asyncYamlFiles()`         | AsyncYamlFiles              | 异步 YAML 文件处理        |
+| `performanceMonitor()`     | PerformanceMonitor          | 记录性能数据              |
+
+## 动作系统扩展
 
 ### 核心接口
 
-- `Action`
-- `ActionParameter`
-- `ActionExecutionMode`
-- `ActionContext`
+- `Action` - 动作接口
+- `ActionParameter` - 参数定义
+- `ActionExecutionMode` - 执行模式（SYNC/ASYNC_IO）
+- `ActionContext` - 执行上下文
 
-### 最小动作示例
+### 实现自定义动作
 
 ```java
-public final class ExampleAction implements Action {
+public final class MyCustomAction implements Action {
 
     @Override
     public String id() {
-        return "example";
+        return "my_action";  // 动作ID（小写）
     }
 
     @Override
     public String description() {
-        return "Example action";
+        return "My custom action";
     }
 
     @Override
     public String category() {
-        return "demo";
+        return "custom";  // 分类
     }
 
     @Override
     public List<ActionParameter> parameters() {
         return List.of(
-                ActionParameter.required("text", ActionParameterType.STRING, "Message text")
+            ActionParameter.required("text", ActionParameterType.STRING, "Message text")
         );
     }
 
     @Override
     public ActionResult execute(ActionContext context, Map<String, String> arguments) {
+        // 你的逻辑
+        String text = arguments.get("text");
+        // ...
         return ActionResult.ok();
     }
 }
 ```
 
-### 注册方式
+### 注册自定义动作
 
 ```java
-coreLib.actionRegistry().register(new ExampleAction());
+coreLib.actionRegistry().register(new MyCustomAction());
 ```
 
-## 物品源扩展 SPI
+### 参数类型
+
+| 类型      | 说明                       |
+| --------- | -------------------------- |
+| `STRING`  | 字符串                     |
+| `INTEGER` | 整数                       |
+| `DOUBLE`  | 浮点数                     |
+| `BOOLEAN` | 布尔值                     |
+| `TIME`    | 时间值（支持 t/s/ms 单位） |
+
+## 物品源扩展
 
 ### 核心接口
 
-- `ItemSource`
-- `ItemSourceResolver`
+- `ItemSource` - 物品源标识
+- `ItemSourceResolver` - 物品源解析器
 
-### 解析器职责
+### 解析器方法
 
-| 方法 | 作用 |
-| --- | --- |
-| `id()` | 解析器唯一 ID |
-| `priority()` | 优先级，数值越高越先匹配 |
-| `supports(source)` | 是否支持创建某类来源 |
-| `identify(itemStack)` | 从物品识别来源 |
-| `create(source, amount)` | 从来源创建物品 |
+| 方法                     | 说明                       |
+| ------------------------ | -------------------------- |
+| `id()`                   | 解析器唯一标识             |
+| `priority()`             | 优先级（数值越高越先匹配） |
+| `supports(source)`       | 是否支持创建某类来源       |
+| `identify(itemStack)`    | 从物品栈识别其来源         |
+| `create(source, amount)` | 从来源标识创建物品         |
 
-### 注册方式
+### 注册解析器
 
 ```java
-coreLib.itemSourceService().registerResolver(myResolver);
+coreLib.itemSourceService().registerResolver(myCustomResolver);
 ```
 
-## 装配扩展 SPI
+## 物品装配扩展
 
 ### 核心类型
 
-- `EmakiItemAssemblyRequest`
-- `EmakiItemLayerSnapshot`
-- `AssemblyFeedbackHandler`
+- `EmakiItemAssemblyRequest` - 装配请求
+- `EmakiItemLayerSnapshot` - 层快照
+- `AssemblyFeedbackHandler` - 反馈处理器
 
-### 常见使用方式
+### 使用装配服务
 
 ```java
+// 预览（不实际发放）
 ItemStack preview = coreLib.itemAssemblyService().preview(request);
+
+// 发放给玩家
 ItemStack result = coreLib.itemAssemblyService().give(player, request);
+
+// 重建已有物品
+ItemStack rebuilt = coreLib.itemAssemblyService().rebuild(itemStack);
 ```
 
-### 反馈处理器用途
+### 反馈处理器
 
-`AssemblyFeedbackHandler` 适合把 Lore 搜索失败、正则错误、配置错误转成业务层可读提示。
+`AssemblyFeedbackHandler` 用于将 Lore 搜索失败、正则错误、配置错误转换为业务层可读的提示信息。
 
-## 占位符扩展 SPI
+## 占位符扩展
 
 ### 核心接口
 
-- `PlaceholderResolver`
+- `PlaceholderResolver` - 占位符解析器接口
 
-### 注册方式
+### 注册自定义占位符
 
 ```java
-coreLib.placeholderRegistry().register((context, text) -> text);
+coreLib.placeholderRegistry().register((context, text) -> {
+    // 处理逻辑
+    if (text.startsWith("myplugin_")) {
+        return resolveMyPlaceholder(text);
+    }
+    return text;  // 无法识别时返回原文本
+});
 ```
 
-## 经济扩展 SPI
+## 经济系统扩展
 
 ### 核心接口
 
-- `EconomyProvider`
+- `EconomyProvider` - 经济提供商抽象
 
-它定义了：
+**方法：**
+- `getBalance(player, currency)` - 查询余额
+- `add(player, currency, amount)` - 增加余额
+- `remove(player, currency, amount)` - 扣减余额
+- `set(player, currency, amount)` - 设置余额
 
-- `getBalance`
-- `add`
-- `remove`
-- `set`
+如果需要支持自定义货币后端，可以实现此接口并注册。
 
-如果需要自定义货币后端，应该围绕这个抽象实现。
+## 异步任务
 
-## 使用建议
+### 提交异步任务
 
-- 只把真正可复用的能力注册到 CoreLib
-- 业务插件扩展前先确认该点是否已经有稳定接口
-- 不要把纯内部实现细节误当成长期公共 API 依赖
+```java
+coreLib.asyncTaskScheduler().submit(() -> {
+    // 耗时操作（文件IO、网络请求等）
+}).thenRunSync(() -> {
+    // 回到主线程更新游戏状态
+});
+```
+
+### 性能监控
+
+```java
+// 开始记录
+var snapshot = coreLib.performanceMonitor().startOperation("my_operation");
+
+// ... 执行操作 ...
+
+// 结束记录
+snapshot.complete();
+```
+
+## 开发建议
+
+1. **只注册真正可复用的能力** - 不要把内部实现细节暴露为公共 API
+2. **确认接口稳定性** - 扩展前先确认该接入点是否有稳定保证
+3. **使用官方 SPI 优先** - 优先使用本页列出的扩展点，避免直接依赖内部类
+4. **测试兼容性** - 升级 CoreLib 后测试你的扩展是否仍然正常工作

@@ -46,7 +46,7 @@
 
 ### MythicMobs
 
-允许技能伤害和怪物属性进入 Emaki 系统。
+允许 Mythic 怪物属性进入 Emaki 系统，并可在 Mythic 技能配置里调用 Emaki 的 mechanic / condition。
 
 ## 升级建议
 

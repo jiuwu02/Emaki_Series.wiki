@@ -1,113 +1,88 @@
 # Emaki 系列 Wiki
 
-这套 Wiki 现在按“使用文档优先、API 文档分离”的思路整理。
+这套文档涵盖 Emaki 插件套件的安装、配置和使用方法。套件包含三个模块：
 
-如果你是：
+- **EmakiCoreLib** - 基础功能库（动作系统、GUI、物品装配等）
+- **EmakiAttribute** - RPG 属性与战斗系统
+- **EmakiForge** - 锻造系统
 
-- 服主
-- 策划
-- 配置作者
-- 只想知道插件怎么装、怎么配、怎么用的人
+## 文档使用说明
 
-优先阅读各模块的使用文档即可，不需要先看源码，也不需要先理解内部实现。
+**如果你是服主或策划：**
 
-如果你是：
+直接阅读各模块的使用文档，了解如何安装、配置和使用这些插件。不需要任何编程基础。
 
-- 二次开发者
-- 想接入 API 的插件作者
-- 需要看接口、生命周期和扩展边界的人
+**如果你是开发者：**
 
-再进入对应模块的 API 文档。
+在熟悉基本功能后，可以查看 API 文档了解扩展接口和集成方法。
 
 ---
 
-## 文档风格
+## 快速开始
 
-- 常规文档只讲功能、配置、流程和效果。
-- 源码路径、实现片段、接口细节统一放进 API 文档。
-- 模块首页负责导览，功能页负责说明单一主题。
-- 页面之间尽量提供直接跳转，减少反复查找。
+1. [环境要求与安装顺序](Getting-Started)
+2. 选择你要使用的模块：
+   - [EmakiCoreLib 使用文档](EmakiCoreLib)
+   - [EmakiAttribute 使用文档](EmakiAttribute)
+   - [EmakiForge 使用文档](EmakiForge)
 
----
+## 版本信息
 
-## 版本基线
+| 项目       | 版本         |
+| ---------- | ------------ |
+| 套件版本   | 2.0.0        |
+| Java       | 21           |
+| 服务端要求 | Paper 1.21.x |
 
-| 项目         | 当前值                                                                            |
-| ------------ | --------------------------------------------------------------------------------- |
-| 套件版本     | `2.0.0`                                                                           |
-| Java         | `21`                                                                              |
-| Paper API    | `1.21.11-R0.1-SNAPSHOT`                                                           |
-| 构建方式     | Maven 父工程聚合，多模块打包                                                      |
-| 当前模块     | `EmakiCoreLib`、`EmakiAttribute`、`EmakiForge`                                    |
-| 常见可选集成 | Vault、CoinsEngine、PlaceholderAPI、MythicMobs、MMOItems、NeigeItems、CraftEngine |
+## 可选依赖
 
----
+以下插件不是必须的，但安装后可以解锁额外功能：
 
-## 推荐阅读顺序
-
-1. [快速开始](Getting-Started)
-2. [项目架构](Project-Architecture)
-3. [EmakiCoreLib 模块首页](EmakiCoreLib)
-4. [EmakiAttribute 模块首页](EmakiAttribute)
-5. [EmakiForge 模块首页](EmakiForge)
-
----
-
-## 项目入口
-
-- [快速开始](Getting-Started)
-- [构建与发布](Build-and-Release)
-- [项目架构](Project-Architecture)
-- [全局常见问题](FAQ)
-- [Wiki 维护说明](Wiki-Maintenance)
+| 插件                     | 作用         |
+| ------------------------ | ------------ |
+| Vault                    | 经济系统支持 |
+| CoinsEngine              | 多货币支持   |
+| PlaceholderAPI           | 占位符变量   |
+| MythicMobs               | 怪物属性桥接 |
+| MMOItems                 | 装备属性读取 |
+| NeigeItems / CraftEngine | 外部物品源   |
 
 ---
 
-## EmakiCoreLib
+## 模块导航
 
-### 使用文档
+### EmakiCoreLib
 
-- [模块首页](EmakiCoreLib)
-- [安装说明](EmakiCoreLib-Installation)
+**使用文档**
+- [安装指南](EmakiCoreLib-Installation)
 - [动作系统](CoreLib-Action-System)
 - [GUI 系统](EmakiCoreLib-GUI-System)
-- [物品源系统](EmakiCoreLib-Item-Sources)
-- [物品装配](CoreLib-Item-Assembly)
+- [物品源与装配](EmakiCoreLib-Item-Sources)
 - [经济与占位符](EmakiCoreLib-Economy-and-Placeholders)
 - [异步与监控](EmakiCoreLib-Async-and-Monitoring)
 - [常见问题](EmakiCoreLib-FAQ)
 
-### API 文档
+**开发文档**
+- [API 参考](EmakiCoreLib-API)
 
-- [API 文档](EmakiCoreLib-API)
+### EmakiAttribute
 
----
-
-## EmakiAttribute
-
-### 使用文档
-
-- [模块首页](EmakiAttribute)
-- [安装说明](EmakiAttribute-Installation)
+**使用文档**
+- [安装指南](EmakiAttribute-Installation)
 - [命令与权限](EmakiAttribute-Commands-and-Permissions)
 - [属性系统](EmakiAttribute-Attribute-System)
 - [伤害引擎](EmakiAttribute-Damage-Engine)
 - [资源系统](EmakiAttribute-Resources)
-- [集成说明](EmakiAttribute-Integrations)
+- [外部集成](EmakiAttribute-Integrations)
 - [常见问题](EmakiAttribute-FAQ)
 
-### API 文档
+**开发文档**
+- [API 参考](EmakiAttribute-API)
 
-- [API 文档](EmakiAttribute-API)
+### EmakiForge
 
----
-
-## EmakiForge
-
-### 使用文档
-
-- [模块首页](EmakiForge)
-- [安装说明](EmakiForge-Installation)
+**使用文档**
+- [安装指南](EmakiForge-Installation)
 - [命令与权限](EmakiForge-Commands-and-Permissions)
 - [配方系统](EmakiForge-Recipes)
 - [材料与蓝图](EmakiForge-Materials-and-Blueprints)
@@ -116,9 +91,15 @@
 - [锻造流程](EmakiForge-Workflow)
 - [常见问题](EmakiForge-FAQ)
 
-### API 文档
+**开发文档**
+- [API 参考](EmakiForge-API)
 
-- [API 文档](EmakiForge-API)
+- [常见问题汇总](FAQ)
 
-> [!NOTE] 注意
-> 本文档全权由Codex阅读项目源代码制作而成的，使用的模型为 GPT5.4 xhigh 模式制作
+---
+
+> \[!NOTE] 注意  
+> 本文档全权由Codex阅读项目源代码制作而成的，使用的模型为 GPT5.4 xhigh 模式制作  
+> 如有问题，请联系项目维护者或在Discord服务器中联系
+
+[Join Discord Community](https://discord.gg/FV4GFQbvCM) | [QQ Group](https://qm.qq.com/q/GqGrzHp0wU)

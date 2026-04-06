@@ -4,7 +4,6 @@
 
 - [首页](Home)
 - [快速开始](Getting-Started)
-- [项目架构](Project-Architecture)
 
 ## EmakiCoreLib
 
@@ -19,6 +18,10 @@
 - [经济与占位符](EmakiCoreLib-Economy-and-Placeholders)
 - [异步与监控](EmakiCoreLib-Async-and-Monitoring)
 - [常见问题](EmakiCoreLib-FAQ)
+
+### 占位符参考
+
+- [内置占位符](EmakiCoreLib-Placeholders)
 
 ### API 文档
 
@@ -36,6 +39,14 @@
 - [资源系统](EmakiAttribute-Resources)
 - [集成说明](EmakiAttribute-Integrations)
 - [常见问题](EmakiAttribute-FAQ)
+
+### 占位符参考
+
+- [PAPI 占位符](EmakiAttribute-Placeholders)
+
+### 外部集成
+
+- [MythicMobs 技能与条件](EmakiAttribute-MythicMobs-Skills)
 
 ### API 文档
 
@@ -55,11 +66,14 @@
 - [锻造流程](EmakiForge-Workflow)
 - [常见问题](EmakiForge-FAQ)
 
+### 占位符参考
+
+- [上下文占位符](EmakiForge-Placeholders)
+
 ### API 文档
 
 - [API 文档](EmakiForge-API)
 
-## 维护
+## 帮助
 
-- [全局常见问题](FAQ)
-- [Wiki 维护说明](Wiki-Maintenance)
+- [常见问题汇总](FAQ)

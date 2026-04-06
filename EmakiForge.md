@@ -1,67 +1,91 @@
 # EmakiForge
 
-`EmakiForge` 是套件中的锻造业务模块，负责蓝图、材料、配方、品质、GUI、玩家历史和结果发放。
+EmakiForge 是套件中的锻造系统。它让玩家可以通过收集材料、使用蓝图来进行装备锻造，并引入了品质和保底机制。
 
-## 模块定位
+## 基本信息
 
-| 项目 | 当前值 |
-| --- | --- |
-| 插件名 | `EmakiForge` |
-| 版本 | `2.0.0` |
-| 主命令 | `/emakiforge` |
-| 别名 | `/emforge`、`/forge` |
-| 硬依赖 | `EmakiCoreLib` |
-| 软依赖 | PlaceholderAPI、MMOItems、NeigeItems、CraftEngine |
-| 默认蓝图数 | `2` |
-| 默认材料数 | `7` |
-| 默认配方数 | `1` |
-| 默认 GUI 模板数 | `2` |
+| 项目     | 说明                                              |
+| -------- | ------------------------------------------------- |
+| 插件名   | EmakiForge                                        |
+| 主命令   | `/emakiforge`（别名：`/eforge`、`/ef`）       |
+| 版本     | 2.0.0                                             |
+| 必需依赖 | EmakiCoreLib                                      |
+| 可选依赖 | PlaceholderAPI、MMOItems、NeigeItems、CraftEngine |
 
-## 这个模块解决什么问题
+## 主要功能
 
-- 让玩家通过图纸和材料执行锻造
-- 让品质和保底机制进入结果生成流程
-- 让材料贡献、名称修改、Lore 修改进入统一成品装配
-- 让 GUI、配方图鉴、历史记录和自动保存形成完整业务闭环
+- **配方系统** - 定义锻造所需的材料、蓝图和流程
+- **材料与蓝图** - 管理锻造所需的资源
+- **品质系统** - 随机品质、倍率加成和保底机制
+- **GUI 界面** - 图形化的锻造界面和配方图鉴
+- **历史记录** - 追踪玩家的锻造历史
+- **编辑器** - 在游戏中直接编辑配置（需要权限）
 
-## 页面分工
+## 默认内容
 
-| 主题 | 页面 |
-| --- | --- |
-| 安装与启动 | [EmakiForge Installation](EmakiForge-Installation) |
-| 命令与权限 | [EmakiForge Commands and Permissions](EmakiForge-Commands-and-Permissions) |
-| 配方结构 | [EmakiForge Recipes](EmakiForge-Recipes) |
-| 材料和蓝图 | [EmakiForge Materials and Blueprints](EmakiForge-Materials-and-Blueprints) |
-| 品质与保底 | [EmakiForge Quality System](EmakiForge-Quality-System) |
-| GUI 模板与槽位 | [EmakiForge GUI Templates](EmakiForge-GUI-Templates) |
-| 锻造执行流、重载与历史 | [EmakiForge Workflow](EmakiForge-Workflow) |
-| Java 扩展面 | [EmakiForge API](EmakiForge-API) |
+插件首次启动时会生成：
 
-## 目录说明
+- 2 个示例蓝图
+- 7 种示例材料
+- 1 个示例配方（烈焰之剑）
+- 2 个 GUI 模板（锻造界面、配方图鉴）
 
-| 目录 | 作用 |
-| --- | --- |
-| `blueprints/` | 图纸定义 |
-| `materials/` | 材料定义 |
-| `recipes/` | 配方定义 |
-| `gui/` | GUI 模板 |
-| `lang/` | 语言文件 |
-| 玩家数据目录 | 历史与保底计数器 |
+## 文档导航
 
-## 当前版本重点
+**安装与配置：**
+- [安装指南](EmakiForge-Installation)
+- [命令与权限](EmakiForge-Commands-and-Permissions)
 
-- 成品已经统一走 CoreLib 装配系统
-- 默认 GUI 不再展示随机结果预览
-- 停服时会等待异步保存完成
-- 重载时会校验配置里声明的外部物品源
+**核心功能：**
+- [配方系统](EmakiForge-Recipes) - 配方结构和配置方法
+- [材料与蓝图](EmakiForge-Materials-and-Blueprints) - 资源定义
+- [品质系统](EmakiForge-Quality-System) - 品质池和保底机制
+- [GUI 模板](EmakiForge-GUI-Templates) - 界面配置
+- [锻造流程](EmakiForge-Workflow) - 完整的锻造流程说明
 
-## 推荐阅读顺序
+**开发相关：**
+- [API 文档](EmakiForge-API)
 
-1. [EmakiForge Installation](EmakiForge-Installation)
-2. [EmakiForge Commands and Permissions](EmakiForge-Commands-and-Permissions)
-3. [EmakiForge Recipes](EmakiForge-Recipes)
-4. [EmakiForge Materials and Blueprints](EmakiForge-Materials-and-Blueprints)
-5. [EmakiForge Quality System](EmakiForge-Quality-System)
-6. [EmakiForge GUI Templates](EmakiForge-GUI-Templates)
-7. [EmakiForge Workflow](EmakiForge-Workflow)
-8. [EmakiForge API](EmakiForge-API)
+**帮助：**
+- [常见问题](EmakiForge-FAQ)
+
+## 配置文件说明
+
+插件数据目录下会生成：
+
+| 目录/文件     | 用途                             |
+| ------------- | -------------------------------- |
+| `config.yml`  | 主配置文件（品质系统等全局设置） |
+| `blueprints/` | 蓝图定义文件                     |
+| `materials/`  | 材料定义文件                     |
+| `recipes/`    | 配方定义文件                     |
+| `gui/`        | GUI 模板文件                     |
+| `lang/`       | 语言文件                         |
+| 玩家数据目录  | 锻造历史和保底计数器             |
+
+## 快速上手
+
+1. 安装并启动插件
+2. 使用 `/eforge` 或 `/ef` 打开锻造界面
+3. 放入蓝图和所需材料
+4. 点击确认开始锻造
+5. 等待品质判定，获得成品
+
+玩家也可以使用 `/emakiforge book` 查看所有已解锁的配方。
+
+## 品质概览
+
+默认配置包含 6 个品质等级：
+
+| 品质 | 出现概率 | 倍率  | 特殊效果            |
+| ---- | -------- | ----- | ------------------- |
+| 平庸 | 60%      | 1.0x  | 无                  |
+| 精良 | 30%      | 1.05x | 无                  |
+| 有缺 | 10%      | 0.95x | 名称前缀标记        |
+| 优质 | 5%       | 1.1x  | 名称前缀标记        |
+| 无暇 | 2%       | 1.15x | 全服广播 + 名称前缀 |
+| 完美 | 1%       | 1.2x  | 全服广播 + 名称前缀 |
+
+**保底机制：** 连续 60 次未获得高品质时，下次必定获得"无暇"及以上品质。
+
+详细配置请查看 [品质系统文档](EmakiForge-Quality-System)。

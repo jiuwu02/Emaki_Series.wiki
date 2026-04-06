@@ -97,10 +97,6 @@ attributes:
   spell_defense: 0.0
   health_regen: 0.0
   mana_regen: 0.0
-  skill_damage_bonus: 0.0
-  skill_crit_rate: 0.0
-  skill_crit_damage: 0.0
-  skill_cdr: 0.0
 ```
 
 这些是所有新实体/玩家的**基准属性值**。装备、锻造品、Buff 效果会在这些基础上叠加。
@@ -163,5 +159,4 @@ attributes:
 - 手动调用 save 命令时
 
 存储格式通常为 YAML 或数据库，包含每个资源的 `current` 和 `max` 值。
-
 
