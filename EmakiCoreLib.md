@@ -4,13 +4,13 @@
 
 ## 模块定位
 
-| 项目 | 当前值 |
-| --- | --- |
-| 插件名 | `EmakiCoreLib` |
-| 版本 | `2.0.0` |
-| `api-version` | `1.21` |
-| 硬依赖 | 无 |
-| 软依赖 | Vault、CoinsEngine、PlaceholderAPI |
+| 项目          | 当前值                             |
+| ------------- | ---------------------------------- |
+| 插件名        | `EmakiCoreLib`                     |
+| 版本          | `2.0.0`                            |
+| `api-version` | `1.21`                             |
+| 硬依赖        | 无                                 |
+| 软依赖        | Vault、CoinsEngine、PlaceholderAPI |
 
 ## 这个模块解决什么问题
 
@@ -22,20 +22,20 @@
 
 ## 页面分工
 
-| 主题 | 页面 |
-| --- | --- |
-| 安装与启动 | [EmakiCoreLib Installation](EmakiCoreLib-Installation) |
-| 动作 DSL | [CoreLib Action System](CoreLib-Action-System) |
-| GUI 模板 | [EmakiCoreLib GUI System](EmakiCoreLib-GUI-System) |
-| 物品源 | [EmakiCoreLib Item Sources](EmakiCoreLib-Item-Sources) |
-| 物品装配 | [CoreLib Item Assembly](CoreLib-Item-Assembly) |
+| 主题         | 页面                                                                           |
+| ------------ | ------------------------------------------------------------------------------ |
+| 安装与启动   | [EmakiCoreLib Installation](EmakiCoreLib-Installation)                         |
+| 动作 DSL     | [CoreLib Action System](CoreLib-Action-System)                                 |
+| GUI 模板     | [EmakiCoreLib GUI System](EmakiCoreLib-GUI-System)                             |
+| 物品源       | [EmakiCoreLib Item Sources](EmakiCoreLib-Item-Sources)                         |
+| 物品装配     | [CoreLib Item Assembly](CoreLib-Item-Assembly)                                 |
 | 经济与占位符 | [EmakiCoreLib Economy and Placeholders](EmakiCoreLib-Economy-and-Placeholders) |
-| 异步与监控 | [EmakiCoreLib Async and Monitoring](EmakiCoreLib-Async-and-Monitoring) |
-| Java 扩展面 | [EmakiCoreLib API](EmakiCoreLib-API) |
+| 异步与监控   | [EmakiCoreLib Async and Monitoring](EmakiCoreLib-Async-and-Monitoring)         |
+| Java 扩展面  | [EmakiCoreLib API](EmakiCoreLib-API)                                           |
 
 ## 当前运行时重点
 
-- 动作系统当前实际注册 `24` 个内置动作
+- 动作系统当前实际注册 `22` 个内置动作
 - 物品装配服务默认注册 `forge` 和 `strengthen` 两个命名空间
 - 预览缓存、异步任务和性能采样都已经接进运行时
 

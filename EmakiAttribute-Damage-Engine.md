@@ -1,97 +1,198 @@
-# EmakiAttribute Damage Engine
+﻿# EmakiAttribute 伤害引擎
 
-本页讲伤害类型、阶段、环境伤害映射、投射物快照和当前异步行为。
+伤害引擎（Damage Engine）是 EmakiAttribute 的战斗计算子系统，负责将属性值转化为实际的伤害数值。它采用**多阶段流水线**架构，支持伤害修正、闪避判定、暴击处理、吸血回复等完整的战斗逻辑。
 
-## 伤害结算主流程
+---
 
-1. 确定伤害类型
-2. 收集攻击方和目标快照
-3. 构建伤害上下文
-4. 按伤害类型定义的阶段逐步计算
-5. 生成结算结果
-6. 回主线程触发最终事件和掉血
+## 目录
 
-## 当前默认伤害类型
+- [EmakiAttribute 伤害引擎](#emakiattribute-伤害引擎)
+  - [目录](#目录)
+  - [核心组件](#核心组件)
+    - [DamageContext — 伤害上下文](#damagecontext--伤害上下文)
+    - [DamageStage — 伤害阶段](#damagestage--伤害阶段)
+  - [伤害计算流程](#伤害计算流程)
+    - [阶段一：基础伤害计算](#阶段一基础伤害计算)
+    - [阶段二：防御减免](#阶段二防御减免)
+    - [阶段三：暴击判定](#阶段三暴击判定)
+    - [阶段四：闪避判定](#阶段四闪避判定)
+    - [阶段五：最终伤害应用与后续效果](#阶段五最终伤害应用与后续效果)
+  - [属性参与方式](#属性参与方式)
 
-| 类型 | 说明 |
-| --- | --- |
-| `physical` | 物理伤害 |
-| `projectile` | 投射物伤害 |
-| `spell` | 法术伤害 |
-| `skill` | 技能伤害 |
+---
 
-## `damage_types/*.yml` 负责什么
+## 核心组件
 
-每个伤害类型文件通常描述：
+### DamageContext — 伤害上下文
 
-| 字段 | 说明 |
-| --- | --- |
-| `id` / `display_name` | 伤害类型标识 |
-| `aliases` | 别名 |
-| `allowed_events` | 允许接管的事件 |
-| `hard_lock` | 是否强锁定 |
-| `stages` | 分阶段计算定义 |
-| `recovery` | 吸血或恢复规则 |
-| `attacker_message` / `target_message` | 双方战斗提示 |
+``DamageContext`` 是单次伤害计算的完整上下文容器：
 
-## 当前物理伤害阶段
 
-默认 `physical` 类型会经历：
+| 字段               | 说明                                                       |
+| ------------------ | ---------------------------------------------------------- |
+| `damager`          | 发起攻击的实体（玩家或怪物）                               |
+| `target`           | 承受伤害的实体                                             |
+| `baseDamage`       | Bukkit 原始事件的初始伤害值                                |
+| `calculatedDamage` | 经过所有阶段计算后的最终伤害值                             |
+| `damageType`       | 伤害分类标识（如 `"physical"`, `"spell"`, `"projectile"`） |
+| `attackerStats`    | 攻击者当前生效的所有属性值（从 AttributeSnapshot 提取）    |
+| `defenderStats`    | 受害者当前生效的所有属性值                                 |
+| `isCrit`           | 本次攻击是否触发了暴击                                     |
+| `isDodged`         | 本次攻击是否被闪避                                         |
+| `critMultiplier`   | 暴击时的额外倍率                                           |
 
-1. 攻击阶段
-2. 暴击阶段
-3. 防御阶段
+### DamageStage — 伤害阶段
 
-这意味着物理攻击、物理伤害加成、物理暴击、物理防御会按顺序参与结算。
+``DamageStage`` 定义了伤害计算的各个阶段枚举：
 
-## 主配置里的伤害相关字段
+| 阶段     | 枚举值               | 说明                                     | 可修改？ |
+| -------- | -------------------- | ---------------------------------------- | -------- |
+| 基础计算 | `BASE_CALCULATION`   | 从属性中提取基础攻击力，叠加到原始伤害上 | ✅        |
+| 防御减免 | `DEFENSE_MITIGATION` | 应用物理/法术防御减少伤害                | ✅        |
+| 暴击判定 | `CRIT_CHECK`         | 检查暴击率并施加暴击倍率                 | ✅        |
+| 闪避判定 | `DODGE_CHECK`        | 检查闪避率，可能将伤害归零               | ✅        |
+| 最终应用 | `FINAL_APPLICATION`  | 写入最终伤害值、触发特效和后续效果       | ✅        |
 
-`config.yml` 当前与伤害直接相关的字段包括：
+每个阶段都可以通过注册自定义的 `DamageModifier` 来插入额外的伤害修正逻辑。
 
-| 字段 | 说明 |
-| --- | --- |
-| `hard_lock_damage` | 是否强行接管对应伤害 |
-| `default_damage_type` | 默认伤害类型 |
-| `sync_delay_ticks` | 实体状态同步延迟 |
-| `synthetic_hit_feedback.*` | 伪造命中时的击退与音效 |
-| `allowed_damage_causes` | 环境伤害映射规则 |
+---
 
-## `allowed_damage_causes` 的作用
+## 伤害计算流程
 
-它把 Bukkit 的环境伤害原因接进 Emaki 体系。当前默认会把以下伤害统一映射到 `physical`：
+### 阶段一：基础伤害计算
 
-- 摔落
-- 火焰和燃烧
-- 溺水
-- 虚空
-- 饥饿
-- 冻结
-- 挤压
-- 世界边界
+**输入：** Bukkit 原始事件伤害 (`event.getDamage()`)  
+**输出：** 加上了属性加成的基础伤害
 
-## 投射物伤害
+```
+rawDamage = event.baseDamage
+          + attackerStats["physical_attack"]         // 物理攻击 flat 加成
+          + attackerStats["physical_damage_bonus"]   // 物理伤害百分比加成
+          * rawDamage
+```
 
-投射物不是命中时才临时算一次攻击，而是会先写入快照，再在命中时读取：
+**参与的属性：**
 
-- 记录射手快照
-- 记录伤害类型
-- 记录签名和有效时间
+| 属性                      | value_kind | 作用                       |
+| ------------------------- | ---------- | -------------------------- |
+| `physical_attack`         | FLAT       | 直接加到原始伤害上         |
+| `physical_damage_bonus`   | PERCENT    | 以原始伤害为基数按比例增加 |
+| `spell_attack`            | FLAT       | 法术伤害的基础值           |
+| `spell_damage_bonus`      | PERCENT    | 法术伤害的百分比加成       |
+| `projectile_attack`       | FLAT       | 投射物伤害的基础值         |
+| `projectile_damage_bonus` | PERCENT    | 投射物伤害的百分比加成     |
 
-这让远程伤害能继承发射瞬间的属性状态。
+### 阶段二：防御减免
 
-## 当前异步行为
+**输入：** 阶段一的原始伤害  
+**输出：** 减去防御值后的伤害
 
-- 伤害计算本身可以异步执行
-- 最终事件和实际掉血会回主线程
-- 这样既降低主线程压力，也兼容监听器
+```
+mitigatedDamage = rawDamage
+                - defenderStats["physical_defense"]     // 物理防御 flat 减免
+                - rawDamage * defensePercentReduction    // 百分比减免
+```
 
-## 调试入口
+> **注意：** 实际的防御公式可能因配置而异（线性减法 vs 乘法衰减），具体取决于 `attribute_balance.yml` 中的平衡参数。
 
-- `/emakiattribute dump`
-- `/emakiattribute debug`
+**参与的属性：**
 
-## 阅读建议
+| 属性                 | 作用                     |
+| -------------------- | ------------------------ |
+| `physical_defense`   | 减少 physical 类型伤害   |
+| `projectile_defense` | 减少 projectile 类型伤害 |
+| `spell_defense`      | 减少 spell 类型伤害      |
 
-- 属性来源： [EmakiAttribute Attribute System](EmakiAttribute-Attribute-System)
-- 资源影响： [EmakiAttribute Resources](EmakiAttribute-Resources)
-- Java 事件与调用： [EmakiAttribute API](EmakiAttribute-API)
+### 阶段三：暴击判定
+
+**输入：** 防御减免后的伤害  
+**输出：** 可能乘以暴击倍率的伤害
+
+```
+roll = random(0.0, 100.0)
+if (roll < attackerStats["physical_crit_rate"]) {
+    isCrit = true;
+    critMultiplier = 1.0 + attackerStats["physical_crit_damage"];
+    damage *= critMultiplier;
+}
+```
+
+**参与的属性：**
+
+| 属性                   | value_kind | 作用                     |
+| ---------------------- | ---------- | ------------------------ |
+| `physical_crit_rate`   | CHANCE     | 触发暴击的概率 (%)       |
+| `physical_crit_damage` | PERCENT    | 暴击时额外增加的伤害倍率 |
+| `skill_crit_rate`      | CHANCE     | 技能类暴击概率           |
+| `skill_crit_damage`    | PERCENT    | 技能类暴击倍率           |
+
+### 阶段四：闪避判定
+
+**输入：** 暴击处理后的伤害  
+**输出：** 可能归零的伤害（完全闪避）
+
+```
+roll = random(0.0, 100.0)
+if (roll < defenderStats["dodge_chance"]) {
+    isDodged = true;
+    damage = 0;                          // 完全闪避，无伤害
+    // 可选：播放闪避粒子效果
+}
+```
+
+**参与的属性：**
+
+| 属性           | value_kind | 作用                   |
+| -------------- | ---------- | ---------------------- |
+| `dodge_chance` | CHANCE     | 完全躲避本次攻击的概率 |
+
+### 阶段五：最终伤害应用与后续效果
+
+**输入：** 经过前四个阶段的最终伤害值  
+**输出：** 写入 Bukkit 事件 + 触发后续效果
+
+```
+1. event.setFinalDamage(finalDamage);    // 设置最终伤害
+
+2. 如果 isDodged:
+   └─ event.setCancelled(true);           // 取消伤害事件
+
+3. 如果 isCrit:
+   └─ 播放暴击粒子效果 (spawnparticle)
+
+4. 处理吸血效果:
+   if (finalDamage > 0 && attackerStats["lifesteal"] > 0):
+       healAmount = finalDamage * lifesteal / 100.0
+       damager.heal(healAmount);          // 回复攻击者生命值
+```
+
+**参与的属性：**
+
+| 属性        | 作用                                 |
+| ----------- | ------------------------------------ |
+| `lifesteal` | 将造成伤害的一定比例转化为自身治疗量 |
+
+---
+
+## 属性参与方式
+
+以下是伤害引擎中各属性的完整参与矩阵：
+
+| 属性                    | 阶段 | 计算角色 | 效果方向     |
+| ----------------------- | ---- | -------- | ------------ |
+| `physical_attack`       | 1    | 攻击者   | ↑ 伤害       |
+| `physical_damage_bonus` | 1    | 攻击者   | ↑ 伤害（%）  |
+| `physical_defense`      | 2    | 受害者   | ↓ 伤害       |
+| `physical_crit_rate`    | 3    | 攻击者   | 触发暴击     |
+| `physical_crit_damage`  | 3    | 攻击者   | ↑ 暴击伤害   |
+| `dodge_chance`          | 4    | 受害者   | 可能归零伤害 |
+| `lifesteal`             | 5    | 攻击者   | 转化为治疗   |
+| `spell_attack`          | 1    | 攻击者   | ↑ 法术伤害   |
+| `spell_defense`         | 2    | 受害者   | ↓ 法术伤害   |
+| `spell_crit_rate`       | 3    | 攻击者   | 法术暴击     |
+| `spell_crit_damage`     | 3    | 攻击者   | 法术暴击伤害 |
+| `projectile_attack`     | 1    | 攻击者   | ↑ 投射物伤害 |
+| `projectile_defense`    | 2    | 受害者   | ↓ 投射物伤害 |
+
+
+

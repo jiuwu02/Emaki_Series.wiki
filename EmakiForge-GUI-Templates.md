@@ -1,65 +1,299 @@
-# EmakiForge GUI Templates
+﻿# EmakiForge GUI 模板
 
-本页只讲 Forge 自己的 GUI 模板和槽位语义，不讲结果生成细节。
+EmakiForge 使用 EmakiCoreLib 的 GUI 系统来渲染锻造界面。本页文档列出了 Forge 模块提供的所有 GUI 模板文件及其用途。
 
-## 当前模板列表
+---
 
-| 模板 | 用途 |
-| --- | --- |
-| `forge_gui` | 主锻造界面 |
-| `recipe_book` | 配方图鉴 |
+## 目录
 
-## `forge_gui` 的关键槽位
+- [EmakiForge GUI 模板](#emakiforge-gui-模板)
+  - [目录](#目录)
+  - [模板文件位置](#模板文件位置)
+  - [锻造主界面 (forge\_gui.yml)](#锻造主界面-forge_guiyml)
+    - [完整 YAML 内容](#完整-yaml-内容)
+    - [布局可视化](#布局可视化)
+    - [配方如何使用此 GUI](#配方如何使用此-gui)
+  - [配方图鉴 (recipe\_book.yml)](#配方图鉴-recipe_bookyml)
+  - [编辑器界面 (editor\_gui.yml)](#编辑器界面-editor_guiyml)
+  - [GUI 与配方的映射关系](#gui-与配方的映射关系)
 
-| 槽位类型 | 作用 |
-| --- | --- |
-| `blueprint_inputs` | 放图纸 |
-| `target_item` | 目标物品槽 |
-| `required_materials` | 必需材料槽 |
-| `optional_materials` | 可选材料槽 |
-| `capacity_display` | 容量显示 |
-| `result_preview` | 结果提示 |
-| `confirm` | 确认锻造 |
+---
 
-## 当前默认主界面的设计取向
+## 模板文件位置
 
-### 结果隐藏
+所有 GUI 模板存放在 `EmakiForge/src/main/resources/gui/` 目录下：
 
-当前目标槽位默认显示“结果隐藏”，强调锻造过程中不会直接透出最终成品。
+| 文件              | 用途           | 行数   | 说明                            |
+| ----------------- | -------------- | ------ | ------------------------------- |
+| `forge_gui.yml`   | 锻造主操作界面 | 6 行   | 玩家进行锻造的主要交互窗口      |
+| `recipe_book.yml` | 配方图鉴浏览   | 4 行   | 浏览已解锁/可用配方的列表       |
+| `editor_gui.yml`  | 资源管理编辑器 | 多页面 | 管理/编辑材料、蓝图、配方等资源 |
 
-### 随机结果不预览
+---
 
-当前预览槽位默认显示“不预览随机结果”，这是为了避免玩家通过刷新界面反复刷随机品质和随机结果。
+## 锻造主界面 (forge_gui.yml)
 
-### 容量显式展示
+这是玩家执行锻造操作的核心界面，**6 行 54 格**。
 
-容量显示槽位会直接展示：
+### 完整 YAML 内容
 
-- 当前容量
-- 上限容量
-- 当前容量状态
+```yaml
+id: forge_gui
+title: "<red>锻造台</red>"
+rows: 6
 
-## `recipe_book` 的关键槽位
+slots:
+  # === 边框区域 ===
+  border_top: [0-8]
+  border_bottom: [45-53]
+  border_left: [0, 9, 18, 27, 36, 45]
+  border_right: [8, 17, 26, 35, 44, 53]
 
-| 槽位类型 | 作用 |
-| --- | --- |
-| `recipe_list` | 配方列表区域 |
-| `prev_page` | 上一页 |
-| `next_page` | 下一页 |
-| `close` | 关闭 |
+  # === 内部功能区域 ===
+  inner_area: [10-16, 19-25, 28-34, 37-43]
 
-## 模板与业务的关系
+  # === 功能槽位 ===
+  blueprint_inputs: [10, 11]         # 蓝图输入（2 格）
+  target_item: [13]                   # 目标物品（1 格）
+  required_materials: [19, 20, 21]   # 必需材料（3 格）
+  optional_materials: [28, 29, 30, 31, 32]  # 可选材料（5 格）
+  capacity_display: [22]              # 容量信息显示（1 格）
+  confirm: [40]                       # 确认按钮（1 格）
+  result_preview: [24]                # 结果预览（1 格）
 
-GUI 模板只负责界面结构，不直接决定：
+virtual_items:
+  # 边框装饰（灰色玻璃板）
+  border_top:
+    type: display
+    item: GRAY_STAINED_GLASS_PANE
+    name: " "
+    click_action: none
 
-- 哪个配方能不能做
-- 哪个材料是否合法
-- 品质怎么滚
+  border_bottom:
+    type: display
+    item: GRAY_STAINED_GLASS_PANE
+    name: " "
+    click_action: none
 
-这些都由业务层负责。
+  border_left:
+    type: display
+    item: GRAY_STAINED_GLASS_PANE
+    name: " "
+    click_action: none
 
-## 自定义模板建议
+  border_right:
+    type: display
+    item: GRAY_STAINED_GLASS_PANE
+    name: " "
+    click_action: none
 
-- 保持槽位类型语义稳定
-- 不要把展示槽位和输入槽位混用
-- 如果你要恢复旧版“可预览结果”的体验，需要自己承担刷随机结果的设计后果
+  # 内部背景（浅灰玻璃板）
+  inner_area:
+    type: display
+    item: LIGHT_GRAY_STAINED_GLASS_PANE
+    name: " "
+    click_action: none
+
+  # 蓝图输入槽
+  blueprint_inputs:
+    type: input
+    item: AIR
+    name: "<yellow>放入蓝图</yellow>"
+    lore:
+      - "<gray>在此处放置锻造蓝图</gray>"
+    click_action: none
+
+  # 目标物品槽
+  target_item:
+    type: input
+    item: AIR
+    name: "<yellow>目标物品</yellow>"
+    lore:
+      - "<gray>放入需要锻造的基础物品</gray>"
+    click_action: none
+
+  # 必需材料槽
+  required_materials:
+    type: input
+    item: AIR
+    name: "<yellow>必需材料</yellow>"
+    lore:
+      - "<gray>放入锻造所需材料</gray>"
+    click_action: none
+
+  # 可选材料槽
+  optional_materials:
+    type: input
+    item: AIR
+    name: "<green>可选材料</green>"
+    lore:
+      - "<gray>放入额外材料以提升品质</gray>"
+    click_action: none
+
+  # 容量显示槽
+  capacity_display:
+    type: info
+    item: EXP_BOTTLE
+    name: "<aqua>锻造容量</aqua>"
+    lore:
+      - "<gray>当前容量: %capacity%</gray>"
+      - "<gray>需求容量: %required%</gray>"
+    click_action: none
+
+  # 确认按钮
+  confirm:
+    type: button
+    item: LIME_STAINED_GLASS_PANE
+    name: "<green><bold>确认锻造</bold></green>"
+    lore:
+      - "<gray>点击开始锻造流程</gray>"
+    click_action: confirm
+    sound:
+      left:
+        sound: "minecraft:block.note_block.pling"
+        volume: 1.0
+        pitch: 1.5
+
+  # 结果预览槽
+  result_preview:
+    type: output
+    item: AIR
+    name: "<gold>预览结果</gold>"
+    lore: []
+    click_action: none
+
+text:
+  title: "<red>锻造台</red>"
+  subtitle: ""
+  footer: ""
+```
+
+### 布局可视化
+
+```
+┌─────────────────────────────────────┐  ← row 1 (slots 0-8)
+│■■■■■■■■■│                         │  ← border_top
+├─────────┼─────────────────────────┤  │
+│■│蓝 图│目│材 料│              │  │  ← row 2 (9-17)
+│■│     │标│     │              │  │  │  blueprint: 10,11
+│■■■■■■■■■│容│              │  │  │  target: 13
+│          │量│              │  │  │  materials: 19,20,21
+├──────────┴──┼───────────────┤  │  │  capacity: 22
+││可 选 材料区             │确│预│  │  ← rows 4-5
+││                         │认│览│  │  optional: 28-32
+││                         │  │  │  │  confirm: 40
+││                         │  │  │  │  preview: 24
+└───────────────────────────┴──┴──┘  │  ← border_bottom (45-53)
+  ↑ left border                  ↑ right border
+```
+
+### 配方如何使用此 GUI
+
+配方通过 `gui` 字段将逻辑槽位名映射到物理槽位：
+
+```yaml
+# recipes/flame_sword.yml
+gui:
+  template: "forge_gui"
+  slots:
+    blueprint_inputs: [10, 11]       # → forge_gui 的 blueprint_inputs 槽位
+    target_item: [13]                # → target_item 槽位
+    required_materials: [19, 20, 21]  # → required_materials 槽位
+    optional_materials: [28, 29, 30, 31, 32]  # → optional_materials 槽位
+    capacity_display: [22]           # → capacity_display 槽位
+    confirm: [40]                    # → confirm 按钮
+    result_preview: [24]             # → result_preview 槽位
+```
+
+---
+
+## 配方图鉴 (recipe_book.yml)
+
+用于展示已解锁或可用的配方列表，**4 行 36 格**。
+
+```yaml
+id: recipe_book
+title: "<light_purple>锻造图鉴</light_purple>"
+rows: 4
+
+slots:
+  border: [0-8, 27-35]               # 上下边框
+  content: [9-26]                     # 配方列表内容区
+  prev_page: [36]                      # 上一页按钮
+  next_page: [44]                      # 下一页按钮
+
+virtual_items:
+  border:
+    type: display
+    item: PURPLE_STAINED_GLASS_PANE
+    name: " "
+    click_action: none
+
+  content:
+    type: display
+    item: AIR
+    name: "<gray>%recipe_name%</gray>"
+    lore:
+      - "<gray>%recipe_description%</gray>"
+    click_action: view_recipe
+    sound:
+      left:
+        sound: "minecraft:item.book.page_turn"
+        volume: 0.8
+        pitch: 1.0
+
+  prev_page:
+    type: button
+    item: ARROW
+    name: "<yellow>上一页</yellow>"
+    click_action: prev_page
+
+  next_page:
+    type: button
+    item: ARROW
+    name: "<yellow>下一页</yellow>"
+    click_action: next_page
+
+text:
+  title: "<light_purple>锻造图鉴</light_purple>"
+  subtitle: "<gray>第 %page% 页 / 共 %total_pages% 页</gray>"
+  footer: ""
+```
+
+---
+
+## 编辑器界面 (editor_gui.yml)
+
+管理员使用的资源管理 GUI，支持多页面切换。**共约 270+ 行**，包含索引页、列表页、文档页、网格页等多个子视图。
+
+主要功能：
+- 浏览/搜索已加载的材料、蓝图、配方
+- 查看/编辑各资源的详细配置
+- 创建新的资源定义
+- 导入/导出配置
+
+由于篇幅限制，完整内容请直接查看源文件：``editor_gui.yml``
+
+---
+
+## GUI 与配方的映射关系
+
+```
+Recipe.gui.template ──────────────────┐
+    │ ("forge_gui")                   │
+    ▼                                 │
+GuiTemplate (forge_gui.yml)          │
+    │                                 │
+    ├── GuiTemplate.slots            │
+    │   ├── "blueprint_inputs" → [10,11]  │
+    │   ├── "target_item" → [13]          │
+    │   └── ...                          │
+    │                                   │
+Recipe.gui.slots ◄──────────────────┘
+    ├── blueprint_inputs: [10, 11]   ← 映射到模板的物理槽位
+    ├── target_item: [13]
+    └── ...
+```
+
+Forge 服务层在打开 GUI 时，将 Recipe.gui.slots 中的逻辑名称与 GuiTemplate 中定义的物理槽位关联，从而知道玩家的输入物品放在了哪个槽位。
+

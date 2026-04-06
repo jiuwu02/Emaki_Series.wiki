@@ -1,72 +1,124 @@
-# Emaki Series Wiki
+# Emaki 系列 Wiki
 
-这套 Wiki 以当前仓库 `main` 分支的 `2.0.0` 代码状态为准，目标是把 `EmakiCoreLib`、`EmakiAttribute`、`EmakiForge` 拆成详细的功能文档，而不是把安装、配置、API 和实现细节混在少数几个页面里。
+这套 Wiki 现在按“使用文档优先、API 文档分离”的思路整理。
 
-## 文档组织规则
+如果你是：
 
-- 每个页面只负责一类功能主题。
-- Java 代码层面的扩展面只写在模块 API 页面中。
-- YAML 配置说明放到对应功能页中，例如伤害配置放在伤害引擎页，品质配置放在品质系统页。
-- 模块首页只做导航、边界说明和阅读入口。
+- 服主
+- 策划
+- 配置作者
+- 只想知道插件怎么装、怎么配、怎么用的人
 
-## 当前版本基线
+优先阅读各模块的使用文档即可，不需要先看源码，也不需要先理解内部实现。
 
-| 项目 | 当前值 |
-| --- | --- |
-| 套件版本 | `2.0.0` |
-| Java | `21` |
-| Paper API | `1.21.11-R0.1-SNAPSHOT` |
-| Maven 结构 | 父工程聚合，多模块打包 |
-| 模块 | `EmakiCoreLib`、`EmakiAttribute`、`EmakiForge` |
-| 主要可选集成 | Vault、CoinsEngine、PlaceholderAPI、MythicMobs、MMOItems、NeigeItems、CraftEngine |
+如果你是：
+
+- 二次开发者
+- 想接入 API 的插件作者
+- 需要看接口、生命周期和扩展边界的人
+
+再进入对应模块的 API 文档。
+
+---
+
+## 文档风格
+
+- 常规文档只讲功能、配置、流程和效果。
+- 源码路径、实现片段、接口细节统一放进 API 文档。
+- 模块首页负责导览，功能页负责说明单一主题。
+- 页面之间尽量提供直接跳转，减少反复查找。
+
+---
+
+## 版本基线
+
+| 项目         | 当前值                                                                            |
+| ------------ | --------------------------------------------------------------------------------- |
+| 套件版本     | `2.0.0`                                                                           |
+| Java         | `21`                                                                              |
+| Paper API    | `1.21.11-R0.1-SNAPSHOT`                                                           |
+| 构建方式     | Maven 父工程聚合，多模块打包                                                      |
+| 当前模块     | `EmakiCoreLib`、`EmakiAttribute`、`EmakiForge`                                    |
+| 常见可选集成 | Vault、CoinsEngine、PlaceholderAPI、MythicMobs、MMOItems、NeigeItems、CraftEngine |
+
+---
 
 ## 推荐阅读顺序
 
-1. [Getting Started](Getting-Started)
-2. [Project Architecture](Project-Architecture)
-3. [EmakiCoreLib](EmakiCoreLib)
-4. [EmakiAttribute](EmakiAttribute)
-5. [EmakiForge](EmakiForge)
+1. [快速开始](Getting-Started)
+2. [项目架构](Project-Architecture)
+3. [EmakiCoreLib 模块首页](EmakiCoreLib)
+4. [EmakiAttribute 模块首页](EmakiAttribute)
+5. [EmakiForge 模块首页](EmakiForge)
 
-## EmakiCoreLib 文档入口
+---
 
-- [EmakiCoreLib](EmakiCoreLib)
-- [EmakiCoreLib Installation](EmakiCoreLib-Installation)
-- [CoreLib Action System](CoreLib-Action-System)
-- [EmakiCoreLib GUI System](EmakiCoreLib-GUI-System)
-- [EmakiCoreLib Item Sources](EmakiCoreLib-Item-Sources)
-- [CoreLib Item Assembly](CoreLib-Item-Assembly)
-- [EmakiCoreLib Economy and Placeholders](EmakiCoreLib-Economy-and-Placeholders)
-- [EmakiCoreLib Async and Monitoring](EmakiCoreLib-Async-and-Monitoring)
-- [EmakiCoreLib API](EmakiCoreLib-API)
+## 项目入口
 
-## EmakiAttribute 文档入口
+- [快速开始](Getting-Started)
+- [构建与发布](Build-and-Release)
+- [项目架构](Project-Architecture)
+- [全局常见问题](FAQ)
+- [Wiki 维护说明](Wiki-Maintenance)
 
-- [EmakiAttribute](EmakiAttribute)
-- [EmakiAttribute Installation](EmakiAttribute-Installation)
-- [EmakiAttribute Commands and Permissions](EmakiAttribute-Commands-and-Permissions)
-- [EmakiAttribute Attribute System](EmakiAttribute-Attribute-System)
-- [EmakiAttribute Damage Engine](EmakiAttribute-Damage-Engine)
-- [EmakiAttribute Resources](EmakiAttribute-Resources)
-- [EmakiAttribute Integrations](EmakiAttribute-Integrations)
-- [EmakiAttribute API](EmakiAttribute-API)
+---
 
-## EmakiForge 文档入口
+## EmakiCoreLib
 
-- [EmakiForge](EmakiForge)
-- [EmakiForge Installation](EmakiForge-Installation)
-- [EmakiForge Commands and Permissions](EmakiForge-Commands-and-Permissions)
-- [EmakiForge Recipes](EmakiForge-Recipes)
-- [EmakiForge Materials and Blueprints](EmakiForge-Materials-and-Blueprints)
-- [EmakiForge Quality System](EmakiForge-Quality-System)
-- [EmakiForge GUI Templates](EmakiForge-GUI-Templates)
-- [EmakiForge Workflow](EmakiForge-Workflow)
-- [EmakiForge API](EmakiForge-API)
+### 使用文档
 
-## 项目级页面
+- [模块首页](EmakiCoreLib)
+- [安装说明](EmakiCoreLib-Installation)
+- [动作系统](CoreLib-Action-System)
+- [GUI 系统](EmakiCoreLib-GUI-System)
+- [物品源系统](EmakiCoreLib-Item-Sources)
+- [物品装配](CoreLib-Item-Assembly)
+- [经济与占位符](EmakiCoreLib-Economy-and-Placeholders)
+- [异步与监控](EmakiCoreLib-Async-and-Monitoring)
+- [常见问题](EmakiCoreLib-FAQ)
 
-- [Getting Started](Getting-Started)
-- [Build and Release](Build-and-Release)
-- [Project Architecture](Project-Architecture)
-- [Global FAQ](FAQ)
-- [Wiki Maintenance](Wiki-Maintenance)
+### API 文档
+
+- [API 文档](EmakiCoreLib-API)
+
+---
+
+## EmakiAttribute
+
+### 使用文档
+
+- [模块首页](EmakiAttribute)
+- [安装说明](EmakiAttribute-Installation)
+- [命令与权限](EmakiAttribute-Commands-and-Permissions)
+- [属性系统](EmakiAttribute-Attribute-System)
+- [伤害引擎](EmakiAttribute-Damage-Engine)
+- [资源系统](EmakiAttribute-Resources)
+- [集成说明](EmakiAttribute-Integrations)
+- [常见问题](EmakiAttribute-FAQ)
+
+### API 文档
+
+- [API 文档](EmakiAttribute-API)
+
+---
+
+## EmakiForge
+
+### 使用文档
+
+- [模块首页](EmakiForge)
+- [安装说明](EmakiForge-Installation)
+- [命令与权限](EmakiForge-Commands-and-Permissions)
+- [配方系统](EmakiForge-Recipes)
+- [材料与蓝图](EmakiForge-Materials-and-Blueprints)
+- [品质系统](EmakiForge-Quality-System)
+- [GUI 模板](EmakiForge-GUI-Templates)
+- [锻造流程](EmakiForge-Workflow)
+- [常见问题](EmakiForge-FAQ)
+
+### API 文档
+
+- [API 文档](EmakiForge-API)
+
+> [!NOTE] 注意
+> 本文档全权由Codex阅读项目源代码制作而成的，使用的模型为 GPT5.4 xhigh 模式制作

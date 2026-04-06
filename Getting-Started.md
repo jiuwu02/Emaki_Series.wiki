@@ -4,12 +4,12 @@
 
 ## 环境要求
 
-| 项目 | 要求 |
-| --- | --- |
-| Java | `21` |
-| 服务端 | Paper `1.21.11-R0.1-SNAPSHOT` 或兼容 `api-version: 1.21` 的环境 |
-| 构建工具 | Maven |
-| 硬依赖链 | `EmakiAttribute` 和 `EmakiForge` 都依赖 `EmakiCoreLib` |
+| 项目     | 要求                                                            |
+| -------- | --------------------------------------------------------------- |
+| Java     | `21`                                                            |
+| 服务端   | Paper `1.21.11-R0.1-SNAPSHOT` 或兼容 `api-version: 1.21` 的环境 |
+| 构建工具 | Maven                                                           |
+| 硬依赖链 | `EmakiAttribute` 和 `EmakiForge` 都依赖 `EmakiCoreLib`          |
 
 ## 安装顺序
 
@@ -19,15 +19,15 @@
 
 ## 可选插件
 
-| 插件 | 作用 |
-| --- | --- |
-| Vault | 提供统一货币后端 |
-| CoinsEngine | 多货币支持 |
-| PlaceholderAPI | 占位符桥接 |
-| MythicMobs | 技能伤害与怪物属性桥接 |
-| MMOItems | 装备属性读取和物品源支持 |
-| NeigeItems | Forge 外部物品源支持 |
-| CraftEngine | Forge 外部物品源支持 |
+| 插件           | 作用                     |
+| -------------- | ------------------------ |
+| Vault          | 提供统一货币后端         |
+| CoinsEngine    | 多货币支持               |
+| PlaceholderAPI | 占位符桥接               |
+| MythicMobs     | 技能伤害与怪物属性桥接   |
+| MMOItems       | 装备属性读取和物品源支持 |
+| NeigeItems     | Forge 外部物品源支持     |
+| CraftEngine    | Forge 外部物品源支持     |
 
 ## 第一次启动后应该检查什么
 
