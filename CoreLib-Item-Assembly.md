@@ -20,13 +20,13 @@
 
 一次装配通常包含以下输入：
 
-| 输入项                | 作用                       | 常见来源              |
-| ------------------ | ------------------------ | ----------------- |
-| `baseSource`       | 决定最终物品的基础材质、基础名称和基础 Meta | 目标物品、配方结果、基础模板    |
-| `amount`           | 结果数量                     | 配方或调用方            |
-| `existingItem`     | 重建已有物品时使用                | 刷新、重算、回写场景        |
-| `layerSnapshots`   | 各模块产出的层数据                | 属性、锻造、强化、附魔、自定义模块 |
-| `feedbackPlayerId` | 用于反馈编译问题或提示              | GUI、命令或后台刷新       |
+| 输入项             | 作用                                        | 常见来源                           |
+| ------------------ | ------------------------------------------- | ---------------------------------- |
+| `baseSource`       | 决定最终物品的基础材质、基础名称和基础 Meta | 目标物品、配方结果、基础模板       |
+| `amount`           | 结果数量                                    | 配方或调用方                       |
+| `existingItem`     | 重建已有物品时使用                          | 刷新、重算、回写场景               |
+| `layerSnapshots`   | 各模块产出的层数据                          | 属性、锻造、强化、附魔、自定义模块 |
+| `feedbackPlayerId` | 用于反馈编译问题或提示                      | GUI、命令或后台刷新                |
 
 如果你只是写配置，可以把它理解为：
 
@@ -54,13 +54,13 @@
 
 一个常见顺序如下：
 
-| 命名空间         | 推荐顺序 | 用途       |
-| ------------ | ---- | -------- |
-| `base`       | `0`  | 基础物品     |
-| `attribute`  | `10` | 属性基础值    |
-| `forge`      | `20` | 锻造结果与品质  |
-| `strengthen` | `30` | 强化星级与里程碑 |
-| `enchant`    | `40` | 附魔或额外后处理 |
+| 命名空间     | 推荐顺序 | 用途             |
+| ------------ | -------- | ---------------- |
+| `base`       | `0`      | 基础物品         |
+| `attribute`  | `10`     | 属性基础值       |
+| `forge`      | `20`     | 锻造结果与品质   |
+| `strengthen` | `30`     | 强化星级与里程碑 |
+| `enchant`    | `40`     | 附魔或额外后处理 |
 
 如果两个层都改名字或 Lore，不是谁“覆盖全部”，而是按顺序继续往下做操作。
 
@@ -88,11 +88,11 @@
 
 `name_modifications` 支持以下动作：
 
-| 写法               | 需要的字段                           | 效果            |
-| ---------------- | ------------------------------- | ------------- |
-| `append_suffix`  | `value`                         | 在当前名称末尾追加文本   |
-| `prepend_prefix` | `value`                         | 在当前名称开头插入文本   |
-| `replace`        | `value`                         | 直接替换整条名称      |
+| 写法             | 需要的字段                      | 效果                       |
+| ---------------- | ------------------------------- | -------------------------- |
+| `append_suffix`  | `value`                         | 在当前名称末尾追加文本     |
+| `prepend_prefix` | `value`                         | 在当前名称开头插入文本     |
+| `replace`        | `value`                         | 直接替换整条名称           |
 | `regex_replace`  | `regex_pattern` + `replacement` | 用正则替换名称中的部分文本 |
 
 这里只接受规范操作名和规范字段，不再支持旧别名。
@@ -125,15 +125,15 @@ name_modifications:
 
 #### 1. 固定位置操作
 
-| 写法              | 需要的字段                        | 行为                              |
-| --------------- | ---------------------------- | ------------------------------- |
-| `append`        | `content`                    | 在 Lore 末尾追加                     |
-| `prepend`       | `content`                    | 在 Lore 开头插入                     |
-| `insert_below`  | `target_pattern` + `content` | 在首个包含目标文本的行后面插入；没找到则追加到末尾       |
-| `insert_above`  | `target_pattern` + `content` | 在首个包含目标文本的行前面插入；没找到则追加到末尾       |
-| `replace_line`  | `target_pattern` + `content` | 替换首个命中的 Lore 行；只取 `content` 第一行 |
-| `delete_line`   | `target_pattern`             | 删除所有包含目标文本的 Lore 行              |
-| `regex_replace` | `regex_pattern` + `replacement` | 对所有 Lore 行做正则替换                 |
+| 写法            | 需要的字段                         | 行为                                                |
+| --------------- | ---------------------------------- | --------------------------------------------------- |
+| `append`        | `content_lines`                    | 在 Lore 末尾追加                                    |
+| `prepend`       | `content_lines`                    | 在 Lore 开头插入                                    |
+| `insert_below`  | `target_pattern` + `content_lines` | 在首个包含目标文本的行后面插入；没找到则追加到末尾  |
+| `insert_above`  | `target_pattern` + `content_lines` | 在首个包含目标文本的行前面插入；没找到则追加到末尾  |
+| `replace_line`  | `target_pattern` + `content_lines` | 替换首个命中的 Lore 行；只取 `content_lines` 第一行 |
+| `delete_line`   | `target_pattern`                   | 删除所有包含目标文本的 Lore 行                      |
+| `regex_replace` | `regex_pattern` + `replacement`    | 对所有 Lore 行做正则替换                            |
 
 这里同样只接受规范操作名和规范字段。
 
@@ -142,11 +142,11 @@ name_modifications:
 ```yaml
 lore_actions:
   - action: "append"
-    content:
+    content_lines:
       - "<gray>由锻造获得</gray>"
   - action: "insert_below"
     target_pattern: "锻造属性:"
-    content:
+    content_lines:
       - "<red>火焰伤害: +10</red>"
   - action: "delete_line"
     target_pattern: "旧说明"
@@ -156,14 +156,14 @@ lore_actions:
 
 当你需要更精确地控制“插到哪一行附近”时，用这组动作：
 
-| 写法                          | 匹配方式   | 插入位置     |
-| --------------------------- | ------ | -------- |
-| `search_insert_below`       | 包含匹配   | 在命中行下方插入 |
-| `search_insert_above`       | 包含匹配   | 在命中行上方插入 |
+| 写法                        | 匹配方式     | 插入位置         |
+| --------------------------- | ------------ | ---------------- |
+| `search_insert_below`       | 包含匹配     | 在命中行下方插入 |
+| `search_insert_above`       | 包含匹配     | 在命中行上方插入 |
 | `exact_search_insert_below` | 完全相等匹配 | 在命中行下方插入 |
 | `exact_search_insert_above` | 完全相等匹配 | 在命中行上方插入 |
-| `regex_search_insert_below` | 正则匹配   | 在命中行下方插入 |
-| `regex_search_insert_above` | 正则匹配   | 在命中行上方插入 |
+| `regex_search_insert_below` | 正则匹配     | 在命中行下方插入 |
+| `regex_search_insert_above` | 正则匹配     | 在命中行上方插入 |
 
 这组动作还支持指定“第几个命中”：
 
@@ -173,20 +173,20 @@ lore_actions:
 
 相关字段如下：
 
-| 字段                  | 默认值     | 说明             |
-| ------------------- | ------- | -------------- |
-| `target_pattern`    | 无       | 要查找的目标文本或正则    |
-| `content`           | 无       | 要插入的内容         |
-| `ignore_case`       | `false` | 是否忽略大小写        |
-| `inherit_style`     | `true`  | 插入内容是否继承锚点行的样式 |
-| `on_not_found`      | `skip`  | 未找到目标时的处理策略    |
+| 字段                  | 默认值  | 说明                         |
+| --------------------- | ------- | ---------------------------- |
+| `search_pattern`      | 无      | 要查找的目标文本或正则       |
+| `content_lines`       | 无      | 要插入的内容行列表           |
+| `case_insensitive`    | `false` | 是否忽略大小写               |
+| `style_inheritance`   | `true`  | 插入内容是否继承锚点行的样式 |
+| `on_not_found_policy` | `skip`  | 未找到目标时的处理策略       |
 
-`on_not_found` 支持三种策略：
+`on_not_found_policy` 支持三种策略：
 
-| 值               | 行为            |
-| --------------- | ------------- |
-| `skip`          | 不插入，也不报错      |
-| `error`         | 记为一次配置错误反馈    |
+| 值              | 行为                 |
+| --------------- | -------------------- |
+| `skip`          | 不插入，也不报错     |
+| `error`         | 记为一次配置错误反馈 |
 | `append_to_end` | 直接追加到 Lore 末尾 |
 
 示例：
@@ -194,10 +194,10 @@ lore_actions:
 ```yaml
 lore_actions:
   - action: "exact_search_insert_below"
-    target_pattern: "<gray>基础属性</gray>"
-    content:
+    search_pattern: "<gray>基础属性</gray>"
+    content_lines:
       - "<white>攻击力: +12</white>"
-    on_not_found: "append_to_end"
+    on_not_found_policy: "append_to_end"
 ```
 
 正则与第 n 个命中示例：
@@ -205,9 +205,9 @@ lore_actions:
 ```yaml
 lore_actions:
   - action: "regex_search_insert_above[2]"
-    target_pattern: ".*属性.*"
-    ignore_case: true
-    content:
+    search_pattern: ".*属性.*"
+    case_insensitive: true
+    content_lines:
       - "<gold>稀有词条</gold>"
 ```
 
@@ -218,7 +218,7 @@ Lore 内容里支持写 `{stat_id}` 占位符。装配时会按聚合后的最�
 ```yaml
 lore_actions:
   - action: "append"
-    content:
+    content_lines:
       - "<red>火焰伤害: +{fire_damage}</red>"
       - "<yellow>暴击率: +{critical_chance}</yellow>"
 ```
@@ -248,8 +248,8 @@ name_modifications:
 ```yaml
 lore_actions:
   - action: "search_insert_below"
-    target_pattern: "锻造属性:"
-    content:
+    search_pattern: "锻造属性:"
+    content_lines:
       - "<red>火焰伤害: +{fire_damage}</red>"
       - "<yellow>暴击率: +{critical_chance}%</yellow>"
 ```
@@ -260,7 +260,7 @@ lore_actions:
 lore_actions:
   - action: "replace_line"
     target_pattern: "旧品质说明"
-    content:
+    content_lines:
       - "<gold>新的品质说明</gold>"
   - action: "delete_line"
     target_pattern: "过时说明"

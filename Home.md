@@ -1,10 +1,11 @@
 # Emaki 系列 Wiki
 
-这套文档涵盖 Emaki 插件套件的安装、配置和使用方法。套件包含三个模块：
+这套文档涵盖 Emaki 插件套件的安装、配置和使用方法。套件包含四个模块：
 
 - **EmakiCoreLib** - 基础功能库（动作系统、GUI、物品装配等）
 - **EmakiAttribute** - RPG 属性与战斗系统
 - **EmakiForge** - 锻造系统
+- **EmakiStrengthen** - 装备强化与后期成长系统
 
 ## 文档使用说明
 
@@ -25,6 +26,7 @@
    - [EmakiCoreLib 使用文档](EmakiCoreLib)
    - [EmakiAttribute 使用文档](EmakiAttribute)
    - [EmakiForge 使用文档](EmakiForge)
+   - [EmakiStrengthen 使用文档](EmakiStrengthen)
 
 ## 版本信息
 
@@ -93,6 +95,19 @@
 
 **开发文档**
 - [API 参考](EmakiForge-API)
+
+### EmakiStrengthen
+
+**使用文档**
+- [安装指南](EmakiStrengthen-Installation)
+- [命令与权限](EmakiStrengthen-Commands-and-Permissions)
+- [强化系统](EmakiStrengthen-Strengthening-System)
+- [材料、画像与规则](EmakiStrengthen-Materials-and-Profiles)
+- [强化流程](EmakiStrengthen-Workflow)
+- [常见问题](EmakiStrengthen-FAQ)
+
+**开发文档**
+- [API 参考](EmakiStrengthen-API)
 
 - [常见问题汇总](FAQ)
 

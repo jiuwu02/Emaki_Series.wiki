@@ -12,11 +12,12 @@
 
 ## 安装顺序
 
-插件之间存在依赖关系，必须按以下顺序安装：
+如果你计划整套使用，建议按以下顺序安装：
 
 1. **EmakiCoreLib**（基础库，必须最先安装）
 2. **EmakiAttribute**（属性系统，依赖 CoreLib）
 3. **EmakiForge**（锻造系统，依赖 CoreLib）
+4. **EmakiStrengthen**（强化系统，依赖 CoreLib，建议在需要叠加强化的模块之后安装）
 
 只需要将 `.jar` 文件放入服务器的 `plugins/` 文件夹即可。
 
@@ -38,11 +39,13 @@
 
 启动服务器后，确认以下几点：
 
-1. 控制台没有报错信息，三个插件都显示启动成功
+1. 控制台没有报错信息，已安装的模块都显示启动成功
 2. 输入 `/emakiattribute help` 能看到命令列表
 3. 输入 `/emakiforge help` 能看到命令列表
-4. 玩家输入 `/eforge` 或 `/ef` 能打开锻造界面
-5. 如果安装了 PlaceholderAPI，`%emakiattribute_power%` 应该能正常解析
+4. 输入 `/emakistrengthen help` 能看到命令列表
+5. 玩家输入 `/eforge` 或 `/ef` 能打开锻造界面
+6. 玩家输入 `/estrengthen open` 或 `/es open` 能打开强化界面
+7. 如果安装了 PlaceholderAPI，`%emakiattribute_power%` 应该能正常解析
 
 ## 下一步
 
@@ -51,5 +54,6 @@
 - 想了解动作系统和物品装配 → [EmakiCoreLib 文档](EmakiCoreLib)
 - 想配置属性和战斗系统 → [EmakiAttribute 文档](EmakiAttribute)
 - 想设置锻造配方和品质 → [EmakiForge 文档](EmakiForge)
+- 想配置装备强化、裂痕与强化材料 → [EmakiStrengthen 文档](EmakiStrengthen)
 
 遇到问题？先看看 [常见问题汇总](FAQ)。

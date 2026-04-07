@@ -26,6 +26,7 @@
 ### API 文档
 
 - [API 文档](EmakiCoreLib-API)
+- [Lore 字段迁移指南](CoreLib-Lore-Migration-Guide)
 
 ## EmakiAttribute
 
@@ -73,6 +74,22 @@
 ### API 文档
 
 - [API 文档](EmakiForge-API)
+
+## EmakiStrengthen
+
+### 使用文档
+
+- [模块首页](EmakiStrengthen)
+- [安装说明](EmakiStrengthen-Installation)
+- [命令与权限](EmakiStrengthen-Commands-and-Permissions)
+- [强化系统](EmakiStrengthen-Strengthening-System)
+- [材料、画像与规则](EmakiStrengthen-Materials-and-Profiles)
+- [强化流程](EmakiStrengthen-Workflow)
+- [常见问题](EmakiStrengthen-FAQ)
+
+### API 文档
+
+- [API 文档](EmakiStrengthen-API)
 
 ## 帮助
 

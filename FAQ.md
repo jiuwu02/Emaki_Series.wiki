@@ -20,11 +20,11 @@ A: 配置总是跟具体功能绑在一起的。伤害配置跟着伤害引擎�
 
 **Q: 安装顺序搞错了会怎样？**
 
-A: EmakiAttribute 和 EmakiForge 都依赖 EmakiCoreLib。如果 CoreLib 没装或没启动成功，这两个插件会无法加载并在控制台报错。
+A: EmakiAttribute、EmakiForge 和 EmakiStrengthen 都依赖 EmakiCoreLib。如果 CoreLib 没装或没启动成功，这些模块都会无法加载并在控制台报错。
 
 **Q: 可以只装其中一两个模块吗？**
 
-A: CoreLib 必须装。Attribute 和 Forge 可以根据需要选择安装，它们之间没有相互依赖。
+A: CoreLib 必须装。Attribute、Forge 和 Strengthen 都可以根据需要选择安装，它们之间没有硬依赖关系。
 
 **Q: 升级时需要注意什么？**
 
@@ -38,9 +38,10 @@ A:
 
 **Q: 修改 YAML 配置后一定要重启吗？**
 
-A: 大部分情况下不需要。三个模块都支持热重载：
+A: 大部分情况下不需要。当前业务模块都支持热重载：
 - `/emakiattribute reload`
 - `/emakiforge reload`
+- `/emakistrengthen reload`
 - CoreLib 的配置修改后会自动生效（动作模板等）
 
 **Q: 重载失败怎么办？**
@@ -58,3 +59,4 @@ A:
 - [EmakiCoreLib 常见问题](EmakiCoreLib-FAQ)
 - [EmakiAttribute 常见问题](EmakiAttribute-FAQ)
 - [EmakiForge 常见问题](EmakiForge-FAQ)
+- [EmakiStrengthen 常见问题](EmakiStrengthen-FAQ)
