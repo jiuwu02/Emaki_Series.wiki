@@ -8,7 +8,7 @@ EmakiAttribute 是套件中的 RPG 属性与战斗系统。它提供了完整的
 | -------- | --------------------------------------------------- |
 | 插件名   | EmakiAttribute                                      |
 | 主命令   | `/emakiattribute`（别名：`/eattribute`、`/ea`） |
-| 版本     | 2.0.0                                               |
+| 版本     | 2.2.0                                               |
 | 必需依赖 | EmakiCoreLib                                        |
 | 可选依赖 | MythicMobs、PlaceholderAPI、MMOItems                |
 

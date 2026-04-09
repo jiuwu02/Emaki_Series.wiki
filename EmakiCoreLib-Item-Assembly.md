@@ -280,6 +280,6 @@ lore_actions:
 
 ## 相关页面
 
-- [CoreLib Action System](CoreLib-Action-System)
+- [EmakiCoreLib Action System](./EmakiCoreLib-Action-System.md)
 - [EmakiForge Workflow](EmakiForge-Workflow)
 - [EmakiCoreLib API](EmakiCoreLib-API)

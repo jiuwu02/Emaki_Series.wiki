@@ -1,4 +1,4 @@
-﻿# EmakiForge GUI 模板
+# EmakiForge GUI 模板
 
 EmakiForge 使用 EmakiCoreLib 的 GUI 系统来渲染锻造界面。本页文档列出了 Forge 模块提供的所有 GUI 模板文件及其用途。
 
@@ -170,21 +170,54 @@ text:
 
 ### 布局可视化
 
-```
-┌─────────────────────────────────────┐  ← row 1 (slots 0-8)
-│■■■■■■■■■│                         │  ← border_top
-├─────────┼─────────────────────────┤  │
-│■│蓝 图│目│材 料│              │  │  ← row 2 (9-17)
-│■│     │标│     │              │  │  │  blueprint: 10,11
-│■■■■■■■■■│容│              │  │  │  target: 13
-│          │量│              │  │  │  materials: 19,20,21
-├──────────┴──┼───────────────┤  │  │  capacity: 22
-││可 选 材料区             │确│预│  │  ← rows 4-5
-││                         │认│览│  │  optional: 28-32
-││                         │  │  │  │  confirm: 40
-││                         │  │  │  │  preview: 24
-└───────────────────────────┴──┴──┘  │  ← border_bottom (45-53)
-  ↑ left border                  ↑ right border
+```mermaid
+graph TB
+    subgraph Row1["Row 1 (slots 0-8)"]
+        BT["border_top<br/>■■■■■■■■■"]
+    end
+    
+    subgraph Row2_3["Rows 2-3 (slots 9-26)"]
+        BL1["border_left ■"]
+        BP["蓝图输入<br/>(10,11)"]
+        TI["目标物品<br/>(13)"]
+        RM["必需材料<br/>(19,20,21)"]
+        IA1["inner_area"]
+        BR1["border_right ■"]
+        CD["容量显示<br/>(22)"]
+    end
+    
+    subgraph Row4_5["Rows 4-5 (slots 27-44)"]
+        BL2["border_left ■"]
+        OM["可选材料<br/>(28-32)"]
+        IA2["inner_area"]
+        BR2["border_right ■"]
+        CB["确认按钮<br/>(40)"]
+        RP["结果预览<br/>(24)"]
+    end
+    
+    subgraph Row6["Row 6 (slots 45-53)"]
+        BB["border_bottom<br/>■■■■■■■■■"]
+    end
+    
+    Row1 --> Row2_3
+    Row2_3 --> Row4_5
+    Row4_5 --> Row6
+    
+    style BT fill:#9e9e9e,color:#fff
+    style BB fill:#9e9e9e,color:#fff
+    style BL1 fill:#9e9e9e,color:#fff
+    style BL2 fill:#9e9e9e,color:#fff
+    style BR1 fill:#9e9e9e,color:#fff
+    style BR2 fill:#9e9e9e,color:#fff
+    style BP fill:#2196f3,color:#fff
+    style TI fill:#ff9800,color:#fff
+    style RM fill:#4caf50,color:#fff
+    style OM fill:#00bcd4,color:#fff
+    style CD fill:#9c27b0,color:#fff
+    style CB fill:#4caf50,color:#fff
+    style RP fill:#ffc107,color:#000
+    style IA1 fill:#bdbdbd,color:#000
+    style IA2 fill:#bdbdbd,color:#000
 ```
 
 ### 配方如何使用此 GUI
@@ -278,22 +311,28 @@ text:
 
 ## GUI 与配方的映射关系
 
+```mermaid
+flowchart TD
+    A["Recipe.gui.template<br/>(\"forge_gui\")"] --> B["GuiTemplate<br/>(forge_gui.yml)"]
+    
+    B --> C["GuiTemplate.slots"]
+    C --> D["\"blueprint_inputs\" → [10,11]"]
+    C --> E["\"target_item\" → [13]"]
+    C --> F["... 其他槽位映射 ..."]
+    
+    G["Recipe.gui.slots"] -.->|"映射到模板的物理槽位"| B
+    
+    G --> H["blueprint_inputs: [10, 11]"]
+    G --> I["target_item: [13]"]
+    G --> J["..."]
+    
+    style A fill:#e3f2fd
+    style B fill:#fff9c4
+    style C fill:#e8f5e9
+    style G fill:#fce4ec
+    
+    note["Forge 服务层在打开 GUI 时，<br/>将 Recipe.gui.slots 中的逻辑名称<br/>与 GuiTemplate 中定义的物理槽位关联"]
+    
+    style note fill:#f3e5f5,stroke-dasharray: 5 5
 ```
-Recipe.gui.template ──────────────────┐
-    │ ("forge_gui")                   │
-    ▼                                 │
-GuiTemplate (forge_gui.yml)          │
-    │                                 │
-    ├── GuiTemplate.slots            │
-    │   ├── "blueprint_inputs" → [10,11]  │
-    │   ├── "target_item" → [13]          │
-    │   └── ...                          │
-    │                                   │
-Recipe.gui.slots ◄──────────────────┘
-    ├── blueprint_inputs: [10, 11]   ← 映射到模板的物理槽位
-    ├── target_item: [13]
-    └── ...
-```
-
-Forge 服务层在打开 GUI 时，将 Recipe.gui.slots 中的逻辑名称与 GuiTemplate 中定义的物理槽位关联，从而知道玩家的输入物品放在了哪个槽位。
 

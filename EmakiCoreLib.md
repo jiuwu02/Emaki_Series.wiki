@@ -7,7 +7,7 @@ EmakiCoreLib 是整个套件的基础功能库。它本身不提供玩家功能�
 | 项目     | 说明                               |
 | -------- | ---------------------------------- |
 | 插件名   | EmakiCoreLib                       |
-| 版本     | 2.0.0                              |
+| 版本     | 2.3.0                              |
 | 必需依赖 | 无                                 |
 | 可选依赖 | Vault、CoinsEngine、PlaceholderAPI |
 
@@ -27,10 +27,10 @@ EmakiCoreLib 是整个套件的基础功能库。它本身不提供玩家功能�
 - [安装指南](EmakiCoreLib-Installation)
 
 **核心功能：**
-- [动作系统](CoreLib-Action-System) - 配置动作和执行流程
+- [动作系统](./EmakiCoreLib-Action-System.md) - 配置动作和执行流程
 - [GUI 系统](EmakiCoreLib-GUI-System) - 创建和管理图形界面
 - [物品源](EmakiCoreLib-Item-Sources) - 物品来源配置
-- [物品装配](CoreLib-Item-Assembly) - 物品层叠和重建
+- [物品装配](./EmakiCoreLib-Item-Assembly.md) - 物品层叠和重建
 - [经济与占位符](EmakiCoreLib-Economy-and-Placeholders) - 经济和变量系统
 - [异步与监控](EmakiCoreLib-Async-and-Monitoring) - 性能相关功能
 
@@ -78,4 +78,4 @@ action:
 - **指令类** - 以不同身份执行指令
 - **表现类** - 播放声音、生成粒子
 
-详细说明请查看 [动作系统文档](CoreLib-Action-System)。
+详细说明请查看 [动作系统文档](./EmakiCoreLib-Action-System.md)。

@@ -1,4 +1,4 @@
-# EmakiAttribute Commands and Permissions
+# EmakiAttribute Commands and permissions
 
 本页只讨论命令、权限和运维用法。
 
@@ -9,23 +9,25 @@
 
 ## 子命令一览
 
-| 子命令 | 用法 | 权限 | 说明 |
-| --- | --- | --- | --- |
-| `help` | `/emakiattribute help` | `emakiattribute.use` | 查看帮助 |
-| `reload` | `/emakiattribute reload` | `emakiattribute.reload` 或 `emakiattribute.admin` | 异步重载 |
-| `resync` | `/emakiattribute resync [player\|all]` | `emakiattribute.resync` 或 `emakiattribute.admin` | 重同步玩家属性 |
-| `dump` | `/emakiattribute dump [player]` | `emakiattribute.debug` 或 `emakiattribute.admin` | 查看快照和资源状态 |
-| `debug` | `/emakiattribute debug [player] [on\|off\|toggle]` | `emakiattribute.debug` 或 `emakiattribute.admin` | 开关战斗调试 |
+| 子命令    | 用法                                               | 权限                                              | 说明               |
+| --------- | -------------------------------------------------- | ------------------------------------------------- | ------------------ |
+| `help`    | `/emakiattribute help`                             | `emakiattribute.use`                              | 查看帮助           |
+| `reload`  | `/emakiattribute reload`                           | `emakiattribute.reload` 或 `emakiattribute.admin` | 异步重载           |
+| `resync`  | `/emakiattribute resync [player\|all]`             | `emakiattribute.resync` 或 `emakiattribute.admin` | 重同步玩家属性     |
+| `preview` | `/emakiattribute preview [player] [slot]`          | `emakiattribute.debug` 或 `emakiattribute.admin`  | 预览玩家属性快照   |
+| `dump`    | `/emakiattribute dump [player]`                    | `emakiattribute.debug` 或 `emakiattribute.admin`  | 查看快照和资源状态 |
+| `debug`   | `/emakiattribute debug [player] [on\|off\|toggle]` | `emakiattribute.debug` 或 `emakiattribute.admin`  | 开关战斗调试       |
+| `lint`    | `/emakiattribute lint`                             | `emakiattribute.admin`                            | 校验配置完整性     |
 
 ## 权限节点
 
-| 权限 | 默认值 | 说明 |
-| --- | --- | --- |
-| `emakiattribute.use` | `true` | 基础使用 |
-| `emakiattribute.reload` | `op` | 重载配置 |
-| `emakiattribute.resync` | `op` | 重同步属性 |
-| `emakiattribute.debug` | `op` | 调试和导出 |
-| `emakiattribute.admin` | `op` | 管理员权限 |
+| 权限                    | 默认值 | 说明       |
+| ----------------------- | ------ | ---------- |
+| `emakiattribute.use`    | `true` | 基础使用   |
+| `emakiattribute.reload` | `op`   | 重载配置   |
+| `emakiattribute.resync` | `op`   | 重同步属性 |
+| `emakiattribute.debug`  | `op`   | 调试和导出 |
+| `emakiattribute.admin`  | `op`   | 管理员权限 |
 
 ## `reload` 的当前行为
 
@@ -48,6 +50,12 @@
 - Placeholder 显示值不更新
 - 修改配置后需要让在线玩家重新同步
 
+## `preview` 能看到什么
+
+- 指定玩家指定槽位的属性快照
+- 当前非零属性值汇总
+- 适合快速确认某件装备的属性是否正确加载
+
 ## `dump` 能看到什么
 
 - 当前快照签名
@@ -62,9 +70,22 @@
 
 调试日志量会比较大，用完建议及时关闭。
 
+## `lint` 的用途
+
+`lint` 会校验当前加载的配置完整性，检查：
+
+- 属性定义是否存在缺失或冲突
+- 伤害类型引用的属性是否存在
+- 默认组中引用的属性是否已定义
+- Lore 格式模板是否完整
+
+适合在修改配置后运行，确保没有遗漏或引用错误。
+
 ## Tab 补全
 
-- 第一参数补全：`help`、`reload`、`resync`、`dump`、`debug`
+- 第一参数补全：`help`、`reload`、`resync`、`preview`、`dump`、`debug`、`lint`
 - `resync` 第二参数补全：在线玩家和 `all`
+- `preview` 第二参数补全：在线玩家或槽位名
+- `preview` 第三参数补全：槽位名
 - `dump` 第二参数补全：在线玩家
 - `debug` 第二参数补全：在线玩家或 `toggle/on/off`

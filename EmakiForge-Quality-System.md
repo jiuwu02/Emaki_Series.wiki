@@ -1,4 +1,4 @@
-﻿# EmakiForge 品质系统
+# EmakiForge 品质系统
 
 品质系统(Quality System)为锻造结果引入了 **随机品质等级(Tier)** 机制。每次锻造会根据权重随机 roll 出一个品质，不同品质对应不同的倍率(multiplier)，影响最终成品的属性加成、名称前缀和特殊动作。
 
@@ -95,14 +95,21 @@ quality:
 
 **保底算法：**
 
-```
-1. 正常按权重 roll 一个品质
-    │
-2. 如果 roll 出的品质低于 minimum（或在 threshold 次内一直 roll 出低品质）
-    │
-3. 触发保底：直接返回 minimum 对应的 QualityTier
-    │
-4. 重试计数器归零
+```mermaid
+flowchart TD
+    A["1. 正常按权重 roll 一个品质"] --> B{"2. roll 出的品质<br/>低于 minimum？<br/>或在 threshold 次内<br/>一直 roll 出低品质？"}
+    
+    B -->|"是"| C["3. 触发保底：<br/>直接返回 minimum 对应的 QualityTier"]
+    B -->|"否"| D["使用正常 roll 的结果"]
+    
+    C --> E["4. 重试计数器归零"]
+    D --> E
+    
+    style A fill:#e3f2fd
+    style B fill:#fff9c4
+    style C fill:#ffcdd2
+    style D fill:#c8e6c9
+    style E fill:#f3e5f5
 ```
 
 > **注意：** `threshold` 的含义是「最大尝试次数」。如果在 `threshold` 次内未能 roll 出 ≥`minimum` 的品质，则强制返回 `minimum` 品质。
@@ -189,26 +196,46 @@ quality:
 
 品质计算阶段会按以下顺序进行：
 
-```
-1. 确定有效品质池
-   ├─ recipe.quality.custom_pool 非空？→ 使用自定义池
-   └─ 否则 → 使用全局 config.yml quality.tiers
-
-2. 收集材料的品质修正（QualityModifier）
-   ├─ 遍历所有放入的材料
-   ├─ 检查是否有 type="quality_modify" 效果
-   └─ 收集 force / minimum 类型的修正
-
-3. 执行品质 Roll
-   ├─ 按 weight 加权随机选择一个 tier
-   ├─ 如果存在 force 修正 → 直接返回指定的 tier
-   ├─ 如果存在 minimum 修正 且 roll 出更低品质 → 提升到 minimum
-   └─ 如果启用了 guarantee 且未达标 → 重试（最多 threshold 次）
-
-4. 返回最终 QualityTier
-   ├── tier.name()      → 品质名称（如 "无暇"）
-   ├── tier.multiplier() → 倍率（如 1.15）
-   └── 用于后续属性缩放和元数据应用
+```mermaid
+flowchart TD
+    A["1. 确定有效品质池"] --> B{"recipe.quality.custom_pool<br/>非空？"}
+    
+    B -->|"是"| C["使用自定义池"]
+    B -->|"否"| D["使用全局 config.yml<br/>quality.tiers"]
+    
+    C --> E["2. 收集材料的品质修正<br/>(QualityModifier)"]
+    D --> E
+    
+    E --> F["遍历所有放入的材料"]
+    F --> G["检查是否有<br/>type='quality_modify' 效果"]
+    G --> H["收集 force / minimum<br/>类型的修正"]
+    
+    H --> I["3. 执行品质 Roll"]
+    I --> J["按 weight 加权随机<br/>选择一个 tier"]
+    
+    J --> K{"存在 force 修正？"}
+    K -->|"是"| L["直接返回指定的 tier"]
+    K -->|"否"| M{"存在 minimum 修正<br/>且 roll 出更低品质？"}
+    
+    M -->|"是"| N["提升到 minimum"]
+    M -->|"否"| O{"启用 guarantee<br/>且未达标？"}
+    
+    O -->|"是"| P["重试（最多 threshold 次）"]
+    O -->|"否"| Q["使用当前结果"]
+    
+    P --> J
+    L --> R["4. 返回最终 QualityTier"]
+    N --> R
+    Q --> R
+    
+    R --> S["tier.name() → 品质名称"]
+    R --> T["tier.multiplier() → 倍率"]
+    
+    style A fill:#e3f2fd
+    style B fill:#fff9c4
+    style E fill:#e8f5e9
+    style I fill:#fce4ec
+    style R fill:#f3e5f5
 ```
 
 ---
@@ -217,25 +244,28 @@ quality:
 
 品质 roll 结果通过以下路径影响最终成品：
 
-```
-QualityTier (name="无暇", multiplier=1.15)
-    │
-    ├── 1. 属性缩放
-    │   所有 stat_contribution 的 value × 1.15
-    │   例如：fire_damage 10 → 11.5
-    │
-    ├── 2. 名称前缀
-    │   在已有名称前追加 "[无瑕]"
-    │   最终："[无瑕]烈焰锻剑 [烈焰]"
-    │
-    ├── 3. 品质动作触发
-    │   执行 item_meta.tiers.无暇.action 中的动作列表
-    │   例如：全服广播 "%player_name%锻造出了无暇品质..."
-    │
-    └── 4. 注入上下文占位符
-        %forge_quality% → "无暇"
-        %forge_multiplier% → "1.15"（格式化后）
-        %forge_multiplier_raw% → 1.15（原始 double）
+```mermaid
+flowchart TD
+    A["QualityTier<br/>(name='无暇', multiplier=1.15)"] --> B["1. 属性缩放"]
+    A --> C["2. 名称前缀"]
+    A --> D["3. 品质动作触发"]
+    A --> E["4. 注入上下文占位符"]
+    
+    B --> B1["所有 stat_contribution 的 value × 1.15<br/>例如：fire_damage 10 → 11.5"]
+    
+    C --> C1["在已有名称前追加 '[无瑕]'<br/>最终：'[无瑕]烈焰锻剑 [烈焰]'"]
+    
+    D --> D1["执行 item_meta.tiers.无暇.action<br/>例如：全服广播 '%player_name%锻造出了无暇品质...'"]
+    
+    E --> E1["%forge_quality% → '无暇'"]
+    E --> E2["%forge_multiplier% → '1.15' (格式化后)"]
+    E --> E3["%forge_multiplier_raw% → 1.15 (原始 double)"]
+    
+    style A fill:#e8eaf6
+    style B fill:#e3f2fd
+    style C fill:#fff3e0
+    style D fill:#fce4ec
+    style E fill:#f3e5f5
 ```
 
 

@@ -1,4 +1,4 @@
-﻿# EmakiAttribute 资源系统
+# EmakiAttribute 资源系统
 
 资源系统（Resource System）管理玩家/实体的**资源池**（如生命值、法力值等），负责资源的初始化、同步、恢复和持久化。
 
@@ -127,18 +127,29 @@ attributes:
 
 具有 `health_regen` 或 `mana_regen` 属性的实体，会按固定间隔自动恢复：
 
-```
-每 tick（或每秒）检查：
-│
-├─ 如果 health_regen > 0:
-│   └─ currentHealth += health_regen / 20 (每 tick 恢复量)
-│       clamp(current, 0, maxHealth)
-│
-├─ 如果 mana_regen > 0:
-│   └─ currentMana += mana_regen / 20
-│       clamp(current, 0, maxMana)
-│
-└─ 更新 Lore 显示（如果开启了资源 Lore）
+```mermaid
+flowchart TD
+    A["每 tick（或每秒）检查"] --> B{"health_regen > 0?"}
+    
+    B -->|"是"| C["currentHealth +=<br/>health_regen / 20<br/>(每 tick 恢复量)"]
+    C --> D["clamp(current, 0, maxHealth)"]
+    
+    B -->|"否"| E{"mana_regen > 0?"}
+    
+    E -->|"是"| F["currentMana +=<br/>mana_regen / 20"]
+    F --> G["clamp(current, 0, maxMana)"]
+    
+    E -->|"否"| H["更新 Lore 显示<br/>（如果开启了资源 Lore）"]
+    
+    D --> H
+    G --> H
+    
+    style A fill:#e3f2fd
+    style B fill:#fff9c4
+    style E fill:#fff9c4
+    style C fill:#e8f5e9
+    style F fill:#fce4ec
+    style H fill:#f3e5f5
 ```
 
 **注意：** `health_regen` 的 value_kind 通常为 `REGEN`，Lore 格式为 `{displayName}: ±{value}/s`。

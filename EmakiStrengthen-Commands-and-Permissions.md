@@ -10,15 +10,15 @@
 ## 子命令一览
 
 | 子命令                              | 用法                                                  | 权限                                 | 说明            |
-| -------------------------------- | --------------------------------------------------- | ---------------------------------- | ------------- |
-| `help`                           | `/emakistrengthen help`                             | `emakistrengthen.use`              | 查看帮助          |
-| `open`                           | `/emakistrengthen open`                             | `emakistrengthen.use`              | 打开强化界面        |
-| `reload`                         | `/emakistrengthen reload`                           | `emakistrengthen.reload` 或 `admin` | 重载配置与在线强化层    |
-| `inspect [player]`               | `/emakistrengthen inspect`                          | `emakistrengthen.use` 或 `admin`    | 查看自己或目标玩家主手状态 |
-| `refresh [player]`               | `/emakistrengthen refresh [player]`                 | `emakistrengthen.admin`            | 刷新自己或目标玩家背包强化层 |
-| `setstar <star> [profile]`       | `/emakistrengthen setstar 8 weapon_physical`        | `emakistrengthen.admin`            | 直接设置主手物品星级    |
-| `clearcrack`                     | `/emakistrengthen clearcrack`                       | `emakistrengthen.admin`            | 清空主手物品裂痕      |
-| `givecatalyst <id> [amount] [player]` | `/emakistrengthen givecatalyst base_catalyst 16 Bob` | `emakistrengthen.admin`            | 发放强化材料        |
+| ----------------------------------- | ---------------------------------------------------- | ------------------------------------ | --------------- |
+| `help`                              | `/emakistrengthen help`                             | `emakistrengthen.use`              | 查看帮助          |
+| `open`                              | `/emakistrengthen open`                             | `emakistrengthen.use`              | 打开强化界面        |
+| `reload`                            | `/emakistrengthen reload`                           | `emakistrengthen.reload` 或 `admin` | 重载配置与在线强化层    |
+| `inspect [player]`                  | `/emakistrengthen inspect`                          | `emakistrengthen.use` 或 `admin`    | 查看自己或目标玩家主手状态 |
+| `refresh [player]`                  | `/emakistrengthen refresh [player]`                 | `emakistrengthen.admin`            | 刷新自己或目标玩家背包强化层 |
+| `setstar <star> [recipe]`           | `/emakistrengthen setstar 8 weapon_physical`        | `emakistrengthen.admin`            | 直接设置主手物品星级    |
+| `clearcrack`                        | `/emakistrengthen clearcrack`                       | `emakistrengthen.admin`            | 清空主手物品锻印      |
+| `givecatalyst <id> [amount] [player]` | `/emakistrengthen givecatalyst copper_ingot 16 Bob` | `emakistrengthen.admin`            | 发放强化材料物品      |
 
 ## 权限节点
 
@@ -52,10 +52,10 @@
 
 1. 关闭当前在线玩家已打开的强化 GUI
 2. 重新加载语言与主配置
-3. 重新加载 `profiles/`、`rules/`、`materials/`、`gui/`
+3. 重新加载 `recipes/`、`gui/`
 4. 刷新在线玩家背包中的强化层显示
 
-如果你刚改过强化画像或材料配置，这是最直接的运维入口。
+如果你刚改过强化配方或 GUI 配置，这是最直接的运维入口。
 
 ## `inspect` 会显示什么
 
@@ -63,22 +63,22 @@
 
 - `eligible` - 当前物品是否可强化
 - `reason` - 不可强化时的原因键
-- `profile` - 命中的强化画像 ID
+- `recipe` - 命中的强化配方 ID
 - `source` - 识别到的底层物品来源
 - `star` - 当前星级
-- `crack` - 当前裂痕层数
-- `milestones` - 已记录的首次达成里程碑
+- `crack` - 当前锻印层数
+- `first_reach` - 已记录的首次达成里程碑
 
 ## `setstar` 与 `clearcrack` 的用途
 
-- `setstar` 适合在服主调试、活动补偿或测试画像时直接写入星级
-- `clearcrack` 适合修复异常裂痕状态或手工清理测试物品
+- `setstar` 适合在服主调试、活动补偿或测试配方时直接写入星级
+- `clearcrack` 适合修复异常锻印状态或手工清理测试物品
 
 这两者都会重建主手物品的 `strengthen` 层，而不是只改一段 Lore。
 
 ## `givecatalyst` 的当前来源
 
-`givecatalyst` 会从 `materials/` 中按 ID 读取材料定义，再通过 CoreLib 物品源工厂创建并发放到玩家背包。
+`givecatalyst` 会从配方加载器的材料目录中按 ID 读取材料定义，再通过 CoreLib 物品源工厂创建并发放到玩家背包。
 
 如果背包满了，多余物品会掉落在玩家脚边。
 
@@ -87,6 +87,6 @@
 - 第一参数：`help`、`open`、`reload`、`inspect`、`refresh`、`setstar`、`clearcrack`、`givecatalyst`
 - `inspect` / `refresh` 第二参数：在线玩家名
 - `setstar` 第二参数：`0` 到 `max_star`
-- `setstar` 第三参数：已加载的画像 ID
+- `setstar` 第三参数：已加载的配方 ID
 - `givecatalyst` 第二参数：已加载的材料 ID
 - `givecatalyst` 第三参数：常用数量提示

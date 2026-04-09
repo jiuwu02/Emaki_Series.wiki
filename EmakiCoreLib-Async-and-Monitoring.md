@@ -1,4 +1,4 @@
-﻿# EmakiCoreLib 异步与监控
+# EmakiCoreLib 异步与监控
 
 本页文档涵盖 EmakiCoreLib 的异步任务调度和性能监控两大基础设施能力。
 
@@ -42,24 +42,22 @@
 
 ### 线程模型
 
-```
-Bukkit 主线程
-    │
-    │  调用 asyncScheduler.runAsync(task)
-    ▼
-┌─────────────────────────────┐
-│  AsyncTaskScheduler         │
-│  (内部 ForkJoinPool /       │
-│   自定义 ThreadPool)        │
-│                             │
-│  ┌──────────┐ ┌──────────┐ │
-│  │ Task A   │ │ Task B   │ │  ← 并行执行
-│  │ (IO)     │ │ (Network)│ │
-│  └────┬─────┘ └────┬─────┘ │
-└───────┼──────────┼────────┘
-        │          │
-        ▼          ▼
-   runSync(callback)           ← 回到主线程
+```mermaid
+flowchart TD
+    A["Bukkit 主线程"] -->|"调用 asyncScheduler.runAsync(task)"| B["AsyncTaskScheduler<br/>(内部 ForkJoinPool /<br/>自定义 ThreadPool)"]
+    
+    B --> C["Task A (IO)"]
+    B --> D["Task B (Network)"]
+    
+    C --> E["runSync(callback)"]
+    D --> E
+    
+    E -->|"回到主线程"| A
+    
+    style B fill:#e1f5fe
+    style C fill:#fff3e0
+    style D fill:#fff3e0
+    style E fill:#e8f5e9
 ```
 
 **关键设计原则：**

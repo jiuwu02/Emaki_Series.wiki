@@ -426,7 +426,7 @@ public void applyMultipleActions(List<String> originalLore) {
 2. **代码重构**：更新所有 Java 代码中的方法调用和字段访问
 3. **测试验证**：确保所有 Lore 操作在升级后正常工作
 
-详细的迁移步骤和前后对比请参考 [CoreLib-Lore-Migration-Guide](CoreLib-Lore-Migration-Guide)。
+详细的迁移步骤和前后对比请参考 [EmakiCoreLib-Lore-Migration-Guide](./EmakiCoreLib-Lore-Migration-Guide.md)。
 
 ### 核心接口
 

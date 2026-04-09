@@ -2,10 +2,37 @@
 
 这套文档涵盖 Emaki 插件套件的安装、配置和使用方法。套件包含四个模块：
 
-- **EmakiCoreLib** - 基础功能库（动作系统、GUI、物品装配等）
+- **EmakiCoreLib** - 基础功能库（动作系统、GUI、物品装配、表达式引擎、经济桥接等）
 - **EmakiAttribute** - RPG 属性与战斗系统
 - **EmakiForge** - 锻造系统
 - **EmakiStrengthen** - 装备强化与后期成长系统
+
+## 架构总览
+
+```mermaid
+graph TD
+    subgraph 应用层
+        FORGE[EmakiForge<br/>锻造系统 v2.2.0]
+        ATTR[EmakiAttribute<br/>属性与战斗 v2.2.0]
+        STR[EmakiStrengthen<br/>强化系统 v2.0.0]
+    end
+
+    subgraph 基础设施层
+        CORE[EmakiCoreLib<br/>核心基础库 v2.3.0]
+    end
+
+    subgraph 运行时环境
+        PAPER[Minecraft Paper 1.21+]
+    end
+
+    FORGE --> CORE
+    ATTR --> CORE
+    STR --> CORE
+    CORE --> PAPER
+
+    STR -.->|软依赖| ATTR
+    STR -.->|软依赖| FORGE
+```
 
 ## 文档使用说明
 
@@ -21,20 +48,39 @@
 
 ## 快速开始
 
-1. [环境要求与安装顺序](Getting-Started)
+1. [环境要求与安装顺序](./Getting-Started.md)
 2. 选择你要使用的模块：
-   - [EmakiCoreLib 使用文档](EmakiCoreLib)
-   - [EmakiAttribute 使用文档](EmakiAttribute)
-   - [EmakiForge 使用文档](EmakiForge)
-   - [EmakiStrengthen 使用文档](EmakiStrengthen)
+   - [EmakiCoreLib 使用文档](./EmakiCoreLib.md)
+   - [EmakiAttribute 使用文档](./EmakiAttribute.md)
+   - [EmakiForge 使用文档](./EmakiForge.md)
+   - [EmakiStrengthen 使用文档](./EmakiStrengthen.md)
 
 ## 版本信息
 
-| 项目       | 版本         |
-| ---------- | ------------ |
-| 套件版本   | 2.0.0        |
-| Java       | 21           |
-| 服务端要求 | Paper 1.21.x |
+| 项目            | 版本        |
+| --------------- | ----------- |
+| EmakiCoreLib    | 2.3.0       |
+| EmakiAttribute  | 2.2.0       |
+| EmakiForge      | 2.2.0       |
+| EmakiStrengthen | 2.0.0       |
+| Java            | 21          |
+| 服务端要求      | Paper 1.21+ |
+
+## 版本兼容性矩阵
+
+| 依赖           | 最低版本           | 说明                     |
+| -------------- | ------------------ | ------------------------ |
+| Java           | 21                 | 编译目标 `--release 21`  |
+| Paper API      | 1.21-R0.1-SNAPSHOT | `api-version: "1.21"`    |
+| Vault          | 1.7                | 可选，经济桥接           |
+| CoinsEngine    | 2.7.0              | 可选，多货币经济桥接     |
+| PlaceholderAPI | 2.12.2             | 可选，占位符解析         |
+| MMOItems       | 6.10.1-SNAPSHOT    | 可选，物品源与属性映射   |
+| MythicMobs     | 5.11.2             | 可选，Attribute 伤害桥接 |
+| ItemsAdder     | —                  | 可选，物品源桥接         |
+| NeigeItems     | —                  | 可选，物品源桥接         |
+| Nexo           | —                  | 可选，物品源桥接         |
+| CraftEngine    | —                  | 可选，物品源桥接         |
 
 ## 可选依赖
 
@@ -51,70 +97,9 @@
 
 ---
 
-## 模块导航
-
-### EmakiCoreLib
-
-**使用文档**
-- [安装指南](EmakiCoreLib-Installation)
-- [动作系统](CoreLib-Action-System)
-- [GUI 系统](EmakiCoreLib-GUI-System)
-- [物品源与装配](EmakiCoreLib-Item-Sources)
-- [经济与占位符](EmakiCoreLib-Economy-and-Placeholders)
-- [异步与监控](EmakiCoreLib-Async-and-Monitoring)
-- [常见问题](EmakiCoreLib-FAQ)
-
-**开发文档**
-- [API 参考](EmakiCoreLib-API)
-
-### EmakiAttribute
-
-**使用文档**
-- [安装指南](EmakiAttribute-Installation)
-- [命令与权限](EmakiAttribute-Commands-and-Permissions)
-- [属性系统](EmakiAttribute-Attribute-System)
-- [伤害引擎](EmakiAttribute-Damage-Engine)
-- [资源系统](EmakiAttribute-Resources)
-- [外部集成](EmakiAttribute-Integrations)
-- [常见问题](EmakiAttribute-FAQ)
-
-**开发文档**
-- [API 参考](EmakiAttribute-API)
-
-### EmakiForge
-
-**使用文档**
-- [安装指南](EmakiForge-Installation)
-- [命令与权限](EmakiForge-Commands-and-Permissions)
-- [配方系统](EmakiForge-Recipes)
-- [材料与蓝图](EmakiForge-Materials-and-Blueprints)
-- [品质系统](EmakiForge-Quality-System)
-- [GUI 模板](EmakiForge-GUI-Templates)
-- [锻造流程](EmakiForge-Workflow)
-- [常见问题](EmakiForge-FAQ)
-
-**开发文档**
-- [API 参考](EmakiForge-API)
-
-### EmakiStrengthen
-
-**使用文档**
-- [安装指南](EmakiStrengthen-Installation)
-- [命令与权限](EmakiStrengthen-Commands-and-Permissions)
-- [强化系统](EmakiStrengthen-Strengthening-System)
-- [材料、画像与规则](EmakiStrengthen-Materials-and-Profiles)
-- [强化流程](EmakiStrengthen-Workflow)
-- [常见问题](EmakiStrengthen-FAQ)
-
-**开发文档**
-- [API 参考](EmakiStrengthen-API)
-
-- [常见问题汇总](FAQ)
-
----
-
-> \[!NOTE] 注意  
-> 本文档全权由Codex阅读项目源代码制作而成的，使用的模型为 GPT5.4 xhigh 模式制作  
-> 如有问题，请联系项目维护者或在Discord服务器中联系
+> [!NOTE] 注意  
+> 本项目的Wiki文档全权由Codex通过精心调配的SKILL，阅读项目源代码制作而成的，使用的模型为 GPT5.4 xhigh  
+> 最后由项目维护者确认无误后发布  
+> 如有问题或遗漏，请在以下渠道联系项目维护者寻求帮助
 
 [Join Discord Community](https://discord.gg/FV4GFQbvCM) | [QQ Group](https://qm.qq.com/q/GqGrzHp0wU)

@@ -2,7 +2,7 @@
 
 > **面向读者：** 插件开发者、需要集成强化系统的人员
 >
-> 如果你只是想配置强化数值或材料，请查看 [EmakiStrengthen](EmakiStrengthen)。本页包含代码接口和技术实现细节。
+> 如果你只是想配置强化数值或材料，请查看 [EmakiStrengthen](./EmakiStrengthen.md)。本页包含代码接口和技术实现细节。
 
 ## 插件入口
 
@@ -32,25 +32,13 @@ EmakiStrengthenApi api = provider == null ? null : provider.getProvider();
 boolean eligible = api.canStrengthen(itemStack);
 StrengthenState state = api.readState(itemStack);
 
-AttemptPreview preview = api.preview(player, AttemptContext.of(
-    targetItem,
-    baseMaterial,
-    supportMaterial,
-    protectionMaterial,
-    breakthroughMaterial
-));
+AttemptPreview preview = api.preview(player, context);
 ```
 
 ### 执行强化
 
 ```java
-AttemptResult result = api.attempt(player, AttemptContext.of(
-    targetItem,
-    baseMaterial,
-    supportMaterial,
-    protectionMaterial,
-    breakthroughMaterial
-));
+AttemptResult result = api.attempt(player, context);
 
 if (result.success()) {
     ItemStack rebuilt = result.resultItem();
@@ -75,22 +63,16 @@ ItemStack rebuilt = api.rebuild(itemStack);
 - 不可强化原因键
 - 是否已存在 `strengthen` 层
 - 底层来源与来源签名
-- 当前画像 ID
+- 当前配方 ID（`recipeId`）
 - 当前星级
-- 当前裂痕
-- 已记录里程碑
+- 当前锻印层数（`crackLevel`，别名 `temperLevel`）
+- 已记录里程碑标记（`milestoneFlags`，别名 `firstReachFlags`）
 - 成功 / 失败次数
 - 最后一次尝试时间
 
 ### AttemptContext
 
-描述一次强化尝试的输入：
-
-- 目标装备
-- 基础材料
-- 辅助材料
-- 保护材料
-- 突破材料
+描述一次强化尝试的输入。
 
 ### AttemptPreview
 
@@ -99,7 +81,7 @@ ItemStack rebuilt = api.rebuild(itemStack);
 - 是否可执行
 - 成功率
 - 货币花费
-- 失败后的星级 / 裂痕
+- 失败后的星级 / 锻印
 - 是否应用保护材料
 - 本次成功新增的属性
 - 本次会首次触发的里程碑
@@ -112,7 +94,7 @@ ItemStack rebuilt = api.rebuild(itemStack);
 - 失败原因键
 - 预览快照
 - 写回后的结果物品
-- 最终星级与裂痕
+- 最终星级与锻印
 
 ## 插件主类可访问的核心服务
 
@@ -121,9 +103,7 @@ ItemStack rebuilt = api.rebuild(itemStack);
 | Getter                   | 返回类型                    | 用途 |
 | ------------------------ | --------------------------- | ---- |
 | `appConfig()`            | `AppConfig`                 | 主配置 |
-| `profileLoader()`        | `StrengthenProfileLoader`   | 已加载画像 |
-| `ruleLoader()`           | `StrengthenRuleLoader`      | 已加载规则 |
-| `materialLoader()`       | `StrengthenMaterialLoader`  | 已加载材料 |
+| `recipeLoader()`         | `StrengthenRecipeLoader`    | 已加载配方 |
 | `guiTemplateLoader()`    | `GuiTemplateLoader`         | GUI 模板 |
 | `attemptService()`       | `StrengthenAttemptService`  | 强化主服务 |
 | `refreshService()`       | `StrengthenRefreshService`  | 强化层刷新 |
@@ -141,11 +121,11 @@ Strengthen 不是独立的裸插件逻辑，它依赖 CoreLib 的多个子系统
 - **GUI 系统** - 打开和维护强化界面
 - **经济系统** - 扣除与返还货币
 
-如果你要做更深层集成，通常需要同时阅读 [EmakiCoreLib API](EmakiCoreLib-API)。
+如果你要做更深层集成，通常需要同时阅读 [EmakiCoreLib API](./EmakiCoreLib-API.md)。
 
 ## 开发建议
 
 1. **先 `preview()` 再 `attempt()`**，不要自己复制一次成功率判断逻辑。
 2. **不要手写强化 Lore**，优先让 Strengthen 自己重建 `strengthen` 层。
 3. **把高层行为挂在里程碑动作上**，而不是在外部重复监听同一批星级逻辑。
-4. **修改画像或材料后记得刷新**，在线玩家的物品层需要重新构建才能体现变更。
+4. **修改配方后记得刷新**，在线玩家的物品层需要重新构建才能体现变更。

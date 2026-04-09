@@ -4,25 +4,28 @@
 
 ## 工作原理概览
 
-伤害计算分为 5 个阶段：
+伤害计算分为 7 个阶段：
 
 1. **基础伤害** - 计算原始伤害 + 攻击属性加成
 2. **防御减免** - 根据防御属性减少伤害
-3. **暴击判定** - 检查是否触发暴击及倍率
-4. **闪避判定** - 检查目标是否完全闪避
-5. **最终处理** - 应用伤害、触发特效、处理吸血等
+3. **穿透处理** - 根据穿透属性无视部分防御
+4. **暴击判定** - 检查是否触发暴击及倍率
+5. **暴伤抗性** - 降低受到的暴击倍率
+6. **闪避判定** - 检查目标是否完全闪避
+7. **最终处理** - 应用伤害、处理吸血、真实伤害等
 
 每个阶段都可以被外部插件通过事件系统干预或修改。
 
 ## 伤害类型
 
-系统支持多种伤害类型，每种类型使用不同的属性进行计算。默认配置包含 3 种伤害类型：
+系统支持多种伤害类型，每种类型使用不同的属性进行计算。默认配置包含 4 种伤害类型：
 
-| 伤害类型            | 攻击属性           | 防御属性           | 典型来源     |
-| ------------------- | ------------------ | ------------------ | ------------ |
-| 物理 (physical)     | physical_attack    | physical_defense   | 近战攻击     |
-| 投射物 (projectile) | projectile_attack  | projectile_defense | 弓箭、三叉戟 |
-| 法术 (spell)        | spell_attack       | spell_defense      | 魔法攻击     |
+| 伤害类型            | 攻击属性          | 防御属性           | 典型来源     |
+| ------------------- | ----------------- | ------------------ | ------------ |
+| 物理 (physical)     | physical_attack   | physical_defense   | 近战攻击     |
+| 投射物 (projectile) | projectile_attack | projectile_defense | 弓箭、三叉戟 |
+| 法术 (spell)        | spell_attack      | spell_defense      | 魔法攻击     |
+| 真实 (real)         | real_damage       | —                  | 绕过减伤     |
 
 **配置位置：** `damage_types/` 目录下的 YAML 文件。
 
@@ -55,7 +58,22 @@
 
 注意：实际的减免公式可能因 `attribute_balance.yml` 的配置而异，可以是线性减法或百分比衰减。
 
-### 阶段三：暴击判定
+### 阶段三：穿透处理
+
+攻击者的穿透属性可以无视目标的部分防御。
+
+**参与计算的属性：**
+
+- **物理护甲穿透**（`physical_armor_penetration`）- 无视物理防御比例
+- **投射物穿透**（`projectile_penetration`）- 无视投射物防御比例
+- **法术穿透**（`magic_penetration`）- 无视法术防御比例
+
+例如：
+- 目标物理防御：50 点
+- 物理护甲穿透：30%
+- 实际生效防御：50 × (1 - 0.3) = **35 点**
+
+### 阶段四：暴击判定
 
 检查本次攻击是否触发暴击。
 
@@ -64,66 +82,129 @@
 - **暴击率**（CHANCE 类型）- 触发概率（0-100%）
 - **暴击伤害**（PERCENT 类型）- 触发时的额外倍率
 
+**暴击闪避**（防御者属性）可以降低被暴击的概率：
+
+- **物理暴击闪避**（`physical_crit_evasion`）- 降低被物理暴击概率
+- **法术暴击闪避**（`magic_crit_evasion`）- 降低被法术暴击概率
+- **投射物暴击闪避**（`projectile_crit_evasion`）- 降低被投射物暴击概率
+
 流程：
-1. 生成一个 0-100 的随机数
-2. 如果随机数 < 暴击率 → 触发暴击
-3. 暴击伤害 = 基础伤害 × (1 + 暴击伤害%)
+1. 计算实际暴击率 = 攻击者暴击率 - 防御者暴击闪避
+2. 生成一个 0-100 的随机数
+3. 如果随机数 < 实际暴击率 → 触发暴击
+4. 暴击伤害 = 基础伤害 × (1 + 暴击伤害%)
 
-示例：
-- 基础伤害：30 点
-- 暴击率：25%
-- 暴击伤害：+80%
-- 如果触发暴击：30 × (1 + 0.8) = **54 点**
+### 阶段五：暴伤抗性
 
-### 阶段四：闪避判定
+如果暴击触发，防御者的暴伤抗性可以降低暴击倍率。
+
+**参与计算的属性：**
+
+- **物理暴伤抗性**（`physical_crit_multiplier_resistance`）- 降低物理暴击倍率
+- **法术暴伤抗性**（`magic_crit_multiplier_resistance`）- 降低法术暴击倍率
+- **投射物暴伤抗性**（`projectile_crit_multiplier_resistance`）- 降低投射物暴击倍率
+
+例如：
+- 暴击伤害倍率：+80%
+- 物理暴伤抗性：30%
+- 实际暴击倍率：80% × (1 - 0.3) = **56%**
+- 最终暴击伤害 = 基础伤害 × (1 + 0.56)
+
+### 阶段六：闪避判定
 
 检查目标是否能完全躲避这次攻击。
 
 **参与计算的属性：**
 
-- **闪避率**（CHANCE 类型）- 完全躲避的概率
+- **闪避率**（`dodge_chance`，CHANCE 类型）- 完全躲避的概率
 
 流程：
 1. 生成一个 0-100 的随机数
 2. 如果随机数 < 闪避率 → 闪避成功
 3. 闪避成功时伤害归零，可能播放闪避特效
 
-### 阶段五：最终应用
+### 阶段七：最终应用
 
 将最终伤害应用到目标，并处理后续效果：
 
 - 设置实际伤害值
 - 如果闪避成功则取消伤害事件
 - 播放暴击粒子效果（如果触发）
-- 处理吸血效果（如果攻击者有吸血属性）
+- 处理真实伤害（`real_damage`，绕过常规减伤）
+- 处理吸血效果
 
 **吸血属性说明：**
-- 将造成伤害的一定比例转化为自身治疗量
-- 例如：造成 54 点伤害，吸血 10% → 回复 5.4 点生命值
+- **百分比吸血**（`lifesteal`）- 将造成伤害的一定比例转化为自身治疗量
+- **固定吸血**（`percentage_lifesteal`）- 固定数值回血
+- **吸血抗性**（`lifesteal_resistance`）- 防御者降低被吸血效果
+
+例如：
+- 造成 54 点伤害
+- 百分比吸血 10%，固定吸血 3
+- 吸血抗性 20%
+- 实际回复 = (54 × 10% + 3) × (1 - 0.2) = **6.72 点**
 
 ## 属性参与汇总表
 
-以下是所有参与伤害计算的属性及其作用：
+### 攻击者属性
 
-| 属性名                  | 类型    | 作用对象 | 效果              |
-| ----------------------- | ------- | -------- | ----------------- |
-| physical_attack         | FLAT    | 攻击者   | ↑ 物理伤害        |
-| physical_damage_bonus   | PERCENT | 攻击者   | ↑ 物理伤害（%）   |
-| physical_defense        | FLAT    | 防御者   | ↓ 物理伤害        |
-| physical_crit_rate      | CHANCE  | 攻击者   | 触发物理暴击      |
-| physical_crit_damage    | PERCENT | 攻击者   | ↑ 暴击伤害倍率    |
-| projectile_attack       | FLAT    | 攻击者   | ↑ 投射物伤害      |
-| projectile_damage_bonus | PERCENT | 攻击者   | ↑ 投射物伤害（%） |
-| projectile_defense      | FLAT    | 防御者   | ↓ 投射物伤害      |
-| projectile_crit_rate    | CHANCE  | 攻击者   | 触发投射物暴击    |
-| projectile_crit_damage  | PERCENT | 攻击者   | ↑ 暴击伤害倍率    |
-| spell_attack            | FLAT    | 攻击者   | ↑ 法术伤害        |
-| spell_damage_bonus      | PERCENT | 攻击者   | ↑ 法术伤害（%）   |
-| spell_defense           | FLAT    | 防御者   | ↓ 法术伤害        |
-| spell_crit_rate         | CHANCE  | 攻击者   | 触发法术暴击      |
-| spell_crit_damage       | PERCENT | 攻击者   | ↑ 暴击伤害倍率    |
-| dodge_chance            | CHANCE  | 防御者   | 完全躲避攻击      |
-| lifesteal               | PERCENT | 攻击者   | 转化为治疗        |
+| 属性名                     | 类型    | 效果                |
+| -------------------------- | ------- | ------------------- |
+| physical_attack            | FLAT    | ↑ 物理伤害          |
+| physical_damage_bonus      | PERCENT | ↑ 物理伤害（%）     |
+| physical_crit_rate         | CHANCE  | 触发物理暴击        |
+| physical_crit_damage       | PERCENT | ↑ 物理暴击倍率      |
+| physical_armor_penetration | PERCENT | 无视物理防御（%）   |
+| projectile_attack          | FLAT    | ↑ 投射物伤害        |
+| projectile_damage_bonus    | PERCENT | ↑ 投射物伤害（%）   |
+| projectile_crit_rate       | CHANCE  | 触发投射物暴击      |
+| projectile_crit_damage     | PERCENT | ↑ 投射物暴击倍率    |
+| projectile_penetration     | PERCENT | 无视投射物防御（%） |
+| spell_attack               | FLAT    | ↑ 法术伤害          |
+| spell_damage_bonus         | PERCENT | ↑ 法术伤害（%）     |
+| spell_crit_rate            | CHANCE  | 触发法术暴击        |
+| spell_crit_damage          | PERCENT | ↑ 法术暴击倍率      |
+| magic_penetration          | PERCENT | 无视法术防御（%）   |
+| real_damage                | FLAT    | 绕过减伤的真实伤害  |
+| lifesteal                  | PERCENT | 按伤害百分比回血    |
+| percentage_lifesteal       | FLAT    | 固定数值回血        |
+
+### 防御者属性
+
+| 属性名                                | 类型    | 效果                 |
+| ------------------------------------- | ------- | -------------------- |
+| physical_defense                      | FLAT    | ↓ 物理伤害           |
+| physical_crit_evasion                 | CHANCE  | 降低被物理暴击概率   |
+| physical_crit_multiplier_resistance   | PERCENT | ↓ 物理暴击倍率       |
+| projectile_defense                    | FLAT    | ↓ 投射物伤害         |
+| projectile_crit_evasion               | CHANCE  | 降低被投射物暴击概率 |
+| projectile_crit_multiplier_resistance | PERCENT | ↓ 投射物暴击倍率     |
+| spell_defense                         | FLAT    | ↓ 法术伤害           |
+| magic_crit_evasion                    | CHANCE  | 降低被法术暴击概率   |
+| magic_crit_multiplier_resistance      | PERCENT | ↓ 法术暴击倍率       |
+| dodge_chance                          | CHANCE  | 完全躲避攻击         |
+| lifesteal_resistance                  | PERCENT | ↓ 被吸血效果         |
+
+## 伤害计算流程图
+
+```mermaid
+flowchart TD
+    A["原始伤害"] --> B["叠加 FLAT 攻击属性"]
+    B --> C["叠加 PERCENT 伤害加成"]
+    C --> D["扣除防御（FLAT）"]
+    D --> E["应用穿透（无视部分防御）"]
+    E --> F{"暴击判定"}
+    F -->|暴击| G["应用暴击倍率"]
+    F -->|未暴击| H["保持基础伤害"]
+    G --> I{"暴伤抗性判定"}
+    I --> G2["降低暴击倍率"]
+    G2 --> J{"闪避判定"}
+    H --> J
+    J -->|闪避成功| K["伤害归零"]
+    J -->|闪避失败| L["应用最终伤害"]
+    L --> M["处理真实伤害"]
+    M --> N["处理吸血与吸血抗性"]
+```
 
 ## 环境伤害映射
 
@@ -133,13 +214,13 @@
 
 ```yaml
 allowed_damage_causes:
-  - cause: FALL          # 摔落伤害
-    damage_type: physical # 映射为物理伤害
-    damage: 1            # 基础伤害值
-  - cause: FIRE          # 火焰伤害
+  - cause: FALL
     damage_type: physical
     damage: 1
-  - cause: LAVA          # 岩浆伤害
+  - cause: FIRE
+    damage_type: physical
+    damage: 1
+  - cause: LAVA
     damage_type: physical
     damage: 1
 ```
@@ -153,23 +234,21 @@ allowed_damage_causes:
 编辑对应属性的 `max_value`：
 
 ```yaml
-# attributes/physical_crit_damage.yml
 id: physical_crit_damage
-display_name: "物理暴击伤害"
+display_name: "暴击伤害"
 value_kind: PERCENT
 default_value: 0.0
-max_value: 500.0           # 允许最高500%暴击伤害
+max_value: 500.0
 ```
 
 ### 让闪避更常见但不超过50%
 
 ```yaml
-# attributes/dodge_chance.yml
 id: dodge_chance
 display_name: "闪避率"
 value_kind: CHANCE
 default_value: 0.0
-max_value: 50.0            # 硬性上限50%
+max_value: 50.0
 ```
 
 ### 新增一种伤害类型

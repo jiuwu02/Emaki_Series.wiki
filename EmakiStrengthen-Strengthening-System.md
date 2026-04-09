@@ -6,10 +6,10 @@
 
 ## 快速跳转
 
-- [EmakiStrengthen Materials and Profiles](EmakiStrengthen-Materials-and-Profiles)
-- [EmakiStrengthen Workflow](EmakiStrengthen-Workflow)
-- [CoreLib Item Assembly](CoreLib-Item-Assembly)
-- [CoreLib Action System](CoreLib-Action-System)
+- [强化配方](./EmakiStrengthen-Recipes.md)
+- [强化流程](./EmakiStrengthen-Workflow.md)
+- [CoreLib 物品装配](./EmakiCoreLib-Item-Assembly.md)
+- [CoreLib 动作系统](./EmakiCoreLib-Action-System.md)
 
 ---
 
@@ -19,12 +19,12 @@ Strengthen 不直接把结果硬写成一段固定 Lore，而是通过 CoreLib �
 
 这层会记录：
 
-- `profile_id`
+- `recipe_id`
 - `current_star`
-- `crack_level`
+- `crack_level`（锻印层数）
 - `success_count`
 - `failure_count`
-- `first_reach_flags`
+- `milestone_flags`
 - `last_attempt_at`
 - `materials_signature`
 - `base_source_signature`
@@ -39,59 +39,53 @@ Strengthen 不直接把结果硬写成一段固定 Lore，而是通过 CoreLib �
 一件物品要进入强化流程，至少要满足两件事：
 
 1. 能被 CoreLib 识别出有效的物品来源
-2. 能命中一个可用的强化画像 `profile`
+2. 能命中一个可用的强化配方 `recipe`
 
 如果来源无法识别，会得到 `strengthen.error.no_source`。
-如果来源存在但没有命中画像，会得到 `strengthen.error.no_profile`。
+如果来源存在但没有命中配方，会得到 `strengthen.error.no_recipe`。
 
-## 3. 画像是怎么命中的
+## 3. 配方是怎么命中的
 
-系统会按以下顺序解析画像：
+系统会按以下顺序解析配方：
 
-1. 物品上已存储的显式 `profile_id`
-2. `rules/` 中按文件名字典序加载后的规则
+1. 物品上已存储的显式配方 ID
+2. `recipes/` 中按文件名字典序加载后的配方逐一匹配 `match` 规则
 3. 代码内置启发式回退
 
-规则层目前支持：
+匹配规则目前支持：
 
 - `source_types`
-- `source_pattern`
-- `slot_group`
+- `source_ids`
+- `source_patterns`
+- `slot_groups`
 - `lore_contains`
 - `stats_any`
 
-如果规则都没命中，会按装备槽位和 Lore / 属性痕迹回退到：
+如果所有配方的匹配规则都没命中，会按装备槽位和 Lore / 属性痕迹回退到默认配方。
 
-- `weapon_spell`
-- `weapon_projectile`
-- `offhand_focus`
-- `armor_guard`
-- `weapon_physical`
-- `generic_visual`
-
-## 4. 星级、裂痕与失败逻辑
+## 4. 星级、锻印与失败逻辑
 
 ### 星级上限
 
-默认 `max_star = 12`。
+默认 `max_star = 12`，每个配方可以独立配置。
 
-### 裂痕上限
+### 锻印上限
 
-默认 `max_crack = 4`。
+默认 `max_temper = 4`，每个配方可以独立配置。
 
 ### 成功时
 
 - 星级提升到目标星级
-- 裂痕直接清零
+- 锻印直接清零
 - 首次达成的里程碑会被记录并触发动作
 
 ### 失败时
 
 - 不会碎裂物品
-- 目标星级 `<= +8` 时，裂痕 `+1`
-- 目标星级 `>= +9` 时，裂痕 `+2`
+- 目标星级 `<= +8` 时，锻印 `+1`
+- 目标星级 `>= +9` 时，锻印 `+2`
 - 当目标星级 `>= +6` 且没有保护材料时，会掉 `1` 星
-- 有效保护材料生效时，失败只加裂痕，不掉星
+- 有效保护材料生效时，失败只加锻印，不掉星
 
 ## 5. 成功率公式
 
@@ -100,50 +94,82 @@ Strengthen 不直接把结果硬写成一段固定 Lore，而是通过 CoreLib �
 ```text
 最终成功率
   = 基础成功率(targetStar)
-  + 裂痕层数 * crack_chance_bonus_per_level
-  + 辅助材料 success_bonus
+  + 锻印层数 * temper_chance_bonus_per_level
+  + 材料的 temper_boost
 ```
 
 然后再受上限约束：
 
 ```text
-最终成功率 = clamp(0, min(全局上限, 辅助材料上限), 结果值)
+最终成功率 = clamp(0, min(全局上限, 配方上限), 结果值)
 ```
 
 默认配置下：
 
 - 全局成功率上限为 `90%`
-- 每层裂痕提供 `+5%`
-- `support_catalyst` 提供固定 `+8%`
+- 每层锻印提供 `+5%`
+- 可选保护材料可提供额外加成
+
+### 基础成功率
+
+基础成功率由 `config.yml` 中的 `success_rates` 定义，每个配方也可以通过自己的 `success_rates` 覆盖：
+
+| 目标星级 | 默认成功率 |
+| -------- | ---------- |
+| +1       | 100%       |
+| +2       | 100%       |
+| +3       | 95%        |
+| +4       | 85%        |
+| +5       | 75%        |
+| +6       | 60%        |
+| +7       | 45%        |
+| +8       | 32%        |
+| +9       | 22%        |
+| +10      | 14%        |
+| +11      | 8%         |
+| +12      | 4%         |
 
 ## 6. 货币花费公式
 
-花费由画像 `base_cost` 与目标星级共同决定：
+花费由配方 `economy` 配置决定。每个配方可以独立配置基础花费和花费公式：
 
 ```text
-cost = base_cost * (targetStar + 1)^2
+cost = cost_formula 的计算结果
 ```
 
-这意味着越高星级，货币成本增长越快。
+默认公式为 `{base_cost} * {star}`，其中 `{base_cost}` 是配方定义的基础花费，`{star}` 是目标星级。
 
-## 7. 突破材料门槛
+每个配方还支持多货币同时扣除，例如同时扣除 Vault 金币和 CoinsEngine 点数。
 
-Strengthen 会检查当前目标星级是否需要突破材料。
+## 7. 材料体系
 
-默认示例里：
+当前版本中，材料直接定义在每个星级的 `materials` 列表中，不再使用独立的材料目录。
 
-- `+8`、`+9` 需要 `breakthrough_catalyst_basic`
-- `+10` 及以上需要 `breakthrough_catalyst_advanced`
+### 材料属性
 
-如果目标星级需要突破材而你没有放，预览阶段就会直接失败，不会进入实际扣费。
+| 属性           | 说明                                       |
+| -------------- | ------------------------------------------ |
+| `item`         | CoreLib 物品来源写法                       |
+| `amount`       | 数量（`-1` 表示从背包中尽可能消耗）        |
+| `optional`     | 是否为可选材料                             |
+| `protection`   | 是否为保护材料（失败时消耗，防止掉星）     |
+| `temper_boost` | 该材料额外提供的锻印成功率加成             |
+
+### 保护材料
+
+当材料标记了 `protection: true` 且 `optional: true` 时：
+
+- 如果玩家背包中有该材料，强化失败时会消耗它，防止掉星
+- 如果没有该材料，失败时正常掉星
 
 ## 8. 里程碑与动作
 
-画像可以为某些星级定义里程碑：
+配方可以为某些星级定义里程碑，通过 `name`、`presentation`、`success_actions`、`failure_actions` 实现：
 
-- 额外属性
-- 额外 Lore 展示
-- CoreLib 动作链
+- `name` - 里程碑名称
+- `presentation` - 额外 Lore 展示
+- `success_actions` - 成功时执行的 CoreLib 动作链
+- `failure_actions` - 失败时执行的 CoreLib 动作链
 
 当前动作执行上下文会注入这些占位数据：
 
@@ -162,20 +188,10 @@ Strengthen 会检查当前目标星级是否需要突破材料。
 写回物品时，Strengthen 会在 Lore 顶部追加一整组强化展示内容，包括：
 
 - `强化等级 +星级`
-- `裂痕层数`
+- `锻印层数`
 - 已解锁里程碑名称与说明
 - 累计强化属性条目
 
 这些内容来自 `StrengthenSnapshotBuilder`，不是散落在多个地方的临时字符串拼接。
 
-## 10. 当前要特别注意的一点
-
-默认 `offhand_focus` 画像仍使用：
-
-- `skill_damage_bonus`
-- `skill_cdr`
-- `skill_crit_rate`
-
-如果你的 `EmakiAttribute` 当前已经清掉这组属性，Strengthen 不会自动帮你映射成新属性。
-
-你需要自行修改 `profiles/offhand_focus.yml`，否则这个画像虽然能被命中，但对应属性加成可能不会真正参与战斗系统。
+展示内容通过配方中的 `stat_lines` 配置控制，每个属性可以独立定义展示模板和 Lore 写入方式。

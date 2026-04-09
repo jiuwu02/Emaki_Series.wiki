@@ -9,25 +9,29 @@
 
 ## 子命令一览
 
-| 子命令            | 用法                          | 权限                                      | 说明           |
-| ----------------- | ----------------------------- | ----------------------------------------- | -------------- |
-| `help`            | `/emakiforge help`            | `emakiforge.use`                          | 查看帮助       |
-| `forge`           | `/emakiforge forge`           | `emakiforge.use`                          | 打开主锻造台   |
-| `book`            | `/emakiforge book`            | `emakiforge.book` 或 `emakiforge.admin`   | 打开配方图鉴   |
-| `reload`          | `/emakiforge reload`          | `emakiforge.reload` 或 `emakiforge.admin` | 重载配置和索引 |
-| `list recipes`    | `/emakiforge list recipes`    | `emakiforge.admin`                        | 列出配方       |
-| `list blueprints` | `/emakiforge list blueprints` | `emakiforge.admin`                        | 列出图纸       |
-| `list materials`  | `/emakiforge list materials`  | `emakiforge.admin`                        | 列出材料       |
+| 子命令                | 用法                                   | 权限                                             | 说明               |
+| --------------------- | -------------------------------------- | ------------------------------------------------ | ------------------ |
+| `help`                | `/emakiforge help`                     | `emakiforge.use`                                 | 查看帮助           |
+| `forge`               | `/emakiforge forge`                    | `emakiforge.use`                                 | 打开主锻造台       |
+| `book`                | `/emakiforge book`                     | `emakiforge.book` 或 `emakiforge.admin`          | 打开配方图鉴       |
+| `reload`              | `/emakiforge reload`                   | `emakiforge.reload` 或 `emakiforge.admin`        | 重载配置和索引     |
+| `list recipes`        | `/emakiforge list recipes`             | `emakiforge.admin`                               | 列出配方           |
+| `editor`              | `/emakiforge editor`                   | `emakiforge.editor` 或 `emakiforge.admin`        | 打开配方编辑器索引 |
+| `edit recipes <id>`   | `/emakiforge edit recipes my_sword`    | `emakiforge.editor` 或 `emakiforge.admin`        | 编辑指定配方       |
+| `create recipes <id>` | `/emakiforge create recipes new_sword` | `emakiforge.editor` 或 `emakiforge.admin`        | 创建新配方         |
+| `delete recipes <id>` | `/emakiforge delete recipes old_sword` | `emakiforge.editor.delete` 或 `emakiforge.admin` | 删除指定配方       |
 
 ## 权限节点
 
-| 权限                | 默认值 | 说明       |
-| ------------------- | ------ | ---------- |
-| `emakiforge.use`    | `true` | 基础使用   |
-| `emakiforge.book`   | `true` | 图鉴访问   |
-| `emakiforge.reload` | `op`   | 重载       |
-| `emakiforge.debug`  | `op`   | 调试预留   |
-| `emakiforge.admin`  | `op`   | 管理员权限 |
+| 权限                       | 默认值 | 说明           |
+| -------------------------- | ------ | -------------- |
+| `emakiforge.use`           | `true` | 基础使用       |
+| `emakiforge.book`          | `true` | 图鉴访问       |
+| `emakiforge.reload`        | `op`   | 重载           |
+| `emakiforge.debug`         | `op`   | 调试预留       |
+| `emakiforge.editor`        | `op`   | 配方编辑器访问 |
+| `emakiforge.editor.delete` | `op`   | 删除配方       |
+| `emakiforge.admin`         | `op`   | 管理员权限     |
 
 ## 配方权限
 
@@ -47,13 +51,26 @@
 5. 刷新物品源和内部索引
 6. 刷新在线玩家相关物品状态
 
+## `editor` / `edit` / `create` / `delete` 用途
+
+这些命令提供了游戏内配方编辑器入口：
+
+- `editor` - 打开配方编辑器索引界面，浏览所有可编辑配方
+- `edit recipes <id>` - 直接打开指定配方的编辑界面
+- `create recipes <id>` - 创建一个新的空配方并打开编辑界面
+- `delete recipes <id>` - 删除指定配方
+
+> 注意：当前编辑器仅支持 `recipes` 类型的资源编辑。
+
 ## `list` 适合什么时候用
 
 - 确认某个配置文件是否被正确加载
-- 查当前实例里到底有哪些蓝图、材料、配方
+- 查当前实例里到底有哪些配方
 - 快速验证热重载是否成功
 
 ## Tab 补全
 
-- 第一参数：`help`、`forge`、`book`、`reload`、`list`
-- `list` 第二参数：`recipes`、`blueprints`、`materials`
+- 第一参数：`help`、`forge`、`book`、`reload`、`list`、`editor`、`edit`、`create`、`delete`
+- `list` 第二参数：`recipes`
+- `edit` / `delete` 第二参数：`recipes`
+- `edit` / `delete` 第三参数：已加载的配方 ID

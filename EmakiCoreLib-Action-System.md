@@ -725,8 +725,18 @@ TIME 类型详细说明:
 
 动作参数在执行前会经过 三层占位符解析器链 依次处理:
 
-```
-原始文本 → 上下文占位符 → 行内变量 → PlaceholderAPI → 最终文本
+```mermaid
+flowchart LR
+    A["原始文本"] --> B["上下文占位符<br/>(%key%)"]
+    B --> C["行内变量<br/>(<show_item>)"]
+    C --> D["PlaceholderAPI<br/>(%papi_placeholder%)"]
+    D --> E["最终文本"]
+    
+    style A fill:#e3f2fd
+    style B fill:#fff9c4
+    style C fill:#e8f5e9
+    style D fill:#fce4ec
+    style E fill:#f3e5f5
 ```
 
 ### 上下文占位符

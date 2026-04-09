@@ -6,7 +6,7 @@
 
 属性就是影响游戏数值的参数，比如：
 
-- **物理攻击** - 增加近战伤害
+- **物理伤害** - 增加近战伤害
 - **暴击率** - 触发暴击的概率
 - **闪避率** - 完全躲避攻击的概率
 - **生命恢复** - 每秒回复的生命值
@@ -21,18 +21,19 @@
 ### 基本结构
 
 ```yaml
-id: "physical_attack"           # 属性ID（唯一标识）
-display_name: "物理伤害"        # 显示名称
-value_kind: FLAT               # 数值类型
-target_type: DAMAGE            # 影响领域
-default_value: 0.0             # 默认值
-min_value: -999999.0          # 最小值
-max_value: 999999.0           # 最大值
-allow_negative: true           # 允许负数
-priority: 100                  # Lore 中显示顺序
-lore_format_id: default_flat   # 使用哪种Lore格式
-attribute_power: 1.0           # 平衡系数
-description: "增加物理伤害"    # 描述文本
+id: "physical_attack"
+display_name: "物理伤害"
+value_kind: FLAT
+target_type: DAMAGE
+target_id: physical
+default_value: 0.0
+min_value: -999999.0
+max_value: 999999.0
+allow_negative: true
+priority: 100
+lore_format_id: default_flat
+attribute_power: 1.0
+description: "Adds flat physical damage."
 ```
 
 ### 字段说明
@@ -43,12 +44,14 @@ description: "增加物理伤害"    # 描述文本
 | `display_name`            | ❌    | 显示名称，支持颜色代码（默认同 id） |
 | `value_kind`              | ❌    | 数值类型（见下方说明）              |
 | `target_type`             | ❌    | 属性影响的领域                      |
+| `target_id`               | ❌    | 目标子领域标识                      |
 | `default_value`           | ✅    | 新实体/物品的初始值                 |
 | `min_value` / `max_value` | ❌    | 数值范围限制                        |
 | `allow_negative`          | ❌    | 是否允许负值（默认 false）          |
 | `priority`                | ❌    | Lore 显示顺序，数字越小越靠前       |
 | `lore_format_id`          | ❌    | 关联的 Lore 格式模板                |
 | `attribute_power`         | ❌    | 用于平衡计算的系数（默认 1.0）      |
+| `lore_patterns`           | ❌    | 自定义 Lore 解析正则                |
 | `description`             | ❌    | 功能描述                            |
 
 ## 数值类型 (value_kind)
@@ -57,43 +60,104 @@ description: "增加物理伤害"    # 描述文本
 
 | 类型       | 显示示例         | 适用场景           |
 | ---------- | ---------------- | ------------------ |
-| `FLAT`     | 物理攻击: +15    | 固定数值加成       |
+| `FLAT`     | 物理伤害: +15    | 固定数值加成       |
 | `PERCENT`  | 吸血: +8.5%      | 百分比加成         |
 | `CHANCE`   | 闪避率: 12.5%    | 概率相关（0-100%） |
 | `REGEN`    | 生命恢复: +2.5/s | 每秒恢复量         |
 | `RESOURCE` | 法力值: 500/500  | 资源池容量         |
 
-**实际使用示例：**
+## 目标领域 (target_type)
 
-FLAT 类型：
-```yaml
-id: physical_attack
-display_name: "物理伤害"
-value_kind: FLAT
-default_value: 0.0
-allow_negative: true
-```
-物品 Lore 显示：`物理伤害: +15`
+| target_type | 说明           | 典型 target_id                         |
+| ----------- | -------------- | -------------------------------------- |
+| `DAMAGE`    | 伤害相关       | `physical`/`spell`/`projectile`/`real` |
+| `RESOURCE`  | 资源池         | `health`/`mana`                        |
+| `GENERIC`   | 通用           | `lifesteal`/`dodge`/`speed` 等         |
+| `VANILLA`   | 映射到原版属性 | `max_health`/`attack_speed`/`scale` 等 |
 
-CHANCE 类型：
-```yaml
-id: dodge_chance
-display_name: "闪避率"
-value_kind: CHANCE
-default_value: 0.0
-max_value: 100.0
-```
-物品 Lore 显示：`闪避率: 15.5%`
+## 内置属性一览（共 42 个）
 
-RESOURCE 类型：
-```yaml
-id: mana
-display_name: "法力值"
-value_kind: RESOURCE
-default_value: 0.0
-max_value: 1000000.0
-```
-物品 Lore 显示：`法力值: 500`
+### 物理伤害系
+
+| 属性 ID                               | 显示名       | 数值类型 | 说明                   |
+| ------------------------------------- | ------------ | -------- | ---------------------- |
+| `physical_attack`                     | 物理伤害     | FLAT     | 基础物理伤害           |
+| `physical_damage_bonus`               | 物理伤害加成 | PERCENT  | 物理伤害百分比加成     |
+| `physical_crit_rate`                  | 暴击率       | CHANCE   | 物理暴击概率           |
+| `physical_crit_damage`                | 暴击伤害     | PERCENT  | 物理暴击伤害倍率       |
+| `physical_defense`                    | 物理防御     | FLAT     | 物理减伤               |
+| `physical_armor_penetration`          | 物理护甲穿透 | PERCENT  | 无视物理防御比例       |
+| `physical_crit_evasion`               | 物理暴击闪避 | CHANCE   | 降低被物理暴击概率     |
+| `physical_crit_multiplier_resistance` | 物理暴伤抗性 | PERCENT  | 降低受到的物理暴击倍率 |
+
+### 法术伤害系
+
+| 属性 ID                            | 显示名       | 数值类型 | 说明                   |
+| ---------------------------------- | ------------ | -------- | ---------------------- |
+| `spell_attack`                     | 法术伤害     | FLAT     | 基础法术伤害           |
+| `spell_damage_bonus`               | 法术伤害加成 | PERCENT  | 法术伤害百分比加成     |
+| `spell_crit_rate`                  | 法术暴击率   | CHANCE   | 法术暴击概率           |
+| `spell_crit_damage`                | 法术暴击伤害 | PERCENT  | 法术暴击伤害倍率       |
+| `spell_defense`                    | 法术防御     | FLAT     | 法术减伤               |
+| `magic_penetration`                | 法术穿透     | PERCENT  | 无视法术防御比例       |
+| `magic_crit_evasion`               | 法术暴击闪避 | CHANCE   | 降低被法术暴击概率     |
+| `magic_crit_multiplier_resistance` | 法术暴伤抗性 | PERCENT  | 降低受到的法术暴击倍率 |
+
+### 投射物伤害系
+
+| 属性 ID                                 | 显示名         | 数值类型 | 说明                     |
+| --------------------------------------- | -------------- | -------- | ------------------------ |
+| `projectile_attack`                     | 投射物伤害     | FLAT     | 基础投射物伤害           |
+| `projectile_damage_bonus`               | 投射物伤害加成 | PERCENT  | 投射物伤害百分比加成     |
+| `projectile_crit_rate`                  | 投射物暴击率   | CHANCE   | 投射物暴击概率           |
+| `projectile_crit_damage`                | 投射物暴击伤害 | PERCENT  | 投射物暴击伤害倍率       |
+| `projectile_defense`                    | 投射物防御     | FLAT     | 投射物减伤               |
+| `projectile_penetration`                | 投射物穿透     | PERCENT  | 无视投射物防御比例       |
+| `projectile_crit_evasion`               | 投射物暴击闪避 | CHANCE   | 降低被投射物暴击概率     |
+| `projectile_crit_multiplier_resistance` | 投射物暴伤抗性 | PERCENT  | 降低受到的投射物暴击倍率 |
+
+### 真实伤害
+
+| 属性 ID       | 显示名   | 数值类型 | 说明                   |
+| ------------- | -------- | -------- | ---------------------- |
+| `real_damage` | 真实伤害 | FLAT     | 绕过常规减伤的真实伤害 |
+
+### 生存与恢复系
+
+| 属性 ID        | 显示名   | 数值类型 | 说明             |
+| -------------- | -------- | -------- | ---------------- |
+| `health`       | 生命值   | RESOURCE | 最大生命值       |
+| `health_regen` | 生命恢复 | REGEN    | 每秒生命恢复     |
+| `mana`         | 法力值   | RESOURCE | 最大法力值       |
+| `mana_regen`   | 法力恢复 | REGEN    | 每秒法力恢复     |
+| `dodge_chance` | 闪避率   | CHANCE   | 完全闪避攻击概率 |
+
+### 吸血系
+
+| 属性 ID                | 显示名     | 数值类型 | 说明             |
+| ---------------------- | ---------- | -------- | ---------------- |
+| `lifesteal`            | 百分比吸血 | PERCENT  | 按伤害百分比回血 |
+| `percentage_lifesteal` | 固定吸血   | FLAT     | 固定数值回血     |
+| `lifesteal_resistance` | 吸血抗性   | PERCENT  | 降低被吸血效果   |
+
+### 通用系
+
+| 属性 ID           | 显示名   | 数值类型 | 说明              |
+| ----------------- | -------- | -------- | ----------------- |
+| `attack_speed`    | 攻击速度 | FLAT     | 每秒攻击次数      |
+| `movement_speed`  | 移动速度 | FLAT     | 移动速度（格/秒） |
+| `speed`           | 移速加成 | PERCENT  | 移动速度百分比    |
+| `attribute_power` | 战斗力   | FLAT     | 综合战力评估      |
+
+### 原版映射系
+
+| 属性 ID                    | 显示名       | 数值类型 | 映射目标                        |
+| -------------------------- | ------------ | -------- | ------------------------------- |
+| `max_health_vanilla`       | 原版生命上限 | FLAT     | Bukkit MAX_HEALTH               |
+| `attack_speed_vanilla`     | 原版攻击速度 | FLAT     | Bukkit ATTACK_SPEED             |
+| `entity_scale`             | 实体体型     | PERCENT  | Bukkit SCALE                    |
+| `block_interaction_range`  | 方块交互距离 | FLAT     | Bukkit BLOCK_INTERACTION_RANGE  |
+| `entity_interaction_range` | 实体交互范围 | FLAT     | Bukkit ENTITY_INTERACTION_RANGE |
 
 ## Lore 格式模板
 
@@ -128,13 +192,6 @@ lore_patterns:
 - `{Value}` - 捕获数值部分
 - `$` - 表示行尾
 
-**更多示例：**
-```yaml
-# 匹配带心形符号的格式
-lore_patterns:
-  - "❤ {Key}: ?\\+?{Value}$"
-```
-
 ## 默认属性组
 
 默认属性组定义了新实体或新物品的基础属性值。配置文件在 `profiles/global.yml`。
@@ -143,26 +200,25 @@ lore_patterns:
 id: global
 priority: 0
 
-resources:                    # 资源定义（如生命值、法力值）
+resources:
   health:
     display_name: "生命值"
-    default_max: 20.0         # 初始最大值
-    min_max: 1.0              # 允许的最小上限
-    max_max: 2048.0           # 允许的最大上限
-    sync_to_bukkit: true      # 同步到原版血量
-    full_on_init: true        # 初始化时满状态
+    default_max: 20.0
+    min_max: 1.0
+    max_max: 2048.0
+    sync_to_bukkit: true
+    full_on_init: true
 
   mana:
     display_name: "法力值"
     default_max: 100.0
-    sync_to_bukkit: false     # 不同步（自定义资源）
+    sync_to_bukkit: false
 
-attributes:                   # 各属性的默认值
+attributes:
   physical_attack: 0.0
   physical_defense: 0.0
   health_regen: 0.0
   mana_regen: 0.0
-  # ... 更多属性
 ```
 
 **关键字段：**
@@ -179,34 +235,29 @@ attributes:                   # 各属性的默认值
 
 一般情况下不需要修改此文件，除非你要调整整体数值平衡。
 
-## 条件绑定（高级）
-
-条件绑定可以让属性只在特定条件下生效。配置文件在 `conditions/default_bind.yml`。
-
-这个功能比较复杂，通常用于特殊场景。如果需要使用，可以参考动作系统的条件表达式语法。
-
 ## 实际应用示例
 
 ### 创建一个自定义属性
 
-1. 在 `attributes/` 目录新建 `crit_resistance.yml`：
+1. 在 `attributes/` 目录新建 `my_attribute.yml`：
 
 ```yaml
-id: crit_resistance
-display_name: "暴击抗性"
+id: my_attribute
+display_name: "自定义属性"
 value_kind: PERCENT
 target_type: GENERIC
+target_id: custom
 default_value: 0.0
 min_value: 0.0
 max_value: 80.0
 priority: 85
 lore_format_id: default_percent
-description: "减少受到的暴击伤害"
+description: "自定义属性描述"
 ```
 
 2. 使用 `/emakiattribute reload` 重载配置
 
-3. 给物品添加 Lore：`暴击抗性: 25%`
+3. 给物品添加 Lore：`自定义属性: 25%`
 
 4. 装备后即可生效（前提是你有对应的伤害处理逻辑）
 
@@ -216,12 +267,10 @@ description: "减少受到的暴击伤害"
 
 ```yaml
 attributes:
-  physical_attack: 5.0       # 所有实体基础+5物理攻击
-  physical_defense: 3.0      # 基础+3防御
-  health_regen: 1.0          # 每秒回1点血
+  physical_attack: 5.0
+  physical_defense: 3.0
+  health_regen: 1.0
 ```
-
-这样新生成的实体会带有这些基础属性值。
 
 ## 常见问题
 

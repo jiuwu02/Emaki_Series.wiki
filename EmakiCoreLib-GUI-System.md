@@ -509,16 +509,54 @@ text:
 
 
 
-```
-┌─────────────────────────┐  ← border_top (0-8)
-│■■■■■■■■■│             │
-│■│蓝 图│目│材 料│     │  ← row 2: blueprint(10,11), target(13), materials(19-21)
-│■│     │标│     │     │
-│■■■■■■■■■│容│     │     │  ← capacity(22), optional(28-32)
-│■│ 可选材料区域     │确│预│  ← row 5: confirm(40), preview(24)
-│■│                 │认│览│
-└─────────────────────────┘  ← border_bottom (45-53)
-  ↑ left border           ↑ right border
+```mermaid
+graph TB
+    subgraph Row1["Row 1 (slots 0-8)"]
+        BT["border_top<br/>■■■■■■■■■"]
+    end
+    
+    subgraph Row2_3["Rows 2-4 (slots 9-26)"]
+        BL1["border_left ■"]
+        BP["蓝图输入<br/>(10,11)"]
+        TI["目标物品<br/>(13)"]
+        RM["必需材料<br/>(19,20,21)"]
+        IA1["inner_area"]
+        BR1["border_right ■"]
+        CD["容量显示<br/>(22)"]
+    end
+    
+    subgraph Row5["Row 5 (slots 27-44)"]
+        BL2["border_left ■"]
+        OM["可选材料区域<br/>(28-32)"]
+        IA2["inner_area"]
+        BR2["border_right ■"]
+        CB["确认按钮<br/>(40)"]
+        RP["预览结果<br/>(24)"]
+    end
+    
+    subgraph Row6["Row 6 (slots 45-53)"]
+        BB["border_bottom<br/>■■■■■■■■■"]
+    end
+    
+    Row1 --> Row2_3
+    Row2_3 --> Row5
+    Row5 --> Row6
+    
+    style BT fill:#9e9e9e,color:#fff
+    style BB fill:#9e9e9e,color:#fff
+    style BL1 fill:#9e9e9e,color:#fff
+    style BL2 fill:#9e9e9e,color:#fff
+    style BR1 fill:#9e9e9e,color:#fff
+    style BR2 fill:#9e9e9e,color:#fff
+    style BP fill:#2196f3,color:#fff
+    style TI fill:#ff9800,color:#fff
+    style RM fill:#4caf50,color:#fff
+    style OM fill:#00bcd4,color:#fff
+    style CD fill:#9c27b0,color:#fff
+    style CB fill:#4caf50,color:#fff
+    style RP fill:#ffc107,color:#000
+    style IA1 fill:#bdbdbd,color:#000
+    style IA2 fill:#bdbdbd,color:#000
 ```
 
 ### 配方图鉴 GUI (recipe\_book.yml)

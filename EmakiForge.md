@@ -7,8 +7,8 @@ EmakiForge 是套件中的锻造系统。它让玩家可以通过收集材料、
 | 项目     | 说明                                              |
 | -------- | ------------------------------------------------- |
 | 插件名   | EmakiForge                                        |
-| 主命令   | `/emakiforge`（别名：`/eforge`、`/ef`）       |
-| 版本     | 2.0.0                                             |
+| 主命令   | `/emakiforge`（别名：`/eforge`、`/ef`）           |
+| 版本     | 2.2.0                                             |
 | 必需依赖 | EmakiCoreLib                                      |
 | 可选依赖 | PlaceholderAPI、MMOItems、NeigeItems、CraftEngine |
 
