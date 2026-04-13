@@ -6,10 +6,10 @@
 
 ## 快速跳转
 
-- [EmakiForge Recipes](EmakiForge-Recipes)
-- [EmakiForge Materials and Blueprints](EmakiForge-Materials-and-Blueprints)
-- [EmakiForge Quality System](EmakiForge-Quality-System)
-- [CoreLib Action System](CoreLib-Action-System)
+- [EmakiForge Recipes](./EmakiForge-Recipes.md)
+- [EmakiForge Materials and Blueprints](./EmakiForge-Materials-and-Blueprints.md)
+- [EmakiForge Quality System](./EmakiForge-Quality-System.md)
+- [CoreLib Action System](./EmakiCoreLib-Action-System.md)
 
 ---
 
@@ -109,7 +109,7 @@
 - Lore 追加
 - 额外广播或品质动作
 
-品质规则的详细配置请看 [EmakiForge Quality System](EmakiForge-Quality-System)。
+品质规则的详细配置请看 [EmakiForge Quality System](./EmakiForge-Quality-System.md)。
 
 ---
 
@@ -185,4 +185,4 @@
 - `failure` 文案尽量直接告诉玩家问题出在哪。
 - 稀有品质广播放在 `success` 或品质动作里，不要放在太早的阶段。
 - 材料效果、品质效果、配方结果效果要分层写，避免全部堆在一个地方难以维护。
-- 需要修改名称和 Lore 时，统一使用 [CoreLib Item Assembly](CoreLib-Item-Assembly) 的规则。
+- 需要修改名称和 Lore 时，统一使用 [CoreLib Item Assembly](./EmakiCoreLib-Item-Assembly.md) 的规则。

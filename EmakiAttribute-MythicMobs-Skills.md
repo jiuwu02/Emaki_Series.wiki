@@ -29,10 +29,14 @@ attribute_damage       (别名)
 
 #### 可用参数
 
-| 参数          | 别名   | 类型   | 必填 | 默认值     | 说明       |
-| ------------- | ------ | ------ | ---- | ---------- | ---------- |
-| `damage`      | `base` | Double | ✅    | 无         | 基础伤害值 |
-| `damage_type` | `type` | String | ❌    | `physical` | 伤害类型ID |
+| 参数                       | 别名                           | 类型    | 必填 | 默认值     | 说明 |
+| -------------------------- | ------------------------------ | ------- | ---- | ---------- | ---- |
+| `damage`                   | `base`                         | Double  | ✅    | 无         | 基础伤害值 |
+| `damage_type`              | `type`                         | String  | ❌    | `physical` | 伤害类型 ID |
+| `allow_critical`           | `critical`                     | Boolean | ❌    | `true`     | 是否允许该次技能伤害进入暴击阶段 |
+| `allow_target_dodge`       | `target_dodge` `allow_dodge` `dodge` | Boolean | ❌    | `false`    | 是否允许目标用 `dodge_chance` 闪避本次伤害 |
+| `calculate_target_defense` | `target_defense` `calculate_defense` `defense` | Boolean | ❌    | `true`     | 是否计算目标防御阶段 |
+| `trigger_mythic_on_damaged` | `trigger_on_damaged` `mythic_on_damaged` | Boolean | ❌    | `false`    | 是否额外派发 synthetic Bukkit 伤害事件，用于触发 MythicMobs 的 `onDamaged` 逻辑 |
 
 #### 使用示例
 
@@ -82,6 +86,14 @@ DragonBreath:
   Skills:
     # 对8格内所有玩家造成35点法术伤害
     - emaki_damage{damage=35;damage_type=spell} @PIR{r=8} ~onTimer:80
+```
+
+**关闭暴击和防御，但允许闪避并触发 onDamaged：**
+```yaml
+SkillDummy:
+  Type: SKELETON
+  Skills:
+    - emaki_damage{damage=18;damage_type=physical;allow_critical=false;calculate_target_defense=false;allow_target_dodge=true;trigger_mythic_on_damaged=true} @target ~onTimer:40
 ```
 
 #### 工作原理
@@ -370,7 +382,7 @@ PhaseBoss:
         - emaki_attribute{resource=health;field=percentage;operator=>;value=70}
 
     # 第二阶段：狂暴（HP 30%~70%）— 高伤害
-    - emaki_damage{damage=40;damage_type=skill} @target ~onTimer:40
+    - emaki_damage{damage=40;damage_type=physical} @target ~onTimer:40
       Conditions:
         - emaki_attribute{resource=health;field=percentage;value=30;value_2=70}
 

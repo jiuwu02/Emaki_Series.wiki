@@ -1,674 +1,827 @@
-# EmakiCoreLib GUI System
+# CoreLib GUI 系统 (GUI System) v3.0.0
 
-GUI 系统是 EmakiCoreLib 提供的可配置自定义背包系统，允许通过 YAML 定义 Minecraft GUI，包括槽位布局、物品渲染、点击处理和声音反馈。
+GUI 系统是 EmakiCoreLib v3.0.0 提供的**可配置自定义背包界面框架**。允许通过 YAML 定义 Minecraft GUI，包括槽位布局、物品渲染、点击处理和声音反馈。
 
-它支持同步与异步两种渲染模式，适合做锻造台、图鉴、兑换、分页菜单等界面。
+## 系统架构
 
-***
+```mermaid
+graph TB
+    subgraph 定义层["模板定义"]
+        YAML["YAML 模板文件<br/>gui/*.yml"]
+        PARSER["GUI 解析器"]
+    end
 
-## 目录
+    subgraph 渲染层["渲染引擎"]
+        SYNC["同步渲染器<br/>(SYNC)"]
+        ASYNC["异步渲染器<br/>(ASYNC)"]
+        CACHE["渲染缓存"]
+    end
 
-- [EmakiCoreLib GUI System](#emakicorelib-gui-system)
-  - [目录](#目录)
-  - [GUI 模板结构](#gui-模板结构)
-    - [顶层字段](#顶层字段)
-    - [slots 槽位配置](#slots-槽位配置)
-    - [virtual\_items 虚拟物品](#virtual_items-虚拟物品)
-      - [虚拟物品字段说明](#虚拟物品字段说明)
-      - [点击音效配置](#点击音效配置)
-    - [text 文字配置](#text-文字配置)
-  - [槽位解析规则](#槽位解析规则)
-  - [槽位类型与点击事件](#槽位类型与点击事件)
-    - [GuiClickType 枚举](#guiclicktype-枚举)
-    - [槽位类型 (type)](#槽位类型-type)
-  - [单槽位配置说明](#单槽位配置说明)
-  - [会话生命周期](#会话生命周期)
-    - [GuiSession 核心状态](#guisession-核心状态)
-    - [GuiSessionHandler 接口](#guisessionhandler-接口)
-  - [渲染管线](#渲染管线)
-    - [同步渲染](#同步渲染)
-    - [异步渲染](#异步渲染)
-  - [实际模板示例](#实际模板示例)
-    - [锻造 GUI (forge\_gui.yml)](#锻造-gui-forge_guiyml)
-    - [配方图鉴 GUI (recipe\_book.yml)](#配方图鉴-gui-recipe_bookyml)
-  - [API 使用方式](#api-使用方式)
-    - [基本用法（同步）](#基本用法同步)
-    - [异步用法](#异步用法)
-    - [动态替换](#动态替换)
-  - [最佳实践](#最佳实践)
-    - [槽位规划建议](#槽位规划建议)
-    - [性能优化](#性能优化)
-    - [安全注意事项](#安全注意事项)
+    subgraph 交互层["交互系统"]
+        CLICK["点击处理器"]
+        SOUND["音效系统"]
+        ACTION["动作触发"]
+    end
 
-***
+    subgraph 会话层["会话管理"]
+        SESSION["GuiSession"]
+        STATE["状态管理"]
+        LIFECYCLE["生命周期钩子"]
+    end
+
+    YAML --> PARSER
+    PARSER --> SYNC & ASYNC
+    SYNC & ASYNC --> CACHE
+    CACHE --> SESSION
+    SESSION --> CLICK
+    CLICK --> SOUND & ACTION
+    ACTION --> LIFECYCLE
+```
+
+### 核心特性
+
+- **声明式定义** - 纯 YAML 配置，无需编写 GUI 代码
+- **虚拟物品系统** - 支持动态文本、条件显示、占位符替换
+- **多种槽位类型** - 输入槽、输出槽、装饰槽、功能按钮等
+- **点击事件处理** - 支持左键/右键/中键/丢弃等操作
+- **同步/异步渲染** - 性能优化选项
+- **会话管理** - 完整的打开/关闭/刷新生命周期
+- **Adventure API** - v3.0.0 全面支持 MiniMessage 富文本
+
+---
 
 ## GUI 模板结构
-
-一个完整的 GUI 模板 YAML 文件包含以下顶层节点：
 
 ### 顶层字段
 
 ```yaml
-id: "forge_gui"                    # 模板唯一标识
-title: "<red>锻造台</red>"          # GUI 标题（支持 MiniMessage 格式）
-rows: 6                            # 行数（1-6，对应 9-54 格）
+# GUI 模板标识
+id: my_gui                    # 唯一 ID
+title: "<gold>我的界面</gold>" # 标题（支持 MiniMessage）
+size: 27                      # 界面大小（必须是 9 的倍数：9/18/27/36/45/54）
+
+# 渲染模式
+render_mode: SYNC             # SYNC（同步）或 ASYNC（异步）
+
+# 默认音效配置
+default_sound:
+  sound: "ui.button.click"   # 点击音效
+  volume: 1.0                 # 音量
+  pitch: 1.0                  # 音调
+
+# 文字配置
+text:
+  prefix: "<gray>[</gray><gold>GUI</gold><gray>]</gray>"  # 消息前缀
+
+# 槽位配置
+slots: { ... }
+
+# 虚拟物品定义
+virtual_items: { ... }
 ```
-
-| 字段            | 类型    | 必填 | 默认值 | 说明                                  |
-| --------------- | ------- | ---- | ------ | ------------------------------------- |
-| `id`            | String  | ✅    | —      | 模板唯一标识符                        |
-| `title`         | String  | ❌    | `""`   | GUI 标题（支持 MiniMessage 颜色代码） |
-| `rows`          | Integer | ✅    | —      | 行数（1\~6，每行 9 格）               |
-| `slots`         | Map     | ✅    | —      | 槽位配置（见下文）                    |
-| `virtual_items` | List    | ❌    | `[]`   | 虚拟物品列表（见下文）                |
-| `text`          | Map     | ❌    | `{}`   | 文字配置（见下文）                    |
-
->   注意：   总格数 = `rows × 9`。例如 `rows: 6` = 54 格（索引 0\~53）。
 
 ### slots 槽位配置
 
-`slots` 是模板的核心部分，将逻辑名称映射到物理槽位索引：
+槽位是 GUI 的核心组成部分，定义了每个格子的行为和外观：
 
 ```yaml
 slots:
-  blueprint_inputs: [10, 11]         # 蓝图输入槽
-  target_item: [13]                   # 目标物品槽
-  required_materials: [19, 20, 21]   # 必需材料槽
-  optional_materials: [28, 29, 30, 31, 32]  # 可选材料槽
-  capacity_display: [22]              # 容量显示槽
-  confirm: [40]                       # 确认按钮槽
-  result_preview: [24]               # 结果预览槽
+  # 格式：位置: 类型或引用
+  "0-8":                     # 顶行边框
+    type: DECORATION         # 装饰槽位
+    item: "minecraft:gray_stained_glass_pane"
+    name: "<gray> </gray>"
+    
+  "10-12":                   # 输入区域
+    type: INPUT              # 输入槽位
+    accept_filter:           # 接受过滤器（可选）
+      - "minecraft:*"        # 接受所有原版物品
+      
+  "13":                      # 功能按钮
+    type: BUTTON             # 按钮类型
+    action: confirm          # 动作标识
+    item: "minecraft:emerald"
+    name: "<green>确认</green>"
+    lore:
+      - "<gray>点击确认操作</gray>"
+      
+  "14":                      # 输出槽
+    type: OUTPUT             # 输出槽位
+    read_only: true          # 只读（不可取出）
+    
+  "15-16":                   # 信息展示
+    type: INFO               # 信息展示槽
+    item: "minecraft:book"
+    name: "<yellow>说明</yellow>"
+    lore_dynamic:            # 动态 Lore（支持占位符）
+      - "<white>当前状态: %status%</white>"
+      - "<white>剩余次数: %count%</white>"
 ```
 
-每个槽位键下的值可以是以下格式之一：
+### virtual_items 虚拟物品
 
-| 格式           | 说明         | 示例                               |
-| -------------- | ------------ | ---------------------------------- |
-| 单个数字       | 单个槽位     | `target_item: [13]`                |
-| 数字列表       | 多个离散槽位 | `required_materials: [19, 20, 21]` |
-| 范围表达式     | 连续范围     | `border: [0-8]` 或 `main: [10-43]` |
-| 字符串 `"all"` | 所有槽位     | `background: all`                  |
-
-
-
-槽位键命名约定：
-
-&#x20;键名为逻辑标识符，供外部代码（如 Forge 的 Recipe.GuiConfig）通过名称引用槽位组。例如 Forge 配方中：
-
-```yaml
-gui:
-  template: "forge_gui"
-  slots:
-    blueprint_inputs: [10, 11]
-    target_item: [13]
-```
-
-### virtual\_items 虚拟物品
-
-定义各槽位中展示的物品及其交互行为。这是模板中最复杂的部分：
+虚拟物品是不会真正存在于背包中的"显示用"物品：
 
 ```yaml
 virtual_items:
-  border:                            # 对应 slots 中定义的键名
-    type: display                    # 槽位类型
-    item: GRAY_STAINED_GLASS_PANE    # 物品材质
-    name: " "                        # 显示名称
-    lore: []                         # 描述（空=无描述）
-    click_action: none               # 点击行为
-
-  blueprint_inputs:
-    type: input                      # 输入槽类型
-    item: AIR                        # 默认为空
-    name: "<yellow>放入蓝图</yellow>"
-    lore:
-      - "<gray>在此处放置锻造蓝图</gray>"
-    click_action: none
-
-  confirm:
-    type: button                     # 按钮类型
-    item: LIME_STAINED_GLASS_PANE
-    name: "<green><bold>确认锻造</bold></green>"
-    lore:
-      - "<gray>点击开始锻造流程</gray>"
-    click_action: confirm            # 自定义动作标识
-
-  result_preview:
-    type: output                     # 输出槽类型
-    item: AIR
-    name: "<gold>预览结果</gold>"
+  border_item:                # 虚拟物品 ID
+    material: "minecraft:gray_stained_glass_pane"
+    display_name: "<dark_gray>█</dark_gray>"
     lore: []
-    click_action: none
+    custom_model_data: null
+    
+  confirm_button:
+    material: "minecraft:LIME_STAINED_GLASS_PANE"
+    display_name: "<green><b>✓ 确认</b></green>"
+    lore:
+      - "<gray>点击以确认操作</gray>"
+      - ""
+      - "<yellow>左键: 确认</yellow>"
+      - "<red>右键: 取消</red>"
+    custom_model_data: null
+    enchant_glow: false       # 是否附魔发光
+    flags: [HIDE_ATTRIBUTES, HIDE_ENCHANTS]  # 物品标志
+    
+  cancel_button:
+    material: "minecraft:RED_STAINED_GLASS_PANE"
+    display_name: "<red><b>✗ 取消</b></red>"
+    lore:
+      - "<gray>点击以取消操作</gray>"
+    custom_model_data: null
 ```
 
 #### 虚拟物品字段说明
 
-| 字段           | 类型            | 必填 | 说明                                          |
-| -------------- | --------------- | ---- | --------------------------------------------- |
-| `type`         | String          | ✅    | 槽位类型（见[槽位类型](#槽位类型与点击事件)） |
-| `item`         | String/Material | ❌    | 物品材质（Material 枚举名或字符串）           |
-| `name`         | String          | ❌    | 物品显示名称（MiniMessage 格式）              |
-| `lore`         | List\<String>   | ❌    | 物品 Lore 描述列表                            |
-| `click_action` | String          | ❌    | 点击动作标识（传递给 Handler 处理）           |
-| `sound`        | Map             | ❌    | 点击音效（按点击类型区分，见下方）            |
-| `data`         | Integer         | ❌    | CustomModelData 值                            |
-| `enchanted`    | Boolean         | ❌    | 是否附魔光效                                  |
+| 字段 | 类型 | 必填 | 说明 |
+| ---- | ---- | ---- | ---- |
+| `material` | String | ✅ | 物品材质（支持 `minecraft:` 前缀） |
+| `display_name` | String | ❌ | 显示名称（MiniMessage 格式） |
+| `lore` | List | ❌ | Lore 列表 |
+| `custom_model_data` | Integer | ❌ | 自定义模型数据 |
+| `enchant_glow` | Boolean | ❌ | 是否显示附魔光效 |
+| `flags` | List | ❌ | 物品标志（HIDE_ATTRIBUTES 等） |
 
 #### 点击音效配置
 
-可以为不同点击类型设置不同的音效：
+可以为不同类型的点击配置不同的音效：
 
 ```yaml
-confirm:
-  type: button
-  item: LIME_STAINED_GLASS_PANE
-  name: "<green>确认</green>"
-  sound:
-    left:                             # 左键点击
-      sound: "minecraft:block.note_block.pling"
-      volume: 1.0
-      pitch: 1.5
-    right:                            # 右键点击
-      sound: "minecraft:block.anvil.use"
-      volume: 0.8
-      pitch: 1.0
-    shift_left:                       # Shift+左键
-      sound: "minecraft:entity.villager.no"
-      volume: 1.0
-      pitch: 0.8
+slots:
+  "13":
+    type: BUTTON
+    sound:
+      left_click:            # 左键点击
+        sound: "ui.button.click"
+        volume: 1.0
+        pitch: 1.2
+      right_click:           # 右键点击
+        sound: "entity.villager.no"
+        volume: 1.0
+        pitch: 0.8
 ```
 
-支持的音效触发键（对应 `GuiClickType` 枚举）：
-
-| 音效键         | 对应点击类型           |
-| -------------- | ---------------------- |
-| `left`         | 左键单击               |
-| `right`        | 右键单击               |
-| `shift_left`   | Shift + 左键           |
-| `shift_right`  | Shift + 右键           |
-| `middle`       | 中键                   |
-| `drop_left`    | Q 键（左键丢弃）       |
-| `drop_right`   | Ctrl+Q（右键丢弃）     |
-| `double_click` | 双击                   |
-| `number_key`   | 数字键 1-9             |
-| `default`      | 未匹配时使用的默认音效 |
-
-### text 文字配置
-
-```yaml
-text:
-  title: "<red>锻造台</red>"
-  subtitle: ""
-  footer: ""
-```
-
-***
+---
 
 ## 槽位解析规则
 
-`SlotParser` 支持三种槽位表达式格式：
+### 位置语法
 
-| 表达式格式     | 解析结果               | 示例                                    |
-| -------------- | ---------------------- | --------------------------------------- |
-| 单个整数       | 包含该索引的单元素列表 | `13` → `[13]`                           |
-| 整数列表       | 直接作为列表           | `[10, 11, 12]` → `[10, 11, 12]`         |
-| 范围表达式     | 展开为连续整数列表     | `[0-8]` → `[0, 1, 2, 3, 4, 5, 6, 7, 8]` |
-| 字符串 `"all"` | 全部 54 格（6 行 GUI） | `all` → `[0, 1, ..., 53]`               |
+支持多种方式指定槽位位置：
 
+```yaml
+# 单个槽位
+"13": { ... }
 
+# 连续范围（使用连字符）
+"0-8": { ... }     # 第 0 到第 8 个槽位
 
-范围表达式语法：
+# 不连续范围（使用逗号）
+"10,12,14,16": { ... }
 
-&#x20;`[起始-结束]`，两端均包含。例如：
+# 混合使用
+"0-3,5,7-8": { ... }
 
-- `[0-8]` → 第一行全部 9 格
-- `[9-17]` → 第二行全部 9 格
-- `[45-53]` → 第六行全部 9 格
+# 特殊位置别名
+"corners": { ... }   # 四角（0,2,6,8 在 3x3 中）
+"edges": { ... }     # 边缘（不含四角）
+"border": { ... }    # 所有边缘
+"center": { ... }    # 中心点
+```
 
-***
+### 填充规则
+
+当多个规则匹配同一槽位时：
+
+1. **具体位置 > 范围 > 别名**
+2. **后定义的覆盖先定义的**
+3. **INPUT/OUTPUT 类型优先于 DECORATION**
+
+---
 
 ## 槽位类型与点击事件
 
 ### GuiClickType 枚举
 
-`GuiClickType` 定义了完整的点击类型集合：
+支持的点击类型：
 
-| 枚举值              | 触发条件     | 说明                 |
-| ------------------- | ------------ | -------------------- |
-| `LEFT_CLICK`        | 左键单击     | 最常见的交互方式     |
-| `RIGHT_CLICK`       | 右键单击     | 通常用于次要操作     |
-| `SHIFT_LEFT_CLICK`  | Shift + 左键 | 快速移动操作         |
-| `SHIFT_RIGHT_CLICK` | Shift + 右键 | 快速移动操作         |
-| `MIDDLE_CLICK`      | 中键点击     | 选取物品材质/复制    |
-| `DROP_LEFT`         | Q 键丢出     | 左键丢弃             |
-| `DROP_RIGHT`        | Ctrl+Q       | 右键丢弃（丢出一组） |
-| `DOUBLE_CLICK`      | 双击         | 快速整理             |
-| `NUMBER_KEY`        | 数字键 1-9   | 切换快捷栏           |
-| `UNKNOWN`           | 其他情况     | 兜底类型             |
+| 枚举值 | 说明 | 触发场景 |
+| ------ | ---- | -------- |
+| `LEFT_CLICK` | 左键单击 | 鼠标左键 |
+| `RIGHT_CLICK` | 右键单击 | 鼠标右键 |
+| `SHIFT_LEFT` | Shift+左键 | 快速移动 |
+| `SHIFT_RIGHT` | Shift+右键 | 快速移动全部 |
+| `MIDDLE_CLICK` | 中键点击 | 选取物品 |
+| `DROP_KEY` | 按 Q 丢弃 | 丢弃键 |
+| `SWAP_WITH_HOTBAR` | 数字键交换 | 与快捷栏交换 |
+| `DOUBLE_CLICK` | 双击 | 快速整理 |
 
 ### 槽位类型 (type)
 
-`type` 字段决定槽位的语义分类，影响 GuiItemBuilder 的构建逻辑和 GuiSessionHandler 的分发策略：
+| 类型 | 用途 | 可放入 | 可取出 | 点击事件 |
+| ---- | ---- | ------ | ------ | -------- |
+| `DECORATION` | 装饰/边框 | ❌ | ❌ | 仅音效 |
+| `INPUT` | 输入槽 | ✅ | ✅ | 自定义 |
+| `OUTPUT` | 输出结果 | ❌ | ✅* | 自定义 |
+| `BUTTON` | 功能按钮 | ❌ | ❌ | 自定义 |
+| `INFO` | 信息展示 | ❌ | ❌ | 仅音效 |
+| `PAGE_PREV` | 上一页 | ❌ | ❌ | 内置翻页 |
+| `PAGE_NEXT` | 下一页 | ❌ | ❌ | 内置翻页 |
+| `CLOSE` | 关闭按钮 | ❌ | ❌ | 关闭界面 |
+| `DYNAMIC` | 动态槽位 | ✅ | ✅ | 高度自定义 |
 
-| type 值   | 用途                   | 典型场景           |
-| --------- | ---------------------- | ------------------ |
-| `display` | 纯装饰物品             | 边框、背景、分隔线 |
-| `input`   | 玩家可放置物品的输入槽 | 材料/蓝图输入区    |
-| `output`  | 结果输出槽             | 成品预览区         |
-| `button`  | 可点击按钮             | 确认/取消/翻页按钮 |
-| `info`    | 信息展示槽             | 容量显示、属性预览 |
+> *注：OUTPUT 默认可取出，可通过 `read_only: true` 设为只读。
 
->   注意：   `type` 字段的实际含义由 `GuiSessionHandler` 的实现决定。GUI 系统本身不强制限制某种类型的行为——它只是一个语义标记，用于帮助 Handler 分发逻辑。
-
-***
+---
 
 ## 单槽位配置说明
 
-单个槽位在系统里会整理成统一配置，实际使用时你主要需要理解以下信息：
+完整的单槽位配置示例：
 
+```yaml
+"13":
+  # === 基础属性 ===
+  type: BUTTON                          # 槽位类型
+  
+  # === 物品外观（静态）===
+  item: "minecraft:emerald"             # 物品材质
+  name: "<green>确认按钮</green>"       # 显示名称
+  lore:                                 # Lore 列表
+    - "<gray>点击确认锻造</gray>"
+    - ""
+    - "<yellow>需要材料:</yellow>"
+    - "<white>- 钻石 x5</white>"
+    - "<white>- 金锭 x10</white>"
+  amount: 1                             # 数量
+  custom_model_data: 1001               # 自定义模型
+  enchant_glow: true                    # 附魔光效
+  flags:                                # 物品标志
+    - HIDE_ATTRIBUTES
+    - HIDE_ENCHANTS
+    - HIDE_PLACED_ON
+    - HIDE_DESTROYS
+    - HIDE_UNBREAKABLE
+  
+  # === 物品外观（动态）===
+  name_dynamic: "<green>%button_text%</green>"  # 动态名称
+  lore_dynamic:                                    # 动态 Lore
+    - "<white>价格: %price% 金币</white>"
+    - "<gray>库存: %stock%</gray>"
+  
+  # === 交互行为 ===
+  action: confirm                       # 动作标识（传递给处理器）
+  left_action: confirm_left             # 左键专用动作
+  right_action: cancel                  # 右键专用动作
+  
+  # === 音效配置 ===
+  sound:
+    left_click:
+      sound: "ui.button.click"
+      volume: 1.0
+      pitch: 1.2
+    right_click:
+      sound: "entity.villager.no"
+      volume: 1.0
+      pitch: 0.8
+  
+  # === 条件显示 ===
+  condition: "%player_level% >= 10"     # 显示条件（不满足则隐藏/替换）
+  fallback_item: "minecraft:BARRIER"    # 条件不满足时的替代物品
+  fallback_name: "<red>锁定</red>"      # 替代名称
+  
+  # === 过滤器（仅 INPUT）===
+  accept_filter:
+    - "minecraft:diamond_*"             # 通配符匹配
+    - "mmoi:weapon_*"                   # MMOItems 物品源
+  deny_filter:
+    - "minecraft:air"                   # 拒绝空气
+```
 
-
-关键方法：
-
-
-
-| 方法                     | 返回值             | 说明                                        |
-| ------------------------ | ------------------ | ------------------------------------------- |
-| `soundFor(GuiClickType)` | `SoundDefinition?` | 根据点击类型查找对应音效，未找到则返回 null |
-| `hasAction()`            | boolean            | 是否配置了点击动作                          |
-| `isInteractive()`        | boolean            | 是否可交互（非 display 类型且有 action）    |
-
-***
+---
 
 ## 会话生命周期
 
-一次完整的 GUI 交互经历以下阶段：
-
-```
-1. 创建请求 (GuiOpenRequest)
-       │
-2. GuiService.open(request) / openAsync(request)
-       │
-3. 创建 GuiSession（注册到 sessions Map）
-       │  ├─ 关闭同一玩家的旧会话（如有）
-       │  └─ 创建新 Inventory（rows × 9 格）
-       │
-4. 渲染填充（同步 or 异步）
-       │  ├─ 同步：直接调用 Renderer.fill()
-       │  └─ 异步：AsyncGuiRenderer 在线程池中预计算 → 回主线程 applyRenderedSlots()
-       │
-5. player.openInventory(session.inventory)
-       │
-6. 【交互循环】玩家点击 → GuiService.onInventoryClick()
-       │  ├─ 取消原生事件（event.setCancelled(true)）
-       │  ├─ 解析 GuiClickType
-       │  ├─ 播放点击音效（playClickSound）
-       │  └─ 分发给 session.handler.onSlotClick(session, event, slot)
-       │
-7. 玩家关闭背包 → GuiService.onInventoryClose()
-       │  ├─ 从 sessions Map 移除
-       │  └─ 调用 session.handler.onClose(session, event)
-       │
-8. 会话销毁
-```
-
 ### GuiSession 核心状态
 
-| 字段           | 说明                              |
-| -------------- | --------------------------------- |
-| `sessionId`    | UUID，唯一标识此次会话            |
-| `ownerPlugin`  | 拥有此 GUI 的插件实例             |
-| `viewer`       | 正在查看此 GUI 的玩家             |
-| `template`     | 关联的 GuiTemplate                |
-| `replacements` | 动态替换映射（运行时注入的数据）  |
-| `inventory`    | Bukkit Inventory 实例（GUI 本体） |
-| `handler`      | GuiSessionHandler 回调接口        |
+```java
+public class GuiSession {
+    private UUID playerId;              // 玩家 ID
+    private String guiId;               // GUI 模板 ID
+    private Inventory inventory;        // Bukkit Inventory 对象
+    private Map<Integer, Object> state; // 会话状态数据
+    private long openTime;              // 打开时间戳
+    private boolean active;             // 是否活跃
+}
+```
 
 ### GuiSessionHandler 接口
 
-你可以把 `GuiSessionHandler` 理解成“这个 GUI 的交互回调入口”。它通常负责：
+自定义 GUI 行为需要实现此接口：
 
-- 处理玩家点击了哪个逻辑槽位
-- 决定是否刷新某些槽位
-- 在关闭 GUI 时回收临时数据
-- 把 GUI 行为转交给业务模块
+```java
+public interface GuiSessionHandler {
+    /**
+     * GUI 打开时调用
+     */
+    void onOpen(GuiSession session);
+    
+    /**
+     * GUI 关闭时调用
+     */
+    void onClose(GuiSession session);
+    
+    /**
+     * 槽位点击时调用
+     */
+    void onClick(GuiSession session, int slot, GuiClickType clickType);
+    
+    /**
+     * 内容变化时调用（输入/输出槽位物品变更）
+     */
+    void onContentChange(GuiSession session);
+    
+    /**
+     * 定时刷新（可选实现）
+     */
+    default void onTick(GuiSession session) {}
+}
+```
 
-如果你只是配置模板，不需要深入关心接口细节；需要做二次开发时，请看 [EmakiCoreLib API](EmakiCoreLib-API)。
+### 生命周期流程
 
-***
+```mermaid
+sequenceDiagram
+    participant Player as 玩家
+    participant API as GUI API
+    participant Handler as SessionHandler
+    participant Inv as Inventory
+    
+    Player->>API: 打开 GUI
+    API->>API: 创建 GuiSession
+    API->>Handler: onOpen(session)
+    Handler->>Inv: 初始渲染
+    Inv-->>Player: 显示 GUI
+    
+    loop 每次点击
+        Player->>Inv: 点击槽位
+        Inv->>API: 点击事件
+        API->>Handler: onClick(session, slot, click)
+        Handler->>Handler: 处理逻辑
+        Handler->>Inv: 更新界面（如需要）
+    end
+    
+    Player->>Inv: 关闭 GUI
+    Inv->>API: 关闭事件
+    API->>Handler: onClose(session)
+    API->>API: 清理会话数据
+```
+
+---
 
 ## 渲染管线
 
-### 同步渲染
+### 同步渲染 (SYNC)
 
-默认模式。在 Bukkit 主线程上直接执行：
+默认模式，在主线程中立即渲染。
 
-适合：
+**优点：**
+- ✅ 可以安全访问 Bukkit API
+- ✅ 数据一致性有保障
+- ✅ 实现简单
 
-- 简单菜单
-- 物品数量不多的 GUI
-- 不需要外部查询的数据面板
+**缺点：**
+- ⚠️ 可能造成主线程卡顿（复杂 GUI 时）
 
+**适用场景：**
+- 简单 GUI（< 30 槽位）
+- 需要实时访问玩家数据的界面
+- 低频使用的界面
 
+### 异步渲染 (ASYNC)
 
-适用场景：
+在独立线程中预渲染，完成后应用到主线程。
 
-&#x20;槽位数量少、物品构建简单、无需复杂计算的 GUI。
+**优点：**
+- ✅ 不阻塞主线程
+- ✅ 复杂 GUI 流畅度高
+- ✅ 支持缓存机制
 
-### 异步渲染
+**缺点：**
+- ⚠️ 不能在渲染过程中访问 Bukkit API
+- ⚠️ 实现复杂度较高
+- ⚠️ 可能存在短暂的数据不一致
 
-通过 `openAsync()` 启动。使用 `AsyncGuiRenderer` 在独立线程池中预计算所有 ItemStack，完成后切回主线程写入 Inventory：
+**适用场景：**
+- 复杂 GUI（> 30 槽位或有大量动态内容）
+- 高频使用的界面
+- 需要高性能的场景
 
+**启用方法：**
+```yaml
+render_mode: ASYNC
 
+# 异步配置（可选）
+async_config:
+  cache_enabled: true           # 启用渲染缓存
+  cache_ttl_seconds: 30         # 缓存有效期（秒）
+  max_cache_size: 100           # 最大缓存数量
+  preload: true                 # 预加载常用页面
+```
 
-适用场景：
-
-
-
-- 大型 GUI（54 格全填充）
-- 物品构建涉及 PDC 读取/复杂数据组装
-- 需要联网查询外部数据来生成物品
-- 需要保持主线程响应性
-
-
-
-性能优势：
-
-&#x20;异步预计算不会阻塞主线程，玩家打开 GUI 时几乎无延迟感知。
-
-***
+---
 
 ## 实际模板示例
 
-以下是项目中实际使用的两个 GUI 模板文件。
-
-### 锻造 GUI (forge\_gui.yml)
-
-这是 EmakiForge 锻造系统的主界面，共 6 行 54 格：
+### 锻造 GUI (forge_gui.yml)
 
 ```yaml
 id: forge_gui
-title: "<red>锻造台</red>"
-rows: 6
+title: "<gold>⚒ 锻造台</gold>"
+size: 54
+render_mode: SYNC
 
-slots:
-  border_top: [0-8]
-  border_bottom: [45-53]
-  border_left: [0, 9, 18, 27, 36, 45]
-  border_right: [8, 17, 26, 35, 44, 53]
-  inner_area: [10-16, 19-25, 28-34, 37-43]
-
-  blueprint_inputs: [10, 11]
-  target_item: [13]
-  required_materials: [19, 20, 21]
-  optional_materials: [28, 29, 30, 31, 32]
-  capacity_display: [22]
-  confirm: [40]
-  result_preview: [24]
-
-virtual_items:
-  border_top:
-    type: display
-    item: GRAY_STAINED_GLASS_PANE
-    name: " "
-    click_action: none
-
-  border_bottom:
-    type: display
-    item: GRAY_STAINED_GLASS_PANE
-    name: " "
-    click_action: none
-
-  border_left:
-    type: display
-    item: GRAY_STAINED_GLASS_PANE
-    name: " "
-    click_action: none
-
-  border_right:
-    type: display
-    item: GRAY_STAINED_GLASS_PANE
-    name: " "
-    click_action: none
-
-  inner_area:
-    type: display
-    item: LIGHT_GRAY_STAINED_GLASS_PANE
-    name: " "
-    click_action: none
-
-  blueprint_inputs:
-    type: input
-    item: AIR
-    name: "<yellow>放入蓝图</yellow>"
-    lore:
-      - "<gray>在此处放置锻造蓝图</gray>"
-    click_action: none
-
-  target_item:
-    type: input
-    item: AIR
-    name: "<yellow>目标物品</yellow>"
-    lore:
-      - "<gray>放入需要锻造的基础物品</gray>"
-    click_action: none
-
-  required_materials:
-    type: input
-    item: AIR
-    name: "<yellow>必需材料</yellow>"
-    lore:
-      - "<gray>放入锻造所需材料</gray>"
-    click_action: none
-
-  optional_materials:
-    type: input
-    item: AIR
-    name: "<green>可选材料</green>"
-    lore:
-      - "<gray>放入额外材料以提升品质</gray>"
-    click_action: none
-
-  capacity_display:
-    type: info
-    item: EXP_BOTTLE
-    name: "<aqua>锻造容量</aqua>"
-    lore:
-      - "<gray>当前容量: %capacity%</gray>"
-      - "<gray>需求容量: %required%</gray>"
-    click_action: none
-
-  confirm:
-    type: button
-    item: LIME_STAINED_GLASS_PANE
-    name: "<green><bold>确认锻造</bold></green>"
-    lore:
-      - "<gray>点击开始锻造流程</gray>"
-    click_action: confirm
-    sound:
-      left:
-        sound: "minecraft:block.note_block.pling"
-        volume: 1.0
-        pitch: 1.5
-
-  result_preview:
-    type: output
-    item: AIR
-    name: "<gold>预览结果</gold>"
-    lore: []
-    click_action: none
-
-text:
-  title: "<red>锻造台</red>"
-  subtitle: ""
-  footer: ""
-```
-
-
-
-布局示意（6×9 = 54 格）：
-
-
-
-```mermaid
-graph TB
-    subgraph Row1["Row 1 (slots 0-8)"]
-        BT["border_top<br/>■■■■■■■■■"]
-    end
-    
-    subgraph Row2_3["Rows 2-4 (slots 9-26)"]
-        BL1["border_left ■"]
-        BP["蓝图输入<br/>(10,11)"]
-        TI["目标物品<br/>(13)"]
-        RM["必需材料<br/>(19,20,21)"]
-        IA1["inner_area"]
-        BR1["border_right ■"]
-        CD["容量显示<br/>(22)"]
-    end
-    
-    subgraph Row5["Row 5 (slots 27-44)"]
-        BL2["border_left ■"]
-        OM["可选材料区域<br/>(28-32)"]
-        IA2["inner_area"]
-        BR2["border_right ■"]
-        CB["确认按钮<br/>(40)"]
-        RP["预览结果<br/>(24)"]
-    end
-    
-    subgraph Row6["Row 6 (slots 45-53)"]
-        BB["border_bottom<br/>■■■■■■■■■"]
-    end
-    
-    Row1 --> Row2_3
-    Row2_3 --> Row5
-    Row5 --> Row6
-    
-    style BT fill:#9e9e9e,color:#fff
-    style BB fill:#9e9e9e,color:#fff
-    style BL1 fill:#9e9e9e,color:#fff
-    style BL2 fill:#9e9e9e,color:#fff
-    style BR1 fill:#9e9e9e,color:#fff
-    style BR2 fill:#9e9e9e,color:#fff
-    style BP fill:#2196f3,color:#fff
-    style TI fill:#ff9800,color:#fff
-    style RM fill:#4caf50,color:#fff
-    style OM fill:#00bcd4,color:#fff
-    style CD fill:#9c27b0,color:#fff
-    style CB fill:#4caf50,color:#fff
-    style RP fill:#ffc107,color:#000
-    style IA1 fill:#bdbdbd,color:#000
-    style IA2 fill:#bdbdbd,color:#000
-```
-
-### 配方图鉴 GUI (recipe\_book.yml)
-
-用于浏览已解锁配方的图鉴界面：
-
-```yaml
-id: recipe_book
-title: "<light_purple>锻造图鉴</light_purple>"
-rows: 4
-
-slots:
-  border: [0-8, 27-35]
-  content: [9-26]
-  prev_page: [36]
-  next_page: [44]
+default_sound:
+  sound: "ui.button.click"
+  volume: 1.0
+  pitch: 1.0
 
 virtual_items:
   border:
-    type: display
-    item: PURPLE_STAINED_GLASS_PANE
-    name: " "
-    click_action: none
-
-  content:
-    type: display
-    item: AIR
-    name: "<gray>%recipe_name%</gray>"
+    material: "minecraft:gray_stained_glass_pane"
+    display_name: "<dark_gray>█</dark_gray>"
+  input_bg:
+    material: "minecraft:white_stained_glass_pane"
+    display_name: "<gray>放入基础装备</gray>"
+  output_bg:
+    material: "minecraft:green_stained_glass_pane"
+    display_name: "<gray>锻造结果</gray>"
+  confirm_btn:
+    material: "minecraft:LIME_STAINED_GLASS_PANE"
+    display_name: "<green><b>✓ 开始锻造</b></green>"
     lore:
-      - "<gray>%recipe_description%</gray>"
-    click_action: view_recipe
-    sound:
-      left:
-        sound: "minecraft:item.book.page_turn"
-        volume: 0.8
-        pitch: 1.0
+      - "<gray>检查材料后开始锻造</gray>"
+  preview_btn:
+    material: "minecraft:BOOK"
+    display_name: "<yellow>📋 预览</yellow>"
+    lore:
+      - "<gray>查看锻造详情</gray>"
 
-  prev_page:
-    type: button
-    item: ARROW
-    name: "<yellow>上一页</yellow>"
-    click_action: prev_page
-
-  next_page:
-    type: button
-    item: ARROW
-    name: "<yellow>下一页</yellow>"
-    click_action: next_page
-
-text:
-  title: "<light_purple>锻造图鉴</light_purple>"
-  subtitle: "<gray>第 %page% 页 / 共 %total_pages% 页</gray>"
-  footer: ""
+slots:
+  # 顶行边框
+  "0-8":
+    type: DECORATION
+    item_ref: border
+    
+  # 底行边框
+  "45-53":
+    type: DECORATION
+    item_ref: border
+    
+  # 侧边边框
+  "9,17,18,26,36,44":
+    type: DECORATION
+    item_ref: border
+    
+  # 输入槽：基础装备
+  "19":
+    type: INPUT
+    item_ref: input_bg
+    accept_filter:
+      - "minecraft:*"
+      - "mmoi:*"
+      - "ia:*"
+      
+  # 材料输入槽 1-4
+  "20-23":
+    type: INPUT
+    item_ref: input_bg
+    accept_filter:
+      - "minecraft:*"
+      
+  # 预览信息区
+  "24-25":
+    type: INFO
+    item: "minecraft:PAPER"
+    name_dynamic: "%preview_name%"
+    lore_dynamic:
+      - "<gray>品质: <aqua>%quality_name%</aqua></gray>"
+      - "<gray>成功率: <green>%success_rate%</green>%</gray>"
+      - ""
+      - "<yellow>属性加成:</yellow>"
+      - "%attribute_preview%"
+      
+  # 输出槽
+  "25":
+    type: OUTPUT
+    read_only: true
+    item_ref: output_bg
+    
+  # 功能按钮
+  "30":
+    type: BUTTON
+    item_ref: preview_btn
+    action: preview
+    
+  "31":
+    type: BUTTON
+    item_ref: confirm_btn
+    action: forge_start
+    condition: "%can_forge% == true"
+    fallback_item: "minecraft:RED_STAINED_GLASS_PANE"
+    fallback_name: "<red>材料不足</red>"
+    
+  "40":
+    type: BUTTON
+    item: "minecraft:ARROW"
+    name: "<gray>← 返回</gray>"
+    action: back
+    
+  # 图鉴按钮
+  "41":
+    type: BUTTON
+    item: "minecraft:KNOWLEDGE_BOOK"
+    name: "<aqua>📖 图鉴</aqua>"
+    action: recipe_book
 ```
 
-***
+### 配方图鉴 GUI (recipe_book_gui.yml)
+
+```yaml
+id: recipe_book_gui
+title: "<aqua>📖 锻造图鉴</aqua>"
+size: 54
+render_mode: ASYNC
+
+async_config:
+  cache_enabled: true
+  cache_ttl_seconds: 60
+
+virtual_items:
+  page_prev:
+    material: "minecraft:ARROW"
+    display_name: "<gray>◀ 上一页</gray>"
+  page_next:
+    material: "minecraft:ARROW"
+    display_name: "<gray>下一页 ▶</gray>"
+  locked_recipe:
+    material: "minecraft:GRAY_DYE"
+    display_name: "<dark_gray>???</dark_gray>"
+    lore:
+      - "<gray>未解锁</gray>"
+  unlocked_recipe:
+    material: "minecraft:GREEN_DYE"
+    display_name: "<green>✓ 已解锁</green>"
+
+slots:
+  # 边框
+  "0-8,45-53":
+    type: DECORATION
+    item: "minecraft:black_stained_glass_pane"
+    name: " "
+    
+  # 分页控制
+  "48":
+    type: PAGE_PREV
+    item_ref: page_prev
+    
+  "50":
+    type: PAGE_NEXT
+    item_ref: page_next
+    
+  # 页码显示
+  "49":
+    type: INFO
+    item: "minecraft:BOOK"
+    name_dynamic: "<gray>第 %page% / %total_pages% 页</gray>"
+    
+  # 配方列表区域（动态填充）
+  "9-44":
+    type: DYNAMIC
+    # 由代码动态填充已解锁的配方
+```
+
+---
 
 ## API 使用方式
 
 ### 基本用法（同步）
 
-同步打开适合小型 GUI 和轻量级面板。通常的使用思路是：
+```java
+// 打开一个简单的 GUI
+GuiManager guiManager = EmakiCoreLib.getApi().getGuiManager();
 
-1. 选定一个模板。
-2. 准备好本次打开需要的替换数据。
-3. 交给 GUI 服务在主线程直接渲染并打开。
+// 打开 GUI（使用默认处理器）
+guiManager.open(player, "my_gui");
 
-需要具体接口签名时，请看 [EmakiCoreLib API](EmakiCoreLib-API)。
+// 打开 GUI 并传入初始状态
+Map<String, Object> initialState = new HashMap<>();
+initialState.put("targetPlayer", target.getName());
+initialState.put("amount", 100);
+
+guiManager.open(player, "my_gui", initialState);
+
+// 使用自定义处理器
+guiManager.open(player, "my_gui", initialState, new MyCustomHandler());
+```
 
 ### 异步用法
 
-异步打开适合大界面、复杂物品渲染和外部数据参与的场景。推荐做法是：
+```java
+// 异步打开（适合复杂 GUI）
+CompletableFuture<GuiSession> future = guiManager.openAsync(
+    player,
+    "complex_gui",
+    initialState
+);
 
-1. 异步准备好展示数据。
-2. 让 GUI 系统完成预渲染。
-3. 回主线程把 Inventory 真正打开给玩家。
+future.thenAccept(session -> {
+    // GUI 已成功打开
+    System.out.println("GUI opened for " + player.getName());
+}).exceptionally(ex -> {
+    // 打开失败
+    ex.printStackTrace();
+    return null;
+});
+```
 
 ### 动态替换
 
-在打开 GUI 时可以传入动态数据，用于在渲染时替换模板中的占位符：
+在运行时修改 GUI 内容：
 
-典型替换值包括：
+```java
+GuiSession session = guiManager.getSession(player);
 
-- 当前页码
-- 玩家余额
-- 当前容量与需求容量
-- 配方名称、描述、品质或预览结果
+if (session != null) {
+    // 替换某个槽位的物品
+    session.setItem(13, customItemStack);
+    
+    // 更新动态文本
+    session.updateDynamicText(24, Map.of(
+        "player_name", player.getName(),
+        "balance", economy.getBalance(player)
+    ));
+    
+    // 强制刷新整个界面
+    session.refresh();
+}
+```
 
-这些替换值会在 `GuiItemBuilder` 构建物品时被应用到 `name` 和 `lore` 字段中。
-
-***
+---
 
 ## 最佳实践
 
 ### 槽位规划建议
 
-1.   边框先行：   先用 `display` 类型的玻璃板围好边框，再规划内部功能区
-2.   功能分区：   将输入区、输出区、信息区、按钮区分开布置，符合直觉
-3.   留白：   不必填满每一格，适当的留白让界面更清晰
-4.   一致性：   相同功能的槽位使用相同的视觉风格
+**1. 使用标准布局：**
+
+```
+标准 54 格布局：
+┌─────────────────────────────────┐
+│ 0  1  2  3  4  5  6  7  8 │ ← 标题栏/边框
+│ 9 10 11 12 13 14 15 16 17 │ ← 内容区上
+│18 19 20 21 22 23 24 25 26 │ ← 主内容区
+│27 28 29 30 31 32 33 34 35 │ ← 主内容区下
+│36 37 38 39 40 41 42 43 44 │ ← 内容区底
+│45 46 47 48 49 50 51 52 53 │ ← 底部栏/导航
+└─────────────────────────────────┘
+```
+
+**2. 功能分区明确：**
+
+- **顶部**：标题、返回按钮
+- **中间**：主要内容（输入/输出/信息）
+- **底部**：确认/取消/分页导航
+- **四周**：装饰边框
 
 ### 性能优化
 
-1.   大型 GUI 使用异步渲染：   54 格全填充且物品构建复杂时，优先使用 `openAsync()`
-2.   缓存模板对象：   `GuiTemplateParser.parse()` 结果应缓存复用，不要每次打开都重新解析
-3.   避免频繁刷新：   不要在每次点击后重建整个 Inventory，尽量只更新变化的槽位
-4.   轻量级音效：   音效配置保持简洁，避免复杂的条件判断
+**1. 减少动态内容：**
+
+```yaml
+# 好的做法：静态内容 + 少量关键动态字段
+"13":
+  name: "<green>确认</green>"           # 静态
+  lore_dynamic:                           # 只有数值是动态的
+    - "<white>费用: %cost%</white>"       # 这一行动态即可
+
+# 不好的做法：所有内容都动态
+"13":
+  name_dynamic: "%button_name%"           # 名称也动态
+  lore_dynamic:                           # 全部 Lore 都动态
+    - "%line_1%"
+    - "%line_2%"
+    - ...
+```
+
+**2. 使用异步渲染 + 缓存：**
+
+```yaml
+# 对于复杂的图鉴类 GUI
+render_mode: ASYNC
+async_config:
+  cache_enabled: true
+  cache_ttl_seconds: 120    # 缓存 2 分钟
+```
+
+**3. 批量更新而非逐个刷新：**
+
+```java
+// 好的做法：收集所有变更后一次性刷新
+session.batchUpdate(updates -> {
+    updates.setItem(19, item1);
+    updates.setItem(20, item2);
+    updates.updateDynamicText(24, data);
+});
+
+// 不好的做法：每次变更都刷新
+session.setItem(19, item1);  // 自动触发刷新
+session.setItem(20, item2);  // 又触发一次刷新
+```
 
 ### 安全注意事项
 
-1.   始终取消点击事件：   `GuiService` 已自动处理（`event.setCancelled(true)`），但自定义 Handler 中也应注意
-2.   验证会话有效性：   在 `onSlotClick` 中检查 session 和 slot 是否有效
-3.   清理资源：   在 `onClose` 中释放临时资源（临时数据、定时任务等）
-4.   防止重复提交：   对于确认类按钮，添加防抖机制（cooldown）
+**1. 验证输入物品：**
 
+```java
+@Override
+public void onClick(GuiSession session, int slot, GuiClickType clickType) {
+    if (slot == 19) {  // 输入槽
+        ItemStack item = session.getInventory().getItem(slot);
+        if (item == null || item.getType() == Material.AIR) {
+            return;  // 忽略空物品
+        }
+        
+        // 验证物品是否合法
+        if (!isValidInput(item)) {
+            player.sendMessage("<red>无效的输入物品!</red>");
+            return;
+        }
+    }
+}
+```
+
+**2. 防止重复点击：**
+
+```java
+private final Set<UUID> cooldownPlayers = new HashSet<>();
+
+@Override
+public void onClick(GuiSession session, int slot, GuiClickType clickType) {
+    UUID playerId = session.getPlayerId();
+    
+    if (cooldownPlayers.contains(playerId)) {
+        return;  // 冷却中，忽略点击
+    }
+    
+    cooldownPlayers.add(playerId);
+    Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        cooldownPlayers.remove(playerId);
+    }, 10L);  // 0.5 秒冷却
+    
+    // 处理点击...
+}
+```
+
+**3. 及时清理资源：**
+
+```java
+@Override
+public void onClose(GuiSession session) {
+    // 清理临时数据
+    session.getState().clear();
+    
+    // 取消定时任务
+    cancelTasks(session.getPlayerId());
+    
+    // 保存必要的状态（如果需要）
+    saveStateIfNeeded(session);
+}
+```
+
+---
+
+## 相关文档
+
+- [动作系统](./EmakiCoreLib-Action-System.md)
+- [物品源](./EmakiCoreLib-Item-Sources.md)
+- [Forge GUI](./EmakiForge-GUI-System.md)
+- [Strengthen GUI](./EmakiStrengthen-GUI.md)

@@ -2,7 +2,7 @@
 
 > **面向读者：** 插件开发者、需要集成锻造系统的人员
 >
-> 如果你只是想配置配方或调整品质，请查看[使用文档](EmakiForge)。本页包含代码接口和技术实现细节。
+> 如果你只是想配置配方或调整品质，请查看[使用文档](./EmakiForge.md)。本页包含代码接口和技术实现细节。
 
 ## 插件入口
 
@@ -153,7 +153,7 @@ Forge 不是完全自足的扩展系统，它依赖 CoreLib 的多个子系统�
 - **外部物品源** - 依赖 CoreLib 的 `ItemSourceService`
 - **动作反馈** - 依赖 CoreLib 的动作系统
 
-因此进行二次开发时，通常需要同时阅读 [EmakiCoreLib API](EmakiCoreLib-API) 文档。
+因此进行二次开发时，通常需要同时阅读 [EmakiCoreLib API](./EmakiCoreLib-API.md) 文档。
 
 ## 实际应用示例
 

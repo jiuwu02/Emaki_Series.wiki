@@ -5,7 +5,7 @@
 - [首页](./Home.md)
 - [快速开始](./Getting-Started.md)
 
-## EmakiCoreLib
+## EmakiCoreLib v3.0.0
 
 ### 使用文档
 
@@ -28,7 +28,7 @@
 
 - [API 文档](./EmakiCoreLib-API.md)
 
-## EmakiAttribute
+## EmakiAttribute v3.0.0
 
 ### 使用文档
 
@@ -54,7 +54,7 @@
 
 - [API 文档](./EmakiAttribute-API.md)
 
-## EmakiForge
+## EmakiForge v3.0.0
 
 ### 使用文档
 
@@ -76,7 +76,7 @@
 
 - [API 文档](./EmakiForge-API.md)
 
-## EmakiStrengthen
+## EmakiStrengthen v3.0.0
 
 ### 使用文档
 

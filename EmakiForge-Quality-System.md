@@ -1,272 +1,583 @@
-# EmakiForge 品质系统
+# Forge 品质系统 (Quality System) v3.0.0
 
-品质系统(Quality System)为锻造结果引入了 **随机品质等级(Tier)** 机制。每次锻造会根据权重随机 roll 出一个品质，不同品质对应不同的倍率(multiplier)，影响最终成品的属性加成、名称前缀和特殊动作。
+品质系统是 EmakiForge v3.0.0 的**核心随机性机制**，为锻造产出提供品质等级划分。不同品质等级决定物品的属性加成倍率、特殊效果和视觉表现。
+
+## 系统架构
+
+```mermaid
+graph TB
+    subgraph 触发层["锻造触发"]
+        FORGE_START["开始锻造"]
+        ROLL["品质掷骰"]
+    end
+
+    subgraph 品质等级["Quality Tiers (5级)"]
+        COMMON["普通<br/>COMMON"]
+        UNCOMMON["优秀<br/>UNCOMMON"]
+        RARE["稀有<br/>RARE"]
+        EPIC["史诗<br/>EPIC"]
+        LEGENDARY["传说<br/>LEGENDARY"]
+    end
+
+    subgraph 计算层["概率计算"]
+        BASE_RATE["基础概率"]
+        MODIFIER["概率修正器"]
+        PITY["保底系统"]
+        LUCK["幸运影响"]
+    end
+
+    subgraph 输出层["品质效果"]
+        MULTIPLIER["属性倍率"]
+        EFFECTS["特殊效果"]
+        VISUAL["视觉表现"]
+        NAME["名称前缀"]
+    end
+
+    FORGE_START --> ROLL
+    ROLL --> BASE_RATE & MODIFIER & PITY & LUCK
+    BASE_RATE & MODIFIER & PITY & LUCK --> COMMON & UNCOMMON & RARE & EPIC & LEGENDARY
+    COMMON & UNCOMMON & RARE & EPIC & LEGENDARY --> MULTIPLIER & EFFECTS & VISUAL & NAME
+```
+
+### 核心特性
+
+- **5 级品质体系** - 普通/优秀/稀有/史诗/传说
+- **可配置概率** - 每个等级独立配置基础概率
+- **保底机制** - 连续低品质后提升高品质概率
+- **幸运影响** - 玩家幸运属性影响品质结果
+- **品质倍率** - 不同品质对应不同的属性倍率
+- **视觉效果** - 品质对应的名称颜色和发光效果
 
 ---
 
-## 目录
+## 品质等级定义
 
-- [EmakiForge 品质系统](#emakiforge-品质系统)
-  - [目录](#目录)
-  - [品质配置结构](#品质配置结构)
-    - [QualityTier — 品质等级](#qualitytier--品质等级)
-  - [全局配置 (config.yml)](#全局配置-configyml)
-    - [tiers 品质池](#tiers-品质池)
-    - [default\_tier 默认品质](#default_tier-默认品质)
-    - [guarantee 保底机制](#guarantee-保底机制)
-    - [item\_meta 品质元数据](#item_meta-品质元数据)
-  - [配方级覆盖](#配方级覆盖)
-  - [品质计算流程](#品质计算流程)
-  - [品质在装配中的使用](#品质在装配中的使用)
-
----
-
-## 品质配置结构
-
-品质系统最终会根据以下配置项工作：
-
-
-### QualityTier — 品质等级
-
-每个品质等级至少需要以下信息：
-
-
-| 字段         | 类型   | 说明                                          |
-| ------------ | ------ | --------------------------------------------- |
-| `name`       | String | 品质名称（如 "平庸"、"精良"、"无暇"、"完美"） |
-| `weight`     | int    | **权重值**（必须 > 0），数值越大越容易被选中  |
-| `multiplier` | double | **倍率**，应用于属性值的乘法系数              |
-
-**字符串格式：** `"名称-权重-倍率"`，例如：
-- `"普通-100-1.0"` → name=普通, weight=100, multiplier=1.0x
-- `"完美-1-1.2"` → name=完美, weight=1, multiplier=1.2x
-- `"有缺-10-0.95"` → name=有缺, weight=10, multiplier=0.95x
-
----
-
-## 全局配置 (config.yml)
-
-品质系统的主配置位于 EmakiForge 的 `config.yml` 中：
-
-### tiers 品质池
+### 默认品质配置
 
 ```yaml
 quality:
+  enabled: true
+  
+  # 品质等级定义
   tiers:
-    - "平庸-60-1.0"       # 60% 概率，1.0x 倍率
-    - "精良-30-1.05"      # 30% 概率，1.05x 倍率
-    - "有缺-10-0.95"      # 10% 概率，0.95x 倍率（减益品质）
-    - "优质-5-1.1"        # 5% 概率，1.1x 倍率
-    - "无暇-2-1.15"       # 2% 概率，1.15x 倍率
-    - "完美-1-1.2"        # 1% 概率，1.2x 倍率
+    common:                    # 普通（1级）
+      id: 1
+      name: "<white>普通</white>"
+      name_prefix: ""          # 无前缀
+      color: "<white>"
+      hex_color: "#FFFFFF"
+      chance: 50.0             # 基础概率 50%
+      multiplier: 1.0           # 属性倍率 100%
+      glow: false               # 不发光
+      special_effects: []       # 无特殊效果
+      
+    uncommon:                  # 优秀（2级）
+      id: 2
+      name: "<green>优秀</green>"
+      name_prefix: "<green>【优秀】</green> "
+      color: "<green>"
+      hex_color: "#55FF55"
+      chance: 25.0             # 基础概率 25%
+      multiplier: 1.2           # 属性倍率 120%
+      glow: false
+      special_effects: []
+      
+    rare:                      # 稀有（3级）
+      id: 3
+      name: "<aqua>稀有</aqua>"
+      name_prefix: "<aqua>【稀有】</aqua> "
+      color: "<aqua>"
+      hex_color: "#55FFFF"
+      chance: 15.0             # 基础概率 15%
+      multiplier: 1.5           # 属性倍率 150%
+      glow: true                # 发光
+      glow_color: "#55FFFF"
+      special_effects:
+        - "bonus_attribute"     # 额外属性槽位 +1
+        
+    epic:                      # 史诗（4级）
+      id: 4
+      name: "<light_purple>史诗</light_purple>"
+      name_prefix: "<light_purple>【史诗】</light_purple> "
+      color: "<light_purple>"
+      hex_color: "#AA00FF"
+      chance: 8.0              # 基础概率 8%
+      multiplier: 2.0           # 属性倍率 200%
+      glow: true
+      glow_color: "#AA00FF"
+      special_effects:
+        - "bonus_attribute"     # 额外属性槽位 +2
+        - "random_enchant"      # 随机附魔
+        
+    legendary:                 # 传说（5级）
+      id: 5
+      name: "<gold>传说</gold>"
+      name_prefix: "<gold>【✦传说✦】</gold> "
+      color: "<gold>"
+      hex_color: "#FFAA00"
+      chance: 2.0              # 基础概率 2%
+      multiplier: 3.0           # 属性倍率 300%
+      glow: true
+      glow_color: "#FFAA00"
+      animation: PULSE          # 脉冲动画
+      special_effects:
+        - "bonus_attribute"     # 额外属性槽位 +3
+        - "random_enchant"      # 随机高级附魔
+        - "unique_skill"        # 唯一技能
 ```
 
-**概率计算方式：** 权重总和 = 60+30+10+5+2+1 = **108**
+### 品质对比表
 
-| 品质 | 权重 | 实际概率 | 倍率  | 含义     |
-| ---- | ---- | -------- | ----- | -------- |
-| 平庸 | 60   | 55.6%    | 1.0x  | 普通     |
-| 精良 | 30   | 27.8%    | 1.05x | 轻微提升 |
-| 有缺 | 10   | 9.3%     | 0.95x | 轻微减益 |
-| 优质 | 5    | 4.6%     | 1.1x  | 较好     |
-| 无暇 | 2    | 1.9%     | 1.15x | 稀有     |
-| 完美 | 1    | 0.9%     | 1.2x  | 极其稀有 |
-
-### default_tier 默认品质
-
-```yaml
-quality:
-  default_tier: "平庸"
-```
-
-当品质 roll 失败或无法确定品质时使用的回退品质。
-
-### guarantee 保底机制
-
-保底机制确保玩家在连续多次未获得高品质后，必定获得一个不低于指定等级的品质。
-
-```yaml
-quality:
-  guarantee:
-    enabled: true               # 是否启用保底
-    threshold: 60                # 保底阈值（重试次数上限）
-    minimum: "无暇"              # 保底最低保证品质
-```
-
-**保底算法：**
-
-```mermaid
-flowchart TD
-    A["1. 正常按权重 roll 一个品质"] --> B{"2. roll 出的品质<br/>低于 minimum？<br/>或在 threshold 次内<br/>一直 roll 出低品质？"}
-    
-    B -->|"是"| C["3. 触发保底：<br/>直接返回 minimum 对应的 QualityTier"]
-    B -->|"否"| D["使用正常 roll 的结果"]
-    
-    C --> E["4. 重试计数器归零"]
-    D --> E
-    
-    style A fill:#e3f2fd
-    style B fill:#fff9c4
-    style C fill:#ffcdd2
-    style D fill:#c8e6c9
-    style E fill:#f3e5f5
-```
-
-> **注意：** `threshold` 的含义是「最大尝试次数」。如果在 `threshold` 次内未能 roll 出 ≥`minimum` 的品质，则强制返回 `minimum` 品质。
-
-**实际效果示例（threshold=60, minimum="无暇"）：**
-- 无暇及以上品质的自然总概率 ≈ 2.9%（无暇 1.9% + 完美 0.9%）
-- 大多数情况下，玩家会在 60 次锻造内至少获得一次无瑕/完美
-- 如果运气极差 60 次都没出，第 61 次必定为无瑕
-
-### item_meta 品质元数据
-
-品质元数据允许为每个品质等级单独配置**名称前缀**和**专属动作**：
-
-```yaml
-quality:
-  item_meta:
-    enabled: true                    # 启用品质元数据功能
-    tiers:                           # 按品质名配置
-      有缺:
-        name_modifications:          # 名称修改
-          - action: "prepend_prefix"
-            value: "<color:#733333>[有缺]</color>"
-        # action: [...]             # 该品质命中时触发的动作（可选）
-
-      平庸:
-        name_modifications:
-          - action: "prepend_prefix"
-            value: "<color:#999999>[平庸]</color>"
-
-      精良:
-        name_modifications:
-          - action: "prepend_prefix"
-            value: "<color:#1F871F>[精良]</color>"
-
-      优质:
-        name_modifications:
-          - action: "prepend_prefix"
-            value: "<color:#00FF00>[优质]</color>"
-
-      无暇:
-        name_modifications:
-          - action: "prepend_prefix"
-            value: "<color:#4B64C8>[无瑕]</color>"
-        action:                           # 无暇专属动作！
-          - 'broadcastmessage text="<color:#4B64C8>%player_name%锻造出了一个无暇品质的<show_item></color>"'
-
-      完美:
-        name_modifications:
-          - action: "prepend_prefix"
-            value: "<color:#FFD700>[完美]</color>"
-        action:                           # 完美专属动作！
-          - 'broadcastmessage text="<color:#FFD700>%player_name%锻造出了一个完美品质的<show_item></color>"'
-```
-
-**执行顺序说明：**
-> 品质元数据会在**结果元数据（result.meta_actions）和材料元数据之后**执行。因此品质前缀/后缀与 Lore 会稳定地贴边显示在最前面/最后面。
-
-**可用占位符：**
-- `%player_name%` — 锻造者名称
-- `<show_item>` / `%show_item%` — 成品的 HoverEvent 悬浮展示组件
+| 等级 | 名称 | 颜色 | 基础概率 | 属性倍率 | 发光 | 特殊效果 |
+| ---- | ---- | ---- | -------- | -------- | ---- | -------- |
+| 1 | 普通 | 白色 | 50.0% | 1.0x | ❌ | 无 |
+| 2 | 优秀 | 绿色 | 25.0% | 1.2x | ❌ | 无 |
+| 3 | 稀有 | 青色 | 15.0% | 1.5x | ✅ | +1 属性槽 |
+| 4 | 史诗 | 紫色 | 8.0% | 2.0x | ✅ | +2 属性槽, 附魔 |
+| 5 | 传说 | 金色 | 2.0% | 3.0x | ✅ | +3 属性槽, 高级附魔, 技能 |
 
 ---
 
-## 配方级覆盖
+## 概率计算系统
 
-每个配方的 `quality` 节可以覆盖全局设置：
+### 基础概率
+
+每个品质等级有独立的基础概率：
 
 ```yaml
-# recipes/flame_sword.yml
 quality:
-  enabled: true                     # true=使用下方配置; false=回退到全局 config.yml
-  custom_pool: []                   # 空=使用全局 tiers; 非空=仅使用此池
-  guarantee:
-    enabled: true                  # 覆盖全局 guarantee.enabled
-    attempts: 60                   # 覆盖全局 guarantee.threshold
-    minimum: "无暇"                # 覆盖全局 guarantee.minimum
+  calculation:
+    # 概率模式
+    mode: WEIGHTED_RANDOM       # WEIGHTED_RANDOM / CASCADING / FIXED
+    
+    # 权重随机模式（默认）
+    weighted_random:
+      # 各品质权重（不需要总和为100）
+      weights:
+        common: 5000            # 实际概率 = weight / total_weight * 100
+        uncommon: 2500
+        rare: 1500
+        epic: 800
+        legendary: 200
+        # 总权重 = 12000
+        # 实际概率：common = 41.7%, uncommon = 20.8%, ...
+        
+    # 级联模式（从高到低依次判定）
+    cascading:
+      order:
+        - legendary             # 先判断是否传说 (2%)
+        - epic                  # 再判断是否史诗 (8%)
+        - rare                  # ...
+        - uncommon
+        - common                # 最后才是普通
 ```
 
-**合并优先级：** 配方级 > 全局级。如果配方级某字段未设置，则回退到全局值。
+### 保底系统 (Pity System)
+
+防止玩家连续获得低品质物品：
+
+```yaml
+quality:
+  pity_system:
+    enabled: true
+    
+    # 追踪的连续次数
+    track_consecutive:
+      below_rare: true          # 追踪连续低于稀有的次数
+      below_epic: true          # 追踪连续低于史诗的次数
+      
+    # 保底规则
+    rules:
+      # 规则1：连续 10 次没有稀有+，下次必定稀有+
+      - id: "pity_rare"
+        trigger:
+          consecutive_below_tier: rare     # 连续低于稀有
+          count: 10                         # 10 次
+        guarantee:
+          min_tier: rare                     # 保证至少稀有
+          bonus_chance: 0.2                  # 额外 20% 概率提升到更高品质
+          
+      # 规则2：连续 25 次没有史诗+，下次必定史诗+
+      - id: "pity_epic"
+        trigger:
+          consecutive_below_tier: epic
+          count: 25
+        guarantee:
+          min_tier: epic
+          bonus_chance: 0.15
+          
+      # 规则3：连续 50 次没有传说，下次必定传说
+      - id: "pity_legendary"
+        trigger:
+          consecutive_below_tier: legendary
+          count: 50
+        guarantee:
+          min_tier: legendary
+          
+    # 重置条件
+    reset_on:
+      success: true              # 获得目标品质后重置计数
+      tier_upgrade: true         # 获得更高品质也重置
+```
+
+### 幸运影响
+
+玩家的幸运属性可以影响品质概率：
+
+```yaml
+quality:
+  luck_influence:
+    enabled: true
+    attribute_key: "LUK"        # 使用哪个属性
+    
+    # 影响方式
+    mode: BONUS_WEIGHT           # BONUS_WEIGHT / BONUS_CHANCE / TIER_SHIFT
+    
+    # 权重加成模式
+    bonus_weight:
+      per_point: 10              # 每点幸运增加的权重
+      max_bonus: 500             # 最大额外权重（上限）
+      
+      # 只影响高品质
+      target_tiers:
+        - rare
+        - epic
+        - legendary
+        
+    # 概率加成模式
+    bonus_chance:
+      legendary_per_10_luk: 0.01   # 每 10 点幸运 +1% 传说概率
+      epic_per_5_luk: 0.02         # 每 5 点幸运 +2% 史诗概率
+      maxLegendaryChance: 15.0     # 最大传说概率上限 15%
+```
+
+**示例计算：**
+
+```
+玩家幸运值：50
+- 传说基础概率：2.0%
+- 幸运加成：(50 / 10) * 1% = +5.0%
+- 最终传说概率：min(2.0% + 5.0%, 15.0%) = 7.0%
+
+史诗基础概率：8.0%
+- 幸运加成：(50 / 5) * 2% = +20.0%（超过上限）
+- 最终史诗概率：8.0% + 15.0%(上限) = 23.0%
+```
 
 ---
 
-## 品质计算流程
+## 配置详解
 
-品质计算阶段会按以下顺序进行：
+### config.yml 主配置
 
-```mermaid
-flowchart TD
-    A["1. 确定有效品质池"] --> B{"recipe.quality.custom_pool<br/>非空？"}
+```yaml
+forge:
+  quality:
+    # 全局开关
+    enabled: true
     
-    B -->|"是"| C["使用自定义池"]
-    B -->|"否"| D["使用全局 config.yml<br/>quality.tiers"]
+    # 是否在物品名中显示品质前缀
+    show_name_prefix: true
     
-    C --> E["2. 收集材料的品质修正<br/>(QualityModifier)"]
-    D --> E
+    # 是否应用属性倍率
+    apply_multiplier: true
     
-    E --> F["遍历所有放入的材料"]
-    F --> G["检查是否有<br/>type='quality_modify' 效果"]
-    G --> H["收集 force / minimum<br/>类型的修正"]
-    
-    H --> I["3. 执行品质 Roll"]
-    I --> J["按 weight 加权随机<br/>选择一个 tier"]
-    
-    J --> K{"存在 force 修正？"}
-    K -->|"是"| L["直接返回指定的 tier"]
-    K -->|"否"| M{"存在 minimum 修正<br/>且 roll 出更低品质？"}
-    
-    M -->|"是"| N["提升到 minimum"]
-    M -->|"否"| O{"启用 guarantee<br/>且未达标？"}
-    
-    O -->|"是"| P["重试（最多 threshold 次）"]
-    O -->|"否"| Q["使用当前结果"]
-    
-    P --> J
-    L --> R["4. 返回最终 QualityTier"]
-    N --> R
-    Q --> R
-    
-    R --> S["tier.name() → 品质名称"]
-    R --> T["tier.multiplier() → 倍率"]
-    
-    style A fill:#e3f2fd
-    style B fill:#fff9c4
-    style E fill:#e8f5e9
-    style I fill:#fce4ec
-    style R fill:#f3e5f5
+    # 品质影响的效果列表
+    affects:
+      - attributes               # 属性值按倍率调整
+      - enchant_level            # 附魔等级调整
+      - durability_max           # 耐久度上限调整
+      - sell_price               # 出售价格调整
+      
+    # 品质显示格式
+    display_format:
+      lore_template: |
+        <gray>品质: %quality_name%</gray>
+        <gray>属性倍率: <green>x%.1f</green></gray>
+        
+    # 品质变化时执行的动作
+    on_quality_roll:
+      actions:
+        legendary:
+          - 'broadcast text="<gold>✦ ✦ ✦ 玩家 %player_name% 锻造出了传说品质! ✦ ✦ ✦</gold>"'
+          - 'playsound sound=entity.dragon.growl volume=1.5 pitch=0.8'
+          - 'firework type=STAR colors=FFAA00'
+          
+        epic:
+          - 'sendmessage text="<light_purple>★ 史诗品质!</light_purple>" scope=RADIUS radius=20'
+          - 'playsound sound=ui.toast.challenge_complete volume=1.2 pitch=1.3'
+          
+        rare:
+          - 'sendmessage text="<aqua>★ 稀有品质!</aqua>"'
+          - 'playsound sound=entity.player.levelup volume=1.0 pitch=1.2'
 ```
 
 ---
 
-## 品质在装配中的使用
+## API 使用
 
-品质 roll 结果通过以下路径影响最终成品：
+### 手动触发品质判定
 
-```mermaid
-flowchart TD
-    A["QualityTier<br/>(name='无暇', multiplier=1.15)"] --> B["1. 属性缩放"]
-    A --> C["2. 名称前缀"]
-    A --> D["3. 品质动作触发"]
-    A --> E["4. 注入上下文占位符"]
+```java
+// 获取 QualityManager
+QualityManager qualityManager = EmakiForgeApi.getQualityManager();
+
+// 基本品质判定
+Player player = ...;
+QualityResult result = qualityManager.roll(player);
+
+QualityTier tier = result.getTier();           // 品质等级
+double multiplier = result.getMultiplier();    // 属性倍率
+boolean isPity = result.isPityTriggered();     // 是否触发了保底
+
+// 应用品质到物品
+ItemStack item = ...;
+qualityManager.applyQuality(item, result);
+
+// 带权重的判定（配方可以指定权重修正）
+QualityRollContext context = QualityRollContext.builder()
+    .player(player)
+    .recipeId("epic_sword_forge")
+    .baseWeightModifier(1.5)       // 此配方 1.5 倍权重（更容易出好品质）
+    .luckBonus(20)                 // 额外 20 点幸运
+    .build();
     
-    B --> B1["所有 stat_contribution 的 value × 1.15<br/>例如：fire_damage 10 → 11.5"]
-    
-    C --> C1["在已有名称前追加 '[无瑕]'<br/>最终：'[无瑕]烈焰锻剑 [烈焰]'"]
-    
-    D --> D1["执行 item_meta.tiers.无暇.action<br/>例如：全服广播 '%player_name%锻造出了无暇品质...'"]
-    
-    E --> E1["%forge_quality% → '无暇'"]
-    E --> E2["%forge_multiplier% → '1.15' (格式化后)"]
-    E --> E3["%forge_multiplier_raw% → 1.15 (原始 double)"]
-    
-    style A fill:#e8eaf6
-    style B fill:#e3f2fd
-    style C fill:#fff3e0
-    style D fill:#fce4ec
-    style E fill:#f3e5f5
+QualityResult customResult = qualityManager.roll(context);
 ```
 
+### 自定义品质规则
 
+```java
+// 注册自定义品质规则
+qualityManager.registerRule("custom_event_rule", new QualityRule() {
+    
+    @Override
+    public QualityTier modifyRoll(QualityRollContext context, QualityTier original) {
+        Player player = context.getPlayer();
+        
+        // 示例：VIP 玩家有更高概率出高品质
+        if (player.hasPermission("emaki.vip")) {
+            double random = Math.random();
+            
+            if (random < 0.1) {  // 10% 概率直接传说
+                return QualityTier.LEGENDARY;
+            } else if (random < 0.3) {  // 20% 概率至少史诗
+                return QualityTier.EPIC;
+            }
+        }
+        
+        return original;  // 否则保持原结果
+    }
+    
+    @Override
+    public int getPriority() {
+        return 100;  // 执行优先级
+    }
+});
+```
 
+### 监听品质事件
+
+```java
+@EventHandler
+public void onQualityDetermine(EmakiQualityDetermineEvent event) {
+    // 品质刚确定但还未应用，可修改
+    
+    if (event.getPlayer().hasPermission("admin.quality")) {
+        // 强制传说品质（管理员测试用）
+        event.setTier(QualityTier.LEGENDARY);
+    }
+}
+
+@EventHandler
+public void onQualityApplied(EmakiQualityAppliedEvent event) {
+    // 品质已应用到物品
+    
+    QualityTier tier = event.getTier();
+    ItemStack item = event.getItem();
+    
+    if (tier == QualityTier.LEGENDARY) {
+        // 记录传说物品产出日志
+        logLegendaryItem(event.getPlayer(), item);
+        
+        // 发送全服公告
+        Bukkit.broadcast(
+            Component.text("【锻造】", NamedTextColor.GOLD)
+                .append(Component.text(event.getPlayer().getName(), NamedTextColor.YELLOW))
+                .append(Component.text(" 锻造出了 ", NamedTextColor.WHITE))
+                .append(Component.text("传说", NamedTextColor.GOLD))
+                .append(Component.text(" 品质的 ", NamedTextColor.WHITE))
+                .append(Component.text(item.displayName(), NamedTextColor.GOLD))
+        );
+    }
+}
+```
+
+---
+
+## 高级功能
+
+### 动态品质概率
+
+根据游戏内事件动态调整品质概率：
+
+```yaml
+quality:
+  dynamic_rates:
+    enabled: true
+    
+    # 活动期间概率翻倍
+    events:
+      forge_festival:
+        enabled: false              # 通过命令启用
+        modifier:
+          legendary: 2.0            # 传说概率 x2
+          epic: 1.5                 # 史诗概率 x1.5
+        duration_minutes: 60        # 持续 1 小时
+        
+    # 根据服务器在线人数调整
+    online_players:
+      thresholds:
+        - min: 50                   # 50 人以上
+          modifier:
+            legendary: 1.5
+            epic: 1.2
+            
+        - min: 100                  # 100 人以上
+          modifier:
+            legendary: 2.0
+            epic: 1.5
+            
+    # 特定时间段调整
+    time_based:
+      weekend_bonus:                # 周末加成
+        days: [SATURDAY, SUNDAY]
+        start_hour: 12
+        end_hour: 23
+        modifier:
+          all_tiers: 1.2            # 所有品质概率 +20%
+```
+
+### 品质继承与升级
+
+当对已有品质的物品再次锻造时：
+
+```yaml
+quality:
+  inheritance:
+    enabled: true
+    
+    # 继承规则
+    rules:
+      # 规则1：品质不会降低
+      no_downgrade:
+        enabled: true
+        description: "新品质 >= 旧品质"
+        
+      # 规则2：有概率升级
+      upgrade_chance:
+        base_chance: 0.1            # 基础 10% 升级概率
+        tier_bonus:
+          common_to_uncommon: 0.1   # 普→优 +10%
+          uncommon_to_rare: 0.08    # 优→稀 +8%
+          rare_to_epic: 0.05        # 稀→史 +5%
+          epic_to_legendary: 0.02   # 史→传 +2%
+          
+      # 规则3：高品质物品再锻造有额外加成
+      high_quality_reforge:
+        min_tier: epic
+        bonus_weight: 1.5           # 1.5 倍权重
+        guarantee_same_tier: true   # 至少保持相同品质
+```
+
+### 品质统计与分析
+
+```java
+// 获取品质统计管理器
+QualityStatsManager stats = EmakiForgeApi.getQualityStatsManager();
+
+// 查询某玩家的品质历史
+PlayerQualityHistory history = stats.getPlayerHistory(playerUUID);
+System.out.println("总锻造次数: " + history.getTotalRolls());
+System.out.println("传说次数: " + history.getTierCount(QualityTier.LEGENDARY));
+System.out.println("传说概率: " + history.getActualRate(QualityTier.LEGENDARY) + "%");
+
+// 全服统计
+ServerQualityStats serverStats = stats.getServerStats(TimeRange.DAY);
+System.out.println("今日总锻造: " + serverStats.getTotalRolls());
+System.out.println("今日产出传说: " + serverStats.getTierCount(QualityTier.LEGENDARY));
+
+// 品质排行榜
+List<QualityLeaderboardEntry> leaderboard = stats.getLeaderboard(
+    QualityTier.LEGENDARY,
+    10,
+    TimeRange.WEEK
+);
+```
+
+---
+
+## 故障排查
+
+### 常见问题
+
+**1. 品质概率不正确**
+
+```yaml
+# 可能原因：
+# 1. 权重未归一化或配置错误
+# 2. 多个规则冲突
+# 3. 缓存了旧的配置
+
+# 排查步骤：
+/emakiforge debug quality-probabilities
+/emakiforge debug quality-stats <player>
+```
+
+**2. 保底未触发**
+
+```yaml
+# 可能原因：
+# 1. 保底系统未启用
+# 2. 追踪的连续次数被重置
+# 3. 条件不满足
+
+# 排查命令：
+/emakiforge debug pity-status <player>
+```
+
+**3. 品质未正确应用到物品**
+
+```yaml
+# 可能原因：
+# 1. apply_multiplier 未启用
+# 2. 物品类型不支持
+# 3. 其他插件覆盖了 Lore
+
+# 排查步骤：
+/emakiforge debug inspect-item [手持]
+```
+
+### 调试命令
+
+```bash
+# 模拟品质掷骰（测试用）
+/emakiforge debug roll-quality [player] [count]
+
+# 显示当前品质配置
+/emakiforge debug quality-config
+
+# 重置某玩家的保底计数
+/emakiforge debug reset-pity <player>
+
+# 导出品质统计数据
+/emakiforge debug export-quality-stats <file>
+```
+
+---
+
+## 相关文档
+
+- [Forge 配方](./EmakiForge-Recipes.md)
+- [Forge GUI](./EmakiForge-GUI-System.md)
+- [Attribute 属性系统](./EmakiAttribute-Attribute-System.md)

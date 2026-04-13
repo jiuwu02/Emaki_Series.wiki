@@ -9,11 +9,11 @@
 
 ## 快速跳转
 
-- [EmakiForge Recipes](EmakiForge-Recipes)
-- [EmakiForge Quality System](EmakiForge-Quality-System)
-- [EmakiForge Workflow](EmakiForge-Workflow)
-- [CoreLib Item Assembly](CoreLib-Item-Assembly)
-- [CoreLib Item Assembly - 名称与 Lore 操作](CoreLib-Item-Assembly#名称与-lore-操作)
+- [EmakiForge Recipes](./EmakiForge-Recipes.md)
+- [EmakiForge Quality System](./EmakiForge-Quality-System.md)
+- [EmakiForge Workflow](./EmakiForge-Workflow.md)
+- [CoreLib Item Assembly](./EmakiCoreLib-Item-Assembly.md)
+- [CoreLib Item Assembly - 名称与 Lore 操作](./EmakiCoreLib-Item-Assembly.md#名称与-lore-操作)
 
 ---
 
@@ -72,7 +72,7 @@
 - `replace`
 - `regex_replace`
 
-更完整的名称规则请看 [CoreLib Item Assembly - 名称与 Lore 操作](CoreLib-Item-Assembly#名称与-lore-操作)。
+更完整的名称规则请看 [CoreLib Item Assembly - 名称与 Lore 操作](./EmakiCoreLib-Item-Assembly.md#名称与-lore-操作)。
 
 #### 3. `lore_action`
 
@@ -90,7 +90,7 @@
 
 Lore 行里可以直接写 `{stat_id}` 占位符，装配时会替换为最终数值。
 
-更完整的 Lore 操作请看 [CoreLib Item Assembly - 名称与 Lore 操作](CoreLib-Item-Assembly#名称与-lore-操作)。
+更完整的 Lore 操作请看 [CoreLib Item Assembly - 名称与 Lore 操作](./EmakiCoreLib-Item-Assembly.md#名称与-lore-操作)。
 
 #### 4. `quality_modify`
 

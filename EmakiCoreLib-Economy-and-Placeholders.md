@@ -1,4 +1,4 @@
-﻿# EmakiCoreLib 经济与占位符
+# EmakiCoreLib 经济与占位符
 
 本页文档涵盖 EmakiCoreLib 的两大基础设施能力：**经济系统抽象层**和**占位符解析链**。
 
@@ -104,7 +104,7 @@
 
 #### 通过 Java API
 
-常规 Wiki 不再放 Java 调用片段。如果你需要从插件代码里主动调经济或占位符，请查看 [EmakiCoreLib API](EmakiCoreLib-API)。
+常规 Wiki 不再放 Java 调用片段。如果你需要从插件代码里主动调经济或占位符，请查看 [EmakiCoreLib API](./EmakiCoreLib-API.md)。
 
 ---
 

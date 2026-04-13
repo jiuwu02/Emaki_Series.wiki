@@ -10,9 +10,9 @@
 
 ## 快速跳转
 
-- [EmakiCoreLib Item Sources](EmakiCoreLib-Item-Sources)
-- [EmakiForge Materials and Blueprints](EmakiForge-Materials-and-Blueprints)
-- [EmakiCoreLib API](EmakiCoreLib-API)
+- [EmakiCoreLib Item Sources](./EmakiCoreLib-Item-Sources.md)
+- [EmakiForge Materials and Blueprints](./EmakiForge-Materials-and-Blueprints.md)
+- [EmakiCoreLib API](./EmakiCoreLib-API.md)
 
 ***
 
@@ -211,6 +211,32 @@ lore_actions:
       - "<gold>稀有词条</gold>"
 ```
 
+#### 3. 按 Lore 行号插入
+
+如果你不想依赖搜索锚点，也可以直接按行号插入：
+
+| 写法                  | 计数方向   | 插入位置 |
+| --------------------- | ---------- | -------- |
+| `top_line_insert[N]`    | 从上往下   | 插到第 `N` 行前面 |
+| `bottom_line_insert[N]` | 从下往上   | 插到倒数第 `N` 行前面 |
+
+- `top_line_insert[1]`：等价于插到最前面
+- `top_line_insert[999]`：超出长度时会追加到末尾
+- `bottom_line_insert[1]`：插到最后一行前面
+- `bottom_line_insert[999]`：超出长度时会插到最前面
+
+示例：
+
+```yaml
+lore_actions:
+  - action: "top_line_insert[2]"
+    content_lines:
+      - "<yellow>这行会插到第二行前面</yellow>"
+  - action: "bottom_line_insert[1]"
+    content_lines:
+      - "<gray>这行会插到最后一行前面</gray>"
+```
+
 ### 占位符与属性行
 
 Lore 内容里支持写 `{stat_id}` 占位符。装配时会按聚合后的最终属性值替换：
@@ -274,12 +300,12 @@ lore_actions:
 - 需要把内容插到固定说明块附近时，优先用搜索插入组。
 - 需要兼容多种 Lore 样式时，用 `exact_search_*` 或 `regex_search_*`，不要依赖脆弱的固定行号。
 - 会被多个模块共同改写的名称，尽量约定顺序，不要在后层直接整条 `replace`。
-- 玩家看得见的页面尽量只保留配置语义；实现细节请放到 [EmakiCoreLib API](EmakiCoreLib-API)。
+- 玩家看得见的页面尽量只保留配置语义；实现细节请放到 [EmakiCoreLib API](./EmakiCoreLib-API.md)。
 
 ***
 
 ## 相关页面
 
 - [EmakiCoreLib Action System](./EmakiCoreLib-Action-System.md)
-- [EmakiForge Workflow](EmakiForge-Workflow)
-- [EmakiCoreLib API](EmakiCoreLib-API)
+- [EmakiForge Workflow](./EmakiForge-Workflow.md)
+- [EmakiCoreLib API](./EmakiCoreLib-API.md)

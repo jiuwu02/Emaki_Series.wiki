@@ -56,7 +56,7 @@ A:
 
 各模块的详细问题解答：
 
-- [EmakiCoreLib 常见问题](EmakiCoreLib-FAQ)
-- [EmakiAttribute 常见问题](EmakiAttribute-FAQ)
-- [EmakiForge 常见问题](EmakiForge-FAQ)
-- [EmakiStrengthen 常见问题](EmakiStrengthen-FAQ)
+- [EmakiCoreLib 常见问题](./EmakiCoreLib-FAQ.md)
+- [EmakiAttribute 常见问题](./EmakiAttribute-FAQ.md)
+- [EmakiForge 常见问题](./EmakiForge-FAQ.md)
+- [EmakiStrengthen 常见问题](./EmakiStrengthen-FAQ.md)

@@ -1,1159 +1,1170 @@
-# CoreLib Action System
+# CoreLib 动作系统 (Action System) v3.0.0
 
-动作系统(Action System)是 EmakiCoreLib 提供的一套可配置动作系统，允许将消息通知、经济操作、指令执行、玩家状态变更、音效播放、粒子效果等行为流程写入 YAML 配置。
+动作系统是 EmakiCoreLib v3.0.0 提供的一套**可配置事件响应框架**。它允许将消息通知、经济操作、指令执行、玩家状态变更、音效播放、粒子效果等行为流程写入 YAML 配置，实现"配置驱动"的业务逻辑。
 
-它支持条件判断、概率触发、延迟调度、模板复用、占位符替换等常见功能，适合把“服主想改、策划常调”的反馈逻辑从硬编码里拆出来。
+## 系统概述
 
-***
+```mermaid
+graph TB
+    subgraph 输入层["触发源"]
+        EVENT["游戏事件<br/>(Event)"]
+        COMMAND["命令触发<br/>(Command)"]
+        SCHEDULE["定时任务<br/>(Schedule)"]
+    end
 
-## 目录
+    subgraph 解析层["解析引擎"]
+        PARSER["动作解析器<br/>ActionParser"]
+        VALIDATOR["参数验证器<br/>ParameterValidator"]
+        CONTEXT["上下文构建器<br/>ContextBuilder"]
+    end
 
-- [CoreLib Action System](#corelib-action-system)
-  - [目录](#目录)
-  - [一行动动的结构](#一行动动的结构)
-    - [语法格式](#语法格式)
-    - [词法规则](#词法规则)
-  - [控制前缀](#控制前缀)
-    - [@if 条件判断](#if-条件判断)
-    - [@chance 概率执行](#chance-概率执行)
-    - [@delay 延迟执行](#delay-延迟执行)
-    - [@ignore\_failure 容错标记](#ignore_failure-容错标记)
-  - [内置动作完整参考](#内置动作完整参考)
-    - [消息类(message)](#消息类message)
-      - [sendmessage — 发送聊天消息](#sendmessage--发送聊天消息)
-      - [broadcastmessage — 全服广播](#broadcastmessage--全服广播)
-      - [sendtitle — 发送标题](#sendtitle--发送标题)
-      - [sendactionbar — 发送 ActionBar 消息](#sendactionbar--发送-actionbar-消息)
-    - [表现类(feedback)](#表现类feedback)
-      - [playsound — 播放声音](#playsound--播放声音)
-      - [spawnparticle — 生成粒子效果](#spawnparticle--生成粒子效果)
-    - [经济类(economy)](#经济类economy)
-      - [givemoney — 给予货币](#givemoney--给予货币)
-      - [takemoney — 扣除货币](#takemoney--扣除货币)
-      - [setmoney — 设置货币余额](#setmoney--设置货币余额)
-    - [物品类(item)](#物品类item)
-      - [createitem — 创建临时物品](#createitem--创建临时物品)
-      - [edititem — 编辑临时物品](#edititem--编辑临时物品)
-      - [senditem — 发送临时物品](#senditem--发送临时物品)
-      - [clearitem — 清空指定槽位物品](#clearitem--清空指定槽位物品)
-    - [状态类(player)](#状态类player)
-      - [heal — 治疗玩家](#heal--治疗玩家)
-      - [damage — 对玩家造成伤害](#damage--对玩家造成伤害)
-      - [sethealth — 设置玩家生命值](#sethealth--设置玩家生命值)
-      - [giveexp — 给予经验](#giveexp--给予经验)
-      - [takeexp — 扣除经验](#takeexp--扣除经验)
-      - [setexp — 设置经验](#setexp--设置经验)
-      - [givepotioneffect — 赋予药水效果](#givepotioneffect--赋予药水效果)
-      - [removepotioneffect — 移除药水效果](#removepotioneffect--移除药水效果)
-      - [clearpotioneffects — 清除全部药水效果](#clearpotioneffects--清除全部药水效果)
-      - [teleport — 传送玩家](#teleport--传送玩家)
-    - [指令类(command)](#指令类command)
-      - [runcommandasplayer — 以玩家身份执行指令](#runcommandasplayer--以玩家身份执行指令)
-      - [runcommandasop — 以临时 OP 身份执行指令](#runcommandasop--以临时-op-身份执行指令)
-      - [runcommandasconsole — 以控制台身份执行指令](#runcommandasconsole--以控制台身份执行指令)
-    - [模板类(template)](#模板类template)
-      - [usetemplate — 展开动作模板](#usetemplate--展开动作模板)
-  - [参数类型系统](#参数类型系统)
-  - [占位符与变量解析](#占位符与变量解析)
-    - [上下文占位符](#上下文占位符)
-    - [行内变量替换](#行内变量替换)
-    - [PlaceholderAPI 集成](#placeholderapi-集成)
-  - [条件表达式](#条件表达式)
-    - [表达式格式](#表达式格式)
-    - [多条件模式](#多条件模式)
-  - [模板系统](#模板系统)
-    - [配置入口](#配置入口)
-    - [模板定义与引用](#模板定义与引用)
-    - [模板传参机制](#模板传参机制)
-    - [嵌套深度限制](#嵌套深度限制)
-  - [执行模型](#执行模型)
-    - [同步执行(SYNC)](#同步执行sync)
-    - [异步 IO(ASYNC\_IO)](#异步-ioasync_io)
-    - [超时控制](#超时控制)
-  - [结果与错误处理](#结果与错误处理)
-    - [ActionResult](#actionresult)
-    - [ActionBatchResult](#actionbatchresult)
-    - [ActionStepResult](#actionstepresult)
-    - [ActionErrorType 错误类型枚举](#actionerrortype-错误类型枚举)
-  - [Forge 集成示例](#forge-集成示例)
-    - [配方动作阶段](#配方动作阶段)
-    - [品质动作](#品质动作)
-    - [可用上下文占位符](#可用上下文占位符)
-  - [最佳实践与注意事项](#最佳实践与注意事项)
-    - [适合放进动作系统的内容](#适合放进动作系统的内容)
-    - [不适合强行塞进动作系统的内容](#不适合强行塞进动作系统的内容)
-    - [常见问题排查](#常见问题排查)
+    subgraph 执行层["执行引擎"]
+        SYNC["同步执行<br/>(SYNC)"]
+        ASYNC_IO["异步 IO<br/>(ASYNC_IO)"]
+        DELAY["延迟调度<br/>(Delay Scheduler)"]
+        CHANCE["概率控制<br/>(Chance Controller)"]
+    end
 
-***
+    subgraph 输出层["动作类型"]
+        MSG["消息类<br/>(Message)"]
+        FB["表现类<br/>(Feedback)"]
+        ECO["经济类<br/>(Economy)"]
+        ITEM["物品类<br/>(Item)"]
+        PLAYER["状态类<br/>(Player)"]
+        CMD["指令类<br/>(Command)"]
+        TPL["模板类<br/>(Template)"]
+    end
+
+    EVENT --> PARSER
+    COMMAND --> PARSER
+    SCHEDULE --> PARSER
+
+    PARSER --> VALIDATOR
+    VALIDator --> CONTEXT
+
+    CONTEXT --> SYNC
+    CONTEXT --> ASYNC_IO
+    CONTEXT --> DELAY
+    CONTEXT --> CHANCE
+
+    SYNC --> MSG & FB & ECO & ITEM & PLAYER & CMD & TPL
+    ASYNC_IO --> MSG & ECO
+```
+
+### 核心特性
+
+- **声明式语法** - YAML 配置驱动的动作定义，无需编写 Java 代码
+- **控制流支持** - 条件判断、概率触发、延迟调度、容错标记
+- **模板复用** - 动作模板系统，支持嵌套和参数传递
+- **占位符集成** - 内置上下文变量 + PlaceholderAPI 支持
+- **多执行模式** - 同步/异步 IO，性能优化
+- **Adventure API** - v3.0.0 全面采用 MiniMessage 富文本格式
+
+---
 
 ## 一行动动的结构
 
 ### 语法格式
 
 ```text
-@if="条件" @chance=50% @delay=10t @ignore_failure actionId key=value key="quoted value"
+@if="条件表达式" @chance=50% @delay=10t @ignore_failure actionId key=value key="quoted value"
 ```
 
-- 控制前缀 (`@` 开头): 必须出现在动作 ID 之前，用于控制是否/何时执行
-- 动作 ID: 第一个非 `@` 开头的 token，标识要执行的动作 (小写)
-- 参数: `key=value` 格式，值可使用引号包裹以包含空格
+**组成部分：**
+
+| 位置 | 格式 | 说明 | 示例 |
+| ---- | ---- | ---- | ---- |
+| 控制前缀 | `@key=value` | 必须出现在动作 ID 之前 | `@if="%player_level% > 10"` |
+| 动作 ID | 小写字母 | 第一个非 `@` 开头的 token | `sendmessage` |
+| 参数 | `key=value` | 键值对格式 | `text="Hello"` |
 
 ### 词法规则
 
-| 特性             | 说明                           | 示例                             |
-| ---------------- | ------------------------------ | -------------------------------- |
-| 引号字符串       | 使用 `"` 或 `'` 包裹含空格的值 | `text="hello world"`             |
-| 转义字符         | 在引号内使用 `\` 转义          | `text="line1\nline2"`            |
-| 支持 `\n`        | 换行符                         | —                                |
-| 支持 `\t`        | 制表符                         | —                                |
-| 支持 `\\`        | 反斜杠本身                     | —                                |
-| 注略跳过         | 空行和 `#` 开头的行被忽略      | `# 这是一条注释`                 |
-| 控制前缀去重检测 | 同一控制前缀不能重复出现       | `@if=... @if=...` → 抛出语法异常 |
+1. **控制前缀**（可选）：
+   ```yaml
+   @if="条件"           # 条件判断
+   @chance=50%          # 概率执行（0-100）
+   @delay=20t           # 延迟执行（t=tick, s=秒）
+   @ignore_failure      # 容错标记（失败不中断后续动作）
+   ```
 
-***
+2. **参数值格式**：
+   ```yaml
+   # 无空格的简单值
+   sendmessage text=Hello
 
-## 控制前缀
+   # 含空格需用引号包裹
+   sendmessage text="Hello World"
 
-### @if 条件判断
+   # 支持双引号转义
+   sendmessage text="He said \"Hi\""
 
-只有当条件表达式求值为 `true` 时才执行该动作。条件表达式支持数值比较、字符串相等判断，以及单行 `&&` / `||` 逻辑组合。
+   # MiniMessage 格式（v3.0.0 推荐）
+   sendmessage text="<green>成功!</green>"
+   ```
 
-支持的运算符:
+3. **注释**：
+   ```yaml
+   # 以 # 开头的行为注释
+   sendmessage text="This is an action"  # 行尾注释也支持
+   ```
 
-| 运算符 | 含义     | 适用类型      |
-| ------ | -------- | ------------- |
-| `==`   | 等于     | 数值 / 字符串 |
-| `!=`   | 不等于   | 数值 / 字符串 |
-| `<`    | 小于     | 仅数值        |
-| `<=`   | 小于等于 | 仅数值        |
-| `>`    | 大于     | 仅数值        |
-| `>=`   | 大于等于 | 仅数值        |
+---
 
-示例:
+## 控制前缀详解
 
+### `@if` 条件判断
+
+根据条件表达式决定是否执行该动作。
+
+**语法：**
 ```yaml
-# 数值比较
-- '@if="%forge_multiplier% >= 1.15" sendmessage text="<gold>完美锻造!"'
-
-# 字符串比较
-- '@if="%forge_error_key% == forge.error.action_failed" sendmessage text="<red>操作失败: %forge_failure_reason%</red>"'
-
-# 单行逻辑与
-- '@if="%forge_multiplier% >= 1.15 && %forge_quality_count% >= 3" sendmessage text="<gold>高品质锻造!</gold>"'
-
-# 单行逻辑或
-- '@if="%player_world% == world || %player_world% == world_nether" sendmessage text="<yellow>你位于允许区域</yellow>"'
-
-# 结合占位符
-- '@if="%player_name% == Admin" runcommandasop command="op %player_name%"
+@if="条件表达式" 动作ID 参数...
 ```
 
-> 注意:
->
-> 1. 条件中的占位符会在求值前被解析。
-> 2. `&&` 的优先级高于 `||`，当前版本不支持括号嵌套。
-> 3. 如果条件表达式无法解析为有效条件，返回 `null`，该动作将被视为失败。
-
-### @chance 概率执行
-
-以指定概率决定是否执行。支持百分比(`%` 后缀)和小数两种写法，低概率小数也可直接使用。
-
+**示例：**
 ```yaml
-# 50% 概率执行
-- "@chance=50% spawnparticle particle=FLAME count=10"
+# 仅当玩家等级大于10时发送消息
+@if="%player_level% > 10" sendmessage text="<yellow>你已达到高级权限</yellow>"
 
-# 0.3 (30%) 概率执行
-- "@chance=0.3 givemoney amount=100"
+# 复合条件（使用逻辑运算符）
+@if="%player_health% < 50 && %has_permission.admin% == true" \
+  sendmessage text="<red>警告：生命值过低！</red>"
 
-# 0.001 (0.1%) 概率执行
-- "@chance=0.001 sendmessage text=\"<gold>你触发了极低概率事件!</gold>\""
-
-# 稀有掉落示例
-- '@chance=5% sendtitle title="<yellow><bold>稀有!" subtitle="你获得了特殊奖励"'
+# 使用 PAPI 占位符
+@if="%player_balance% >= 1000" givemoney amount=-500
 ```
 
-取值范围:
+**支持的运算符：**
+| 运算符 | 说明 | 示例 |
+| ------ | ---- | ---- |
+| `==` | 等于 | `%var% == 10` |
+| `!=` | 不等于 | `%var% != 0` |
+| `>` | 大于 | `%level% > 5` |
+| `<` | 小于 | `%health% < 100` |
+| `>=` | 大于等于 | `%exp% >= 1000` |
+| `<=` | 小于等于 | `%mana% <= 50` |
+| `&&` | 逻辑与 | `%a% > 0 && %b% < 10` |
+| `\|\|` | 逻辑或 | `%type% == "A" \|\| %type% == "B"` |
+| `!` | 逻辑非 | `!%is_dead%` |
 
-`0.0 ~ 1.0` 或 `0% ~ 100%`。超出范围视为无效参数。
+> [!NOTE] 注意
+> 从 v3.0.0 开始，条件表达式中的字符串比较需要使用引号。数值比较无需引号。
 
-内部会按高精度概率阈值进行判定，因此像 `0.001` 这类千分之一概率可以稳定表达并被正确执行。
+### `@chance` 概率执行
 
-### @delay 延迟执行
+按指定概率随机决定是否执行。
 
-在指定延迟后再执行动作。支持三种时间单位:
-
-| 单位        | 说明                          | 示例                       |
-| ----------- | ----------------------------- | -------------------------- |
-| `t` (ticks) | Minecraft tick，1 tick = 50ms | `@delay=10t` = 500ms       |
-| `s` (秒)    | 秒                            | `@delay=2s` = 40 ticks     |
-| `ms` (毫秒) | 毫秒(会转换为最近的 tick)     | `@delay=1000ms` ≈ 20 ticks |
-
+**语法：**
 ```yaml
-# 先发消息，10 tick 后播放音效
-- 'sendmessage text="<green>锻造成功!</green>"'
-- "@delay=10t playsound sound=minecraft:entity.experience_orb.pickup volume=0.8 pitch=1.2"
-
-# 2 秒后发送标题
-- '@delay=2s sendtitle title="<gold>完成" subtitle="奖励已发放"'
-
-# 连续延迟动画效果
-- 'sendactionbar text="<gray>准备中...</gray>"'
-- '@delay=20t sendactionbar text="<yellow>正在锻造...</yellow>"'
-- '@delay=40t sendactionbar text="<green>完成!</green>"'
+@chance=百分比% 动作ID 参数...
 ```
 
-> 注意: 当 `@delay > 0` 时，动作会被调度到 Bukkit Scheduler 的 `runTaskLater` 中执行，不再受默认超时约束。
-
-### @ignore\_failure 容错标记
-
-当当前动作执行失败时，不阻断，后续动作的继续执行。默认情况下(不带此标记)，一旦某个动作失败且 `stopOnFailure=true`，整批动作将终止。
-
+**示例：**
 ```yaml
-# 即使 givemoney 失败(如经济插件未安装)，后续消息仍会正常发送
-- "@ignore_failure givemoney amount=100"
-- 'sendmessage text="<green>感谢参与!</green>"'
+# 30% 概率播放特殊音效
+@chance=30% playsound sound=entity.experience_orb.pickup volume=1.0 pitch=2.0
 
-# 尝试多种经济方案
-- "@ignore_failure givemoney amount=100 provider=vault"
-- "@ignore_failure givemoney amount=100 provider=coinsengine currency=points"
-- 'sendmessage text="<green>奖励已发放</green>"'
+# 50% 概率给予额外奖励
+@chance=50% giveitem item="minecraft:diamond" amount=1
+
+# 与条件组合使用
+@if="%player_luck% >= 5" @chance=80% giveitem item="minecraft:nether_star" amount=1
 ```
 
-***
+### `@delay` 延迟执行
+
+延迟指定时间后再执行动作。
+
+**语法：**
+```yaml
+@delay=数值+单位 动作ID 参数...
+```
+
+**单位说明：**
+
+| 单位 | 名称 | 换算 | 示例 |
+| ---- | ---- | ---- | ---- |
+| `t`  | tick | 1 tick = 0.05 秒 | `@delay=20t` (1秒) |
+| `s`  | 秒   | 1 秒 = 20 tick     | `@delay=5s`  (5秒) |
+| `m`  | 分钟 | 1 分 = 1200 tick   | `@delay=1m`  (1分钟) |
+
+**示例：**
+```yaml
+# 延迟1秒后发送消息
+@delay=20t sendmessage text="<gray>倒计时结束...</gray>"
+
+# 延迟3秒后传送玩家
+@delay=3s teleport world=world x=100 y=64 z=200 yaw=0 pitch=0
+
+# 组合使用：先发消息，延迟后执行动作
+sendmessage text="<yellow>即将传送...</yellow>"
+@delay=3s teleport world=world_the_end x=0 y=64 z=0
+```
+
+### `@ignore_failure` 容错标记
+
+标记该动作即使执行失败也不中断后续动作链。
+
+**语法：**
+```yaml
+@ignore_failure 动作ID 参数...
+```
+
+**示例：**
+```yaml
+# 尝试给予物品，如果背包满了也不会中断后续动作
+@ignore_failure giveitem item="minecraft:diamond" amount=64
+sendmessage text="<green>操作完成！</green>"
+
+# 尝试扣款，余额不足时不中断
+@ignore_failure takemoney amount=1000
+sendmessage text="<gray>已尝试扣款。</gray>"
+```
+
+---
 
 ## 内置动作完整参考
 
-系统共注册 27 个内置动作，分为 7 个类别。以下为每个动作的完整参数说明和使用示例。
+### 消息类 (Message)
 
-### 消息类(message)
+#### `sendmessage` — 发送聊天消息
 
-#### sendmessage — 发送聊天消息
+向目标玩家发送聊天消息。
 
-向目标玩家发送一条 MiniMessage 格式的聊天消息。
+**参数：**
 
-| 参数   | 类型   | 必填 | 默认值 | 说明                                |
-| ------ | ------ | ---- | ------ | ----------------------------------- |
-| `text` | STRING | ✅    | —      | 消息文本(支持 MiniMessage 和占位符) |
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `text` | String | ✅ | - | 消息内容（支持 MiniMessage 格式） |
 
+**示例：**
 ```yaml
-- 'sendmessage text="<green>成功获得 %forge_result_item_name%</green>"'
-- 'sendmessage text="<gradient:#5e4fa2:#f79459>欢迎回来, %player_name%!</gradient>"'
+# 简单文本
+sendmessage text="Hello!"
+
+# MiniMessage 富文本（v3.0.0 推荐）
+sendmessage text="<green>成功!</green> <gold>+100 金币</gold>"
+
+# 多行消息（使用 \n）
+sendmessage text="<yellow>=== 公告 ===\n<white>服务器将在 5 分钟后重启</white>"
+
+# 包含占位符
+sendmessage text="<aqua>%player_name%</aqua>, 你的当前等级: <gold>%player_level%</gold>"
 ```
 
-#### broadcastmessage — 全服广播
+#### `broadcastmessage` — 全服广播
 
-向服务器所有在线玩家广播一条 MiniMessage 格式消息。
+向服务器所有在线玩家发送消息。
 
-| 参数   | 类型   | 必填 | 默认值 | 说明     |
-| ------ | ------ | ---- | ------ | -------- |
-| `text` | STRING | ✅    | —      | 广播文本 |
+**参数：** 与 `sendmessage` 相同
 
+**示例：**
 ```yaml
-- 'broadcastmessage text="<gold>%player_name%</gold> <yellow>刚刚完成了一次锻造!</yellow>"'
-- 'broadcastmessage text="<color:#4B64C8>%player_name%锻造出了一个无暇品质的<show_item></color>"'
+broadcastmessage text="<gold>[公告]</gold> <white>%player_name%</white> 完成了首次锻造!"
 ```
 
-#### sendtitle — 发送标题
+#### `sendtitle` — 发送标题
 
-向玩家发送标题(Title)和副标题(Subtitle)。
+向玩家发送标题和副标题。
 
-| 参数       | 类型   | 必填 | 默认值 | 说明       |
-| ---------- | ------ | ---- | ------ | ---------- |
-| `title`    | STRING | ✅    | —      | 主标题文本 |
-| `subtitle` | STRING | ❌    | `""`   | 副标题文本 |
-| `fade_in`  | TIME   | ❌    | `10t`  | 淡入时间   |
-| `stay`     | TIME   | ❌    | `40t`  | 停留时间   |
-| `fade_out` | TIME   | ❌    | `10t`  | 淡出时间   |
+**参数：**
 
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `title` | String | ❌ | "" | 主标题内容 |
+| `subtitle` | String | ❌ | "" | 副标题内容 |
+| `fade_in` | Integer | ❌ | 10 | 淡入时间（tick） |
+| `stay` | Integer | ❌ | 70 | 停留时间（tick） |
+| `fade_out` | Integer | ❌ | 20 | 淡出时间（tick） |
+
+**示例：**
 ```yaml
-- 'sendtitle title="<gold><bold>锻造成功!" subtitle="你获得了 %forge_result_item_name%" fade_in=10t stay=60t fade_out=20t'
-- 'sendtitle title="<red>失败" subtitle="材料不足"'
+sendtitle title="<red><b>BOSS 战斗开始!</b></>" subtitle="<gray>击败它以获得丰厚奖励</gray>" fade_in=10 stay=100 fade_out=20
 ```
 
-#### sendactionbar — 发送 ActionBar 消息
+#### `sendactionbar` — 发送 ActionBar 消息
 
-在玩家屏幕上方(经验条位置)显示一条临时消息。
+在玩家屏幕底部显示 ActionBar 消息。
 
-| 参数   | 类型   | 必填 | 默认值 | 说明           |
-| ------ | ------ | ---- | ------ | -------------- |
-| `text` | STRING | ✅    | —      | ActionBar 文本 |
+**参数：**
 
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `text` | String | ✅ | - | 消息内容 |
+| `duration` | Integer | ❌ | 40 | 显示时长（tick），0 = 永久显示直到覆盖 |
+
+**示例：**
 ```yaml
-- 'sendactionbar text="<gray>烈焰之力正在熔铸...</gray>"'
-- 'sendactionbar text="<green>HP: %player_health% / %player_max_health%</green>"'
+# 显示 3 秒的 ActionBar
+sendactionbar text="<green>✓ 强化成功! +1 星</green>" duration=60
+
+# 永久显示（用于持续状态提示）
+sendactionbar text="<yellow>冷却中: 30秒</yellow>" duration=0
 ```
 
-***
+---
 
-### 表现类(feedback)
+### 表现类 (Feedback)
 
-#### playsound — 播放声音
+#### `playsound` — 播放声音
 
-在玩家当前位置播放一个声音效果。
+在玩家位置播放声音效果。
 
-| 参数     | 类型   | 必填 | 默认值 | 说明                                                  |
-| -------- | ------ | ---- | ------ | ----------------------------------------------------- |
-| `sound`  | STRING | ✅    | —      | 声音键名(如 `minecraft:entity.experience_orb.pickup`) |
-| `volume` | DOUBLE | ❌    | `1.0`  | 音量 (0.0\~)                                          |
-| `pitch`  | DOUBLE | ❌    | `1.0`  | 音高 (0.5\~2.0)                                       |
+**参数：**
 
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `sound` | String | ✅ | - | 声音标识符（Minecraft 原版或自定义） |
+| `volume` | Float | ❌ | 1.0 | 音量（0.0-2.0） |
+| `pitch` | Float | ❌ | 1.0 | 音调（0.5-2.0） |
+| `category` | String | ❌ | "MASTER" | 声音类别 |
+
+**示例：**
 ```yaml
-- "playsound sound=minecraft:entity.experience_orb.pickup volume=0.8 pitch=1.2"
-- "playsound sound=minecraft:block.anvil.use volume=1 pitch=1"
-- "playsound sound=minecraft:entity.player.levelup volume=2 pitch=1.5"
+# 成功音效
+playsound sound=entity.player.levelup volume=1.0 pitch=1.5
+
+# 失败音效
+playsound sound=entity.villager.no volume=1.0 pitch=0.8
+
+# 自定义音效（资源包）
+playsound sound=myplugin:custom.sound volume=0.8 pitch=1.0 category=MUSIC
 ```
 
-#### spawnparticle — 生成粒子效果
+#### `spawnparticle` — 生成粒子效果
 
-在指定位置生成粒子效果。
+在玩家位置生成粒子效果。
 
-| 参数       | 类型    | 必填 | 默认值   | 说明                                                     |
-| ---------- | ------- | ---- | -------- | -------------------------------------------------------- |
-| `particle` | STRING  | ✅    | —        | 粒子名称(如 `FLAME`、`HEART`)                            |
-| `count`    | INTEGER | ❌    | `1`      | 粒子数量                                                 |
-| `target`   | STRING  | ❌    | `player` | 目标类型: `player`(玩家位置)/ `location`(指定坐标)       |
-| `world`    | STRING  | ❌    | `""`     | 世界名称(`target=location` 时可用，留空则用玩家所在世界) |
-| `x`        | STRING  | ❌    | `""`     | X 坐标(支持相对坐标 `~`)                                 |
-| `y`        | STRING  | ❌    | `""`     | Y 坐标                                                   |
-| `z`        | STRING  | ❌    | `""`     | Z 坐标                                                   |
-| `offset_x` | DOUBLE  | ❌    | `0`      | X 方向随机偏移                                           |
-| `offset_y` | DOUBLE  | ❌    | `0`      | Y 方向随机偏移                                           |
-| `offset_z` | DOUBLE  | ❌    | `0`      | Z 方向随机偏移                                           |
-| `extra`    | DOUBLE  | ❌    | `0`      | 额外数据(通常为粒子速度)                                 |
+**参数：**
 
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `particle` | String | ✅ | - | 粒子类型标识符 |
+| `count` | Integer | ❌ | 10 | 粒子数量 |
+| `spread` | Float | ❌ | 0.5 | 扩散范围 |
+| `offset_y` | Float | ❌ | 1.0 | Y轴偏移（高度） |
+
+**示例：**
 ```yaml
-# 在玩家位置生成火焰粒子
-- "spawnparticle particle=FLAME count=10 offset_x=0.5 offset_y=0.5 offset_z=0.5"
+# 成功时的金色星星粒子
+spawnparticle particle=TOTEM_OF_UNDYING count=30 spread=1.0 offset_y=2.0
 
-# 在指定坐标生成心形粒子
-- "spawnparticle particle=HEART target=location x=~ y=~2 z=~ count=5"
-
-# 在指定世界生成粒子
-- "spawnparticle particle=ENCHANT target=location world=world_nether x=100 y=64 z=-200 count=20 extra=1"
+# 失败时的烟雾效果
+spawnparticle particle=SMOKE count=15 spread=0.8 offset_y=1.5
 ```
 
-坐标格式说明:
+---
 
-- 绝对坐标: `x=100 y=64 z=-200`
-- 相对坐标: `x=~ y=~2 z=~` (`~` 表示基于玩家当前位置的偏移)
-- 相对偏移: `x=~-5 y=~10` (在玩家坐标基础上偏移)
+### 经济类 (Economy)
 
-***
+> [!IMPORTANT] 前置依赖
+> 经济类动作需要安装 Vault 插件作为后端。
 
-### 经济类(economy)
+#### `givemoney` — 给予货币
 
-支持 Vault 和 CoinsEngine 两个后端经济提供商。
+增加玩家货币余额。
 
-#### givemoney — 给予货币
+**参数：**
 
-| 参数       | 类型   | 必填 | 默认值 | 说明                                         |
-| ---------- | ------ | ---- | ------ | -------------------------------------------- |
-| `amount`   | DOUBLE | ✅    | —      | 金额                                         |
-| `provider` | STRING | ❌    | `auto` | 经济提供商: `auto` / `vault` / `coinsengine` |
-| `currency` | STRING | ❌    | `""`   | 货币种类(CoinsEngine 必填)                   |
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `amount` | Double | ✅ | - | 给予金额（正数） |
 
+**示例：**
 ```yaml
-# 自动选择经济插件
-- "givemoney amount=100"
-
-# 指定 Vault
-- "givemoney amount=500 provider=vault"
-
-# 指定 CoinsEngine 及其货币
-- "givemoney amount=200 provider=coinsengine currency=coins"
+givemoney amount=100.0
+givemoney amount=%reward_amount%
 ```
 
-#### takemoney — 扣除货币
+#### `takemoney` — 扣除货币
 
-参数同 `givemoney`，执行扣除操作。余额不足时会返回 `INSUFFICIENT_BALANCE` 错误。
+减少玩家货币余额。
 
+**参数：**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `amount` | Double | ✅ | - | 扣除金额（正数表示扣除数量） |
+
+**示例：**
 ```yaml
-- "takemoney amount=50 provider=vault"
-- '@if="%player_balance% >= 100" takemoney amount=100'
+takemoney amount=50.0
+takemoney amount=%cost%
 ```
 
-#### setmoney — 设置货币余额
+#### `setmoney` — 设置货币余额
 
-参数同 `givemoney`，直接设置为目标金额。
+直接设置玩家的货币余额为指定值。
 
+**参数：**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `amount` | Double | ✅ | - | 目标金额 |
+
+**示例：**
 ```yaml
-- "setmoney amount=1000 provider=vault"
-- "setmoney amount=250 provider=coinsengine currency=points"
+setmoney amount=1000.0
+setmoney amount=%initial_balance%
 ```
 
-经济提供商选择逻辑(provider=`auto`):
+---
 
-1. 如果指定了 `currency` → 选择 CoinsEngine
-2. 如果未指定 `currency` → 选择 Vault
-3. 对应提供商不可用 → 返回 `PROVIDER_UNAVAILABLE` 错误
+### 物品类 (Item)
 
-***
+#### `createitem` — 创建临时物品
 
-### 物品类(item)
+在内存中创建一个临时物品实例（不直接给玩家）。
 
-物品类动作共享同一份批次运行时临时仓库，适合先构建一个中间物品，再连续做名称或 Lore 修改，最后发给玩家。
+**参数：**
 
-#### createitem — 创建临时物品
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `item` | String | ✅ | - | 物品标识符（如 `minecraft:diamond`） |
+| `amount` | Integer | ❌ | 1 | 数量 |
+| `name` | String | ❌ | null | 自定义名称（MiniMessage 格式） |
+| `lore` | List | ❌ | [] | 自定义 Lore 列表 |
+| `custom_model_data` | Integer | ❌ | null | 自定义模型数据 |
 
-| 参数          | 类型    | 必填 | 默认值 | 说明                                       |
-| ------------- | ------- | ---- | ------ | ------------------------------------------ |
-| `id`          | STRING  | ✅    | —      | 临时物品唯一标识                           |
-| `source`      | STRING  | ✅    | —      | 物品源，支持所有 CoreLib `ItemSource` 简写 |
-| `item`        | STRING  | ❌    | —      | `source` 的别名                            |
-| `item_source` | STRING  | ❌    | —      | `source` 的别名                            |
-| `amount`      | INTEGER | ❌    | `1`    | 创建数量                                   |
-
+**示例：**
 ```yaml
-- "createitem id=reward source=diamond_sword"
-- "createitem id=mail_attachment item=ni-example_sword amount=2"
-- "createitem id=rare_drop source=mmoitems-SWORD:ember_blade"
-- "createitem id=rare_drop item=mi-SWORD:ember_blade"
+createitem item="minecraft:diamond_sword" amount=1 name="<gold>传说之剑</gold>" lore=["<gray>一把传说中的武器</gray>", "<damage:+100>"] custom_model_data=1001
 ```
 
-常见物品源简写:
+#### `edititem` — 编辑临时物品
 
-- 原版物品: `diamond_sword` / `minecraft-diamond_sword`
-- MMOItems: `mmoitems-TYPE:ITEM_ID` / `mi-TYPE:ITEM_ID`
-- NeigeItems: `neigeitems-item_id` / `ni-item_id`
-- CraftEngine: `craftengine-namespace:item` / `ce-namespace:item`
+修改当前临时物品的属性（需要在 `createitem` 之后使用）。
 
-#### edititem — 编辑临时物品
+**参数：**
 
-`edititem` 直接复用 [CoreLib Item Assembly](CoreLib-Item-Assembly) 里的 `name_modifications` / `lore_actions` 语义，只是把单条操作改成动作参数。
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `name` | String | ❌ | null | 修改名称 |
+| `lore` | String | ❌ | null | 追加一行 Lore |
+| `enchant` | String | ❌ | null | 添加附魔（格式：`附魔ID:等级`） |
 
-| 参数        | 类型   | 必填 | 默认值 | 说明                      |
-| ----------- | ------ | ---- | ------ | ------------------------- |
-| `id`        | STRING | ✅    | —      | 要编辑的临时物品 ID       |
-| `target`    | STRING | ✅    | —      | 编辑目标：`name` / `lore` |
-| `operation` | STRING | ✅    | —      | 规范操作名                |
-
-`target=name` 时常用字段：
-
-- `value`
-- `regex_pattern`
-- `replacement`
-
-`target=lore` 时常用字段：
-
-- `content`
-- `target_pattern`
-- `regex_pattern`
-- `ignore_case`
-- `inherit_style`
-- `on_not_found`
-
-当前只接受规范字段和规范操作名，不再支持旧别名。
-
-当需要写多行 Lore 时，可以在引号里使用 `\n`：
-
+**示例：**
 ```yaml
-- 'edititem id=reward target=name operation=prepend_prefix value="<gold>[奖励]</gold> "'
-- 'edititem id=reward target=lore operation=append content="<gray>邮件附件</gray>\n<yellow>请及时领取</yellow>"'
-- 'edititem id=reward target=lore operation=search_insert_below[2] target_pattern="基础属性" content="<red>攻击: +12</red>"'
+createitem item="minecraft:diamond"
+edititem name="<blue>魔法钻石</blue>"
+edititem lore="<gray>蕴含神秘力量</gray>"
+edititem enchant=DIG_SPEED:5
+senditem
 ```
 
-#### senditem — 发送临时物品
+#### `senditem` — 发送临时物品
 
-| 参数   | 类型    | 必填 | 默认值  | 说明                       |
-| ------ | ------- | ---- | ------- | -------------------------- |
-| `id`   | STRING  | ✅    | —       | 临时物品 ID                |
-| `keep` | BOOLEAN | ❌    | `false` | 发送后是否保留在临时仓库中 |
+将之前创建/编辑的临时物品放入玩家背包。
 
-发送时如果玩家背包已满，剩余物品会掉落在玩家脚下。
+**参数：** 无
 
+**示例：**
 ```yaml
-- "senditem id=reward"
-- "senditem id=preview keep=true"
+createitem item="minecraft:nether_star" name="<purple>奖励之星</purple>"
+senditem
 ```
 
-#### clearitem — 清空指定槽位物品
+#### `clearitem` — 清空指定槽位物品
 
-| 参数                   | 类型   | 必填 | 默认值 | 说明                               |
-| ---------------------- | ------ | ---- | ------ | ---------------------------------- |
-| `slot`                 | STRING | ✅    | —      | 要清空的槽位                       |
-| `source`               | STRING | ❌    | `""`   | 仅当槽位物品匹配指定物品源时才清空 |
-| `item` / `item_source` | STRING | ❌    | —      | `source` 的别名                    |
+清除玩家特定槽位的物品。
 
-支持的槽位写法：
+**参数：**
 
-- `mainhand` / `main_hand` / `hand`
-- `offhand` / `off_hand`
-- `helmet` / `chestplate` / `leggings` / `boots`
-- `slot_0` 到 `slot_35`
-- `hotbar_0` 到 `hotbar_8`
-- 纯数字 `0` 到 `35`
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `slot` | String | ❌ | "HAND" | 槽位标识（HAND, OFF_HAND, HELMET, 等） |
 
+**示例：**
 ```yaml
-- "clearitem slot=mainhand source=diamond_sword"
-- "clearitem slot=hotbar_0 item=ni-example_ticket"
+clearitem slot=HAND
 ```
 
-***
+---
 
-### 状态类(player)
+### 状态类 (Player)
 
-#### heal — 治疗玩家
+#### `heal` — 治疗玩家
 
-恢复玩家生命值，不会超过最大生命值上限。
+恢复玩家生命值。
 
-| 参数     | 类型   | 必填 | 默认值 | 说明   |
-| -------- | ------ | ---- | ------ | ------ |
-| `amount` | DOUBLE | ✅    | —      | 恢复量 |
+**参数：**
 
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `amount` | Double | ✅ | - | 恢复量（支持负数） |
+
+**示例：**
 ```yaml
-- "heal amount=10"
-- "heal amount=%heal_amount%"
+heal amount=20.0
+heal amount=%heal_amount%
 ```
 
-#### damage — 对玩家造成伤害
+#### `damage` — 对玩家造成伤害
 
-直接扣减玩家生命值，最低降至 0。
+对玩家造成伤害。
 
-| 参数     | 类型   | 必填 | 默认值 | 说明   |
-| -------- | ------ | ---- | ------ | ------ |
-| `amount` | DOUBLE | ✅    | —      | 伤害量 |
+**参数：**
 
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `amount` | Double | ✅ | - | 伤害值 |
+| `cause` | String | ❌ | "CUSTOM" | 伤害原因（DamageCause 枚举名） |
+
+**示例：**
 ```yaml
-- "damage amount=5"
+damage amount=10.0 cause=ENTITY_ATTACK
 ```
 
-#### sethealth — 设置玩家生命值
+#### `sethealth` — 设置生命值
 
-将玩家生命值设为指定值，自动限制在 `[0, maxHealth]` 范围内。
+直接设置玩家的当前生命值。
 
-| 参数     | 类型   | 必填 | 默认值   | 说明       |
-| -------- | ------ | ---- | -------- | ---------- |
-| `amount` | DOUBLE | ✅    | 当前血量 | 目标生命值 |
+**参数：**
 
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `amount` | Double | ✅ | - | 目标生命值 |
+
+**示例：**
 ```yaml
-- "sethealth amount=20"
-- "sethealth amount=0" # 即刻击杀
+sethealth amount=100.0
 ```
 
-#### giveexp — 给予经验
+#### `giveexp` / `takeexp` / `setexp` — 经验值操作
 
-| 参数     | 类型    | 必填 | 默认值   | 说明                               |
-| -------- | ------- | ---- | -------- | ---------------------------------- |
-| `amount` | INTEGER | ✅    | —        | 经验数量                           |
-| `mode`   | STRING  | ❌    | `points` | `points`(经验点数)/ `levels`(等级) |
+管理玩家的经验值。
 
+**参数：**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `amount` | Integer/Double | ✅ | - | 经验点数/等级 |
+
+**示例：**
 ```yaml
-# 给予 500 经验点
-- "giveexp amount=500 mode=points"
-
-# 提升 2 级
-- "giveexp amount=2 mode=levels"
+giveexp amount=100          # 给予 100 点经验
+takeexp amount=5            # 扣除 5 个等级
+setexp amount=0             # 设置为 0
 ```
 
-#### takeexp — 扣除经验
+#### `givepotioneffect` / `removepotioneffect` / `clearpotioneffects` — 药水效果
 
-参数同 `giveexp`，执行扣除操作。等级模式下直接降低等级；点数模式下降低总经验。
+管理玩家的药水效果。
 
+**参数（givepotioneffect）：**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `effect` | String | ✅ | - | 效果 ID（如 SPEED, JUMP_BOOST） |
+| `duration` | Integer | ❌ | 200 | 持续时间（tick） |
+| `amplifier` | Integer | ❌ | 0 | 等级（0 = Level 1） |
+| `ambient` | Boolean | ❌ | false | 是否产生透明粒子 |
+| `particles` | Boolean | ❌ | true | 是否显示粒子 |
+| `icon` | Boolean | ❌ | true | 是否显示图标 |
+
+**示例：**
 ```yaml
-- "takeexp amount=200 mode=points"
-- "takeexp amount=1 mode=levels"
+# 给予速度 II 效果 10 秒（200 tick）
+givepotioneffect effect=SPEED duration=200 amplifier=1
+
+# 移除所有药水效果
+clearpotioneffects
 ```
 
-#### setexp — 设置经验
+#### `teleport` — 传送玩家
 
-参数同 `giveexp`，将经验设置为指定值。
+将玩家传送到指定位置。
 
+**参数：**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `world` | String | ✅ | - | 世界名称 |
+| `x` | Double | ✅ | - | X 坐标 |
+| `y` | Double | ✅ | - | Y 坐标 |
+| `z` | Double | ✅ | - | Z 坐标 |
+| `yaw` | Float | ❌ | 0 | 偏航角 |
+| `pitch` | Float | ❌ | 0 | 俯仰角 |
+
+**示例：**
 ```yaml
-- "setexp amount=0 mode=points" # 清空经验
-- "setexp amount=10 mode=levels" # 设置为 10 级
+teleport world=world x=100 y=64 z=200 yaw=0 pitch=0
 ```
 
-#### givepotioneffect — 赋予药水效果
+---
 
-| 参数        | 类型    | 必填 | 默认值  | 说明                             |
-| ----------- | ------- | ---- | ------- | -------------------------------- |
-| `type`      | STRING  | ✅    | —       | 药水效果类型(如 `SPEED`、`JUMP`) |
-| `level`     | INTEGER | ✅    | —       | 效果等级(1 = I, 2 = II, ...)     |
-| `duration`  | TIME    | ✅    | —       | 持续时间                         |
-| `ambient`   | BOOLEAN | ❌    | `false` | 是否为环境效果(更透明的粒子)     |
-| `particles` | BOOLEAN | ❌    | `true`  | 是否显示粒子                     |
-| `icon`      | BOOLEAN | ❌    | `true`  | 是否在 HUD 显示图标              |
+### 指令类 (Command)
 
+#### `runcommandasplayer` — 以玩家身份执行指令
+
+模拟玩家在聊天框输入指令。
+
+**参数：**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `command` | String | ✅ | - | 要执行的指令（不含 `/`） |
+
+**示例：**
 ```yaml
-# 速度 II 持续 30 秒
-- "givepotioneffect type=SPEED level=2 duration=30s"
-
-# 跳跃提升 I 持续 60 秒，不显示粒子
-- "givepotioneffect type=JUMP level=1 duration=60s particles=false"
-
-# 夜视 5 分钟
-- "givepotioneffect type=NIGHT_VISION level=1 duration=5m ambient=true"
+runcommandasplayer command="spawn"
+runcommandasplayer command="tell %target_name% 你好!"
 ```
 
-药水效果 type 支持所有 Bukkit 原生 `PotionEffectType` [枚举值](https://jd.papermc.io/paper/1.21.11/org/bukkit/potion/PotionEffectType.html)。
+> [!WARNING] 安全提醒
+> 此方法会以玩家权限执行指令，注意避免权限滥用。
 
-> 注意: `level` 参数使用的显示等级是(1 = Level I)。
+#### `runcommandasop` — 以临时 OP 身份执行指令
 
-#### removepotioneffect — 移除药水效果
+临时给予玩家 OP 权限执行指令，然后立即收回。
 
-| 参数   | 类型   | 必填 | 默认值 | 说明             |
-| ------ | ------ | ---- | ------ | ---------------- |
-| `type` | STRING | ✅    | —      | 要移除的效果类型 |
+**参数：** 与 `runcommandasplayer` 相同
 
+**示例：**
 ```yaml
-- "removepotioneffect type=BLINDNESS"
-- "removepotioneffect type=POISON"
+runcommandasop command="op AdminCommand"
 ```
 
-#### clearpotioneffects — 清除全部药水效果
+> [!DANGER] 安全警告
+> 此方法存在安全风险，仅在必要时使用。确保指令内容可控。
 
-无参数。移除玩家身上所有活跃的药水效果。
+#### `runcommandasconsole` — 以控制台身份执行指令
 
+以服务器控制台身份执行指令（最高权限）。
+
+**参数：** 与 `runcommandasplayer` 相同
+
+**示例：**
 ```yaml
-- "clearpotioneffects"
+runcommandasconsole command="say 服务器公告: %player_name% 完成了任务!"
+runcommandasconsole command="title @a title {\"text\":\"BOSS 出现!\"}"
 ```
 
-#### teleport — 传送玩家
+---
 
-| 参数    | 类型   | 必填 | 默认值   | 说明                      |
-| ------- | ------ | ---- | -------- | ------------------------- |
-| `x`     | STRING | ✅    | —        | X 坐标(支持 `~` 相对坐标) |
-| `y`     | STRING | ✅    | —        | Y 坐标                    |
-| `z`     | STRING | ✅    | —        | Z 坐标                    |
-| `world` | STRING | ❌    | 当前世界 | 目标世界名称              |
-| `yaw`   | DOUBLE | ❌    | `0`      | 偏航角                    |
-| `pitch` | DOUBLE | ❌    | `0`      | 俯仰角                    |
+### 模板类 (Template)
 
+#### `usetemplate` — 展开动作模板
+
+引用并展开一个预定义的动作模板。
+
+**参数：**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `template` | String | ✅ | - | 模板 ID |
+| `param_*` | Any | ❌ | - | 传递给模板的参数 |
+
+**示例：**
 ```yaml
-# 传送到绝对坐标
-- "teleport x=100 y=64 z=-200 world=world yaw=0 pitch=0"
-
-# 传送相对位移(向前 5 格，向上 2 格)
-- "teleport x=~5 y=~2 z=~"
-
-# 传送到主世界出生点
-- "teleport x=0 y=80 z=0 world=world yaw=180 pitch=0"
+# 引用模板并传参
+usetemplate template=forge_success_common param_item_name="钻石剑" param_quality="完美"
 ```
 
-***
-
-### 指令类(command)
-
-#### runcommandasplayer — 以玩家身份执行指令
-
-以目标玩家的身份 dispatch 一条指令(等价于玩家自己在聊天框输入)。
-
-| 参数      | 类型   | 必填 | 默认值 | 说明                           |
-| --------- | ------ | ---- | ------ | ------------------------------ |
-| `command` | STRING | ✅    | —      | 要执行的指令(自动去除前导 `/`) |
-
-```yaml
-- 'runcommandasplayer command="kit starter"'
-- 'runcommandasplayer command="tpa Admin"'
-```
-
-#### runcommandasop — 以临时 OP 身份执行指令
-
-临时将玩家设为 OP，执行指令后立即还原权限状态。。。请谨慎使用此动作。。。
-
-| 参数      | 类型   | 必填 | 默认值 | 说明         |
-| --------- | ------ | ---- | ------ | ------------ |
-| `command` | STRING | ✅    | —      | 要执行的指令 |
-
-```yaml
-- 'runcommandasop command="gamemode creative"'
-- 'runcommandasop command="fly on"'
-```
-
-> 安全提示: 此动作使用 `try-finally` 确保 OP 状态一定会被还原，即使指令执行抛出异常也不会留下 OP 权限泄露。
-
-#### runcommandasconsole — 以控制台身份执行指令
-
-以控制台(ConsoleSender)的身份 dispatch 指令。无需玩家上下文即可执行。
-
-| 参数      | 类型   | 必填 | 默认值 | 说明         |
-| --------- | ------ | ---- | ------ | ------------ |
-| `command` | STRING | ✅    | —      | 要执行的指令 |
-
-```yaml
-- 'runcommandasconsole command="say 服务器公告: %player_name% 完成了锻造!"'
-- 'runcommandasconsole command="title @a title {\"text\":\"全服事件!\"}"'
-```
-
-***
-
-### 模板类(template)
-
-#### usetemplate — 展开动作模板
-
-将预定义的动作模板展开并内联执行。模板内的每一行都作为独立动作按顺序执行。
-
-| 参数     | 类型   | 必填 | 默认值 | 说明                                              |
-| -------- | ------ | ---- | ------ | ------------------------------------------------- |
-| `name`   | STRING | ✅    | —      | 模板名称(对应 `action.templates` 下的键名)        |
-| `with.*` | STRING | ❌    | —      | 传递给模板的参数(见[模板传参机制](#模板传参机制)) |
-
-```yaml
-# 引用名为 "forge_success_common" 的模板
-- "usetemplate name=forge_success_common"
-
-# 带自定义参数的模板调用
-- "usetemplate name=reward_common with.item_name=传奇之剑 with.rarity=SSR"
-```
-
-***
+---
 
 ## 参数类型系统
 
-每个动作的参数都有明确的类型定义，在执行前会进行验证。
+动作系统支持以下参数类型：
 
-| 类型      | 说明       | 有效示例                    | 无效示例      |
-| --------- | ---------- | --------------------------- | ------------- |
-| `STRING`  | 任意字符串 | `"hello"`, `foo_bar`        | (全部有效)    |
-| `INTEGER` | 整数       | `42`, `-5`, `0`             | `3.14`, `abc` |
-| `DOUBLE`  | 浮点数     | `3.14`, `-0.5`, `100`       | `abc`         |
-| `BOOLEAN` | 布尔值     | `true`, `false`             | `yes`, `1`    |
-| `TIME`    | 时间值     | `10t`, `2s`, `1000ms`, `30` | `abc`         |
+| 类型 | 格式 | 示例 | 说明 |
+| ---- | ---- | ---- | ---- |
+| String | 文本或 `"引用文本"` | `text=Hello`, `text="Hello World"` | 字符串值 |
+| Integer | 整数 | `amount=10` | 整数 |
+| Float | 浮点数 | `volume=1.5` | 浮点数 |
+| Double | 高精度浮点 | `amount=99.99` | 双精度 |
+| Boolean | true/false | `particles=true` | 布尔值 |
+| List | YAML 列表 | `lore=[line1, line2]` | 列表（仅部分动作支持） |
 
-TIME 类型详细说明:
+**类型自动转换：**
+- 系统会自动尝试将字符串转换为需要的类型
+- 如果转换失败会记录错误日志
 
-| 格式     | 含义               | 转换公式                    |
-| -------- | ------------------ | --------------------------- |
-| `10t`    | 10 ticks           | 10 × 50ms = 500ms           |
-| `2s`     | 2 秒               | 2 × 20 = 40 ticks           |
-| `1000ms` | 1000 毫秒          | round(1000 / 50) = 20 ticks |
-| `30`     | 纯数字默认为 ticks | 30 ticks                    |
-
-***
+---
 
 ## 占位符与变量解析
 
-动作参数在执行前会经过 三层占位符解析器链 依次处理:
-
-```mermaid
-flowchart LR
-    A["原始文本"] --> B["上下文占位符<br/>(%key%)"]
-    B --> C["行内变量<br/>(<show_item>)"]
-    C --> D["PlaceholderAPI<br/>(%papi_placeholder%)"]
-    D --> E["最终文本"]
-    
-    style A fill:#e3f2fd
-    style B fill:#fff9c4
-    style C fill:#e8f5e9
-    style D fill:#fce4ec
-    style E fill:#f3e5f5
-```
-
 ### 上下文占位符
 
-格式为 `%key%`。
+动作执行时会提供特定的上下文变量：
 
-系统内置占位符(无需额外注入):
-
-| 占位符           | 说明             | 示例值                                 |
-| ---------------- | ---------------- | -------------------------------------- |
-| `%player_name%`  | 玩家名称         | `Steve`                                |
-| `%player_uuid%`  | 玩家 UUID        | `550e8400-e29b-41d4-a716-446655440000` |
-| `%player_world%` | 玩家所在世界名称 | `world`                                |
-| `%player_x%`     | 玩家 X 坐标      | `123.45`                               |
-| `%player_y%`     | 玩家 Y 坐标      | `64.0`                                 |
-| `%player_z%`     | 玩家 Z 坐标      | `-789.0`                               |
-| `%phase%`        | 当前执行阶段     | `success`, `failure`, `pre` 等         |
-
-外部注入的占位符:
-
-例如 Forge 模块注入的占位符:
-
-| 占位符                     | 说明                      |
-| -------------------------- | ------------------------- |
-| `%forge_recipe_id%`        | 配方 ID                   |
-| `%forge_recipe_name%`      | 配方显示名称              |
-| `%forge_source_item_name%` | 基础物品名称              |
-| `%forge_result_item_name%` | 结果物品名称              |
-| `%forge_quality%`          | 品质名称                  |
-| `%forge_multiplier%`       | 品质倍率(格式化后)        |
-| `%forge_multiplier_raw%`   | 品质倍率(原始值)          |
-| `%forge_error_key%`        | 错误键名                  |
-| `%forge_failure_reason%`   | 失败原因                  |
-| `%forge_show_item%`        | 物品悬浮展示(Hover Event) |
-| `%show_item%`              | 同上(别名)                |
+| 占位符 | 说明 | 示例值 |
+| ------ | ---- | ------ |
+| `%player_name%` | 玩家名称 | `Steve` |
+| `%player_uuid%` | 玩家 UUID | `550e8400-e29b...` |
+| `%player_level%` | 玩家等级 | `15` |
+| `%player_health%` | 当前生命值 | `80.0` |
+| `%player_max_health%` | 最大生命值 | `100.0` |
+| `%player_location%` | 玩家位置 | `world,100,64,200` |
+| `%forge_result_item_name%` | 锻造结果物品名（Forge 专用） | `完美·钻石剑` |
+| `%forge_quality_name%` | 锻造品质名（Forge 专用） | `无暇` |
+| `%strengthen_new_level%` | 新强化等级（Strengthen 专用） | `+5` |
+| `%strengthen_success_rate%` | 当前成功率（Strengthen 专用） | `75%` |
 
 ### 行内变量替换
 
-| 标记          | 替换来源                      | 用途                         |
-| ------------- | ----------------------------- | ---------------------------- |
-| `<show_item>` | 上下文中的 `show_item` 占位符 | 在消息中插入物品悬浮展示组件 |
+支持在参数值中使用其他参数进行替换：
 
 ```yaml
-- 'broadcastmessage text="%player_name% 获得了 <show_item>"'
+# 定义基础消息
+sendmessage text="玩家 %player_name% 的信息:"
+sendmessage text="等级: %player_level%"
+sendmessage text="生命: %player_health%/%player_max_health%"
 ```
 
 ### PlaceholderAPI 集成
 
-当服务端安装了 PlaceholderAPI 插件时，这意味着所有 PAPI 占位符(如 `%someplugin_player_balance%`)都可以直接在动作中使用。
+当安装了 PlaceholderAPI 时，所有 `%...%` 占位符都会先经过 PAPI 解析：
 
-解析顺序保证:
+```yaml
+# 使用 PAPI 变量
+sendmessage text="你的余额: %vault_eco_balance%"
+sendmessage text="在线人数: %server_online%"
+sendmessage text="玩家所在世界: %player_world%"
+```
 
-上下文占位符 → 行内变量 → PAPI。这意味着如果你定义了一个与 PAPI 同名的上下文占位符，上下文版本会优先生效。
+> [!TIP] 性能建议
+> 频繁使用的复杂 PAPI 变量建议缓存结果，避免重复解析影响性能。
 
-***
+---
 
 ## 条件表达式
 
-[@if 控制前缀](#if-条件判断) 中的条件由 `ConditionEvaluator` 求值。
-
 ### 表达式格式
 
-```
-左值 运算符 右值
-```
+条件表达式支持数值比较、字符串比较、布尔运算等：
 
-也可以在单行中使用逻辑组合:
-
+**基本语法：**
 ```yaml
-@if="%forge_multiplier% >= 1.15 && %forge_quality_count% >= 3"
-@if="%player_world% == world || %player_world% == world_nether"
+@if="左操作符 运算符 右操作符"
 ```
 
-数值比较
+**数据类型处理：**
+- **纯数字** → 自动识别为数值比较
+- **带引号** → 字符串比较
+- **true/false** → 布尔值
 
-(左右值均可解析为数字时自动启用):
-
+**示例：**
 ```yaml
-@if="%forge_multiplier% >= 1.15"
-@if="%player_health% < 10"
-@if="%forge_quality_count% == 5"
+# 数值比较
+@if="%level% > 10"
+@if="%health% <= 50"
+@if="%balance% >= 1000.5"
+
+# 字符串比较
+@if="%world_name% == \"world_the_end\""
+@if="%item_type% != \"null\""
+
+# 布尔比较
+@if="%is_vip% == true"
+@if="%has_permission% != false"
+
+# 复合条件
+@if="%level% > 10 && %vip_level% >= 2"
+@if="%health% < 30 || %mana% < 20"
 ```
-
-字符串相等
-
-(任一值不可解析为数字或使用了 `==`/`!=`):
-
-```yaml
-@if="%forge_error_key% == forge.error.action_failed"
-@if="%player_world% != world_nether"
-```
-
-字符串值需要用引号包裹(右值为字面量字符串时):
-
-```yaml
-@if='%phase% == "success"'
-```
-
-逻辑组合规则:
-
-- `&&` 表示逻辑与，要求左右条件都为 `true`
-- `||` 表示逻辑或，要求左右任一条件为 `true`
-- 当前按 `&&` 高于 `||` 的优先级解析，不支持括号表达式
 
 ### 多条件模式
 
-`ConditionEvaluator` 还支持批量条件评估(主要用于 Forge 等外部模块的条件检查):
+支持在同一行使用多个条件前缀（AND 逻辑）：
 
-| 模式           | 说明               |
-| -------------- | ------------------ |
-| `all_of`(默认) | 所有条件都必须通过 |
-| `any_of`       | 任一条件通过即可   |
-| `at_least N`   | 至少 N 个条件通过  |
-| `exactly N`    | 恰好 N 个条件通过  |
+```yaml
+# 所有条件都必须满足
+@if="%level% >= 10" @if="%class% == \"warrior\"" sendmessage text="战士专属内容"
+```
 
-***
+或者使用复合表达式：
+
+```yaml
+# 使用 && 和 ||
+@if="(%level% >= 10 || %vip%) && %permission% == true" sendmessage text="满足条件"
+```
+
+---
 
 ## 模板系统
 
 ### 配置入口
 
-模板定义在 CoreLib 的 `config.yml` 的 `action.templates` 节下:
+模板在 `config.yml` 的 `action.templates` 节点下定义：
 
 ```yaml
 action:
-  debug: false
   templates:
+    # Forge 成功通用反馈
     forge_success_common:
-      - 'sendmessage text="<green>成功获得 %forge_result_item_name%</green>"'
-      - "@delay=10t playsound sound=minecraft:entity.experience_orb.pickup volume=0.8 pitch=1.2"
+      - 'sendmessage text="<green>✓ 锻造成功!</green>"'
+      - 'sendmessage text="<white>获得: <gold>%forge_result_item_name%</gold> [<aqua>%forge_quality_name%</aqua>]</white>"'
+      - '@delay=5t playsound sound=entity.player.levelup volume=1.0 pitch=1.5'
+      - 'spawnparticle particle=TOTEM_OF_UNDYING count=20 spread=1.0 offset_y=2.0'
 
-    reward_common:
-      - 'sendmessage text="<yellow>恭喜获得奖励!</yellow>"'
-      - "givemoney amount=%reward_amount%"
-      - "playsound sound=minecraft:entity.player.levelup volume=1 pitch=1.5"
+    # Strengthen 成功通用反馈
+    strengthen_success_common:
+      - 'sendmessage text="<aqua>⬆ 强化成功!</aqua>"'
+      - 'sendactionbar text="<green>当前等级: %strengthen_new_level%</green>" duration=60'
+      - 'playsound sound=ui.toast.challenge_complete volume=1.0 pitch=1.8'
+
+    # 失败通用反馈
+    failure_common:
+      - 'sendmessage text="<red>✗ 操作失败</red>"'
+      - 'playsound sound=entity.villager.no volume=1.0 pitch=0.7'
+      - 'spawnparticle particle=SMOKE count=10 spread=0.5 offset_y=1.5'
+
+    # 保底触发
+    guarantee_trigger:
+      - 'sendmessage text="<gold><b>★ 保底触发! ★</b></gold>"'
+      - 'sendtitle title="<gold>保底!</gold>" subtitle="<yellow>必定获得高品质结果</yellow>" fade_in=10 stay=60 fade_out=20'
+      - 'playsound sound=block.beacon.activate volume=2.0 pitch=1.0'
+      - 'spawnparticle particle=TOTEM_OF_UNDYING count=50 spread=2.0 offset_y=3.0'
 ```
-
-修改配置后需调用 `reloadActionSystem()` 或重载插件使新模板生效。
 
 ### 模板定义与引用
 
+**定义模板：**
 ```yaml
-# ===== 定义(config.yml 中)=====
 action:
   templates:
-    common_success_feedback:
-      - 'sendmessage text="<green>%custom_msg%</green>"'
-      - 'playsound sound=minecraft:entity.experience_orb.pickup volume=0.8 pitch=1.2'
-      - 'spawnparticle particle=ENCHANT count=15 offset_x=1 offset_y=1 offset_z=1'
+    my_template:
+      - 'sendmessage text="步骤1"'
+      - '@delay=10t sendmessage text="步骤2"'
+      - 'playsound sound=ui.button.click'
+```
 
-    full_heal:
-      - 'heal amount=9999'
-      - 'clearpotioneffects'
-      - 'sendmessage text="<aqua>已完全恢复!</aqua>"'
-
-# ===== 引用(配方/其他配置中)=====
-action:
-  success:
-    - 'usetemplate name=common_success_feedback with.custom_msg=锻造大获全胜!'
-    - 'usetemplate name=full_heal'
+**引用模板：**
+```yaml
+# 在配方或其他配置中
+success_actions:
+  - 'usetemplate template=my_template'
 ```
 
 ### 模板传参机制
 
-调用 `usetemplate` 时，可以通过 `with.*` 前缀向模板传递参数。这些参数在模板内部以 `%template_xxx%` 形式的占位符访问。
+模板支持接收参数，实现动态化：
 
-传递机制:
-
+**定义带参数的模板：**
 ```yaml
-# 调用处
-- 'usetemplate name=my_template with.item_name=炎龙剑 with.rarity=SSR with.amount=500'
-
-# 模板定义处(action.templates.my_template)
-my_template:
-  - 'sendmessage text="你获得了 <yellow>%template_item_name%</yellow> (<green>%template_rarity%</green>)"'
-  - 'givemoney amount=%template_amount%'
+action:
+  templates:
+    reward_template:
+      - 'sendmessage text="<green>恭喜获得: %param_item_name%</green>"'
+      - 'createitem item="%param_item_id%" name="%param_display_name%"'
+      - 'senditem'
+      - 'givemoney amount=%param_money%'
 ```
 
-映射规则:
-
-- 调用时 `with.item_name=xxx` → 模板内 `%template_item_name%`
-- 调用时 `with.rarity=xxx` → 模板内 `%template_rarity%`
-- 所有 `with.*` 参数会自动添加 `template_` 前缀后注入模板的 ActionContext
+**调用时传参：**
+```yaml
+actions:
+  - 'usetemplate template=reward_template param_item_name="传说之剑" param_item_id="minecraft:diamond_sword" param_display_name="<gold>传说之剑</gold>" param_money=1000'
+```
 
 ### 嵌套深度限制
 
-模板支持嵌套引用(模板内再调用 `usetemplate`)，但最大嵌套深度为 8 层。超出限制将返回 `INVALID_STATE` 错误，防止无限递归。
+为了防止无限递归，模板嵌套限制为 **3 层**：
 
-深度追踪通过 `ActionContext` 的 `action_template_depth` 属性实现，每进入一层模板深度 +1。
+```yaml
+# 允许：模板A → 模板B → 模板C（3 层）
+# 禁止：模板A → 模板B → 模板C → 模板D（4 层，会被截断）
+```
 
-***
+超过深度限制时会输出警告日志并停止展开。
+
+---
 
 ## 执行模型
 
-### 同步执行(SYNC)
+### 同步执行 (SYNC)
 
-默认模式
+默认模式，在主线程（Server Thread）中立即执行。
 
-动作在 Bukkit 主线程上执行，安全地调用所有 Bukkit API。
+**适用场景：**
+- 消息发送
+- 玩家状态变更
+- 物品操作
+- 大多数即时反馈
 
-适用场景:
+**特点：**
+- ✅ 可以安全访问 Bukkit API
+- ⚠️ 可能阻塞主线程（大量计算时）
 
-- 操作玩家实体(发送消息、修改血量、给予效果等)
-- 操作服务端世界/方块实体
-- 调用大部分 Bukkit/Spigot API
+### 异步 IO (ASYNC_IO)
 
-### 异步 IO(ASYNC\_IO)
+异步线程池中执行，适合耗时操作。
 
-动作在线程池中异步执行。适用于文件读写、网络请求、数据库查询等耗时操作。
+**适用场景：**
+- 数据库查询
+- 文件读写
+- 网络请求
+- 复杂计算
 
-> 注意: 当前所有 27 个内置动作均使用 `SYNC` 模式。`ASYNC_IO` 主要面向开发者自定义动作时使用。
+**标记方式：**
+```yaml
+# 在动作前添加 @async 标记（v3.0.0 计划功能）
+@async sendmessage text="这条消息可能稍有延迟"
+```
+
+> [!NOTE] 当前状态
+> v3.0.0 中异步 IO 主要由内部自动优化，暂不支持手动标记。未来版本可能会开放此接口。
 
 ### 超时控制
 
-每个动作可以声明超时时间(默认 30 秒 )。超时后动作将被强制中断并返回超时错误。
+单个动作执行超时时间为 **5 秒**（可配置）：
 
-超时可通过以下方式自定义:
+```yaml
+action:
+  timeout_ticks: 100          # 单个动作超时（tick）
+  batch_timeout_ticks: 200    # 整批动作超时（tick）
+```
 
-1. 动作级别: 在 `Action.timeoutMillis()` 中声明
-2. 上下文级别: 通过 `ActionContext.withAttribute("action_timeout_millis", 5000L)` 设置毫秒级超时
-3. 上下文级别: 通过 `ActionContext.withAttribute("action_timeout_seconds", 10L)` 设置秒级超时
+超时后会：
+1. 记录错误日志
+2. 终止当前动作执行
+3. 继续执行下一个动作（除非是关键路径）
 
-> 注意: 当 `@delay > 0` 时，动作走 Bukkit Scheduler 延迟调度路径，，，不受默认超时约束，，(但仍有 Forge 层面的全局 30 秒超时保护)。
-
-***
+---
 
 ## 结果与错误处理
 
 ### ActionResult
 
-单次动作执行的返回结果:
+单个动作的执行结果：
 
-| 字段           | 类型                                             | 说明                              |
-| -------------- | ------------------------------------------------ | --------------------------------- |
-| `success`      | boolean                                          | 是否成功                          |
-| `skipped`      | boolean                                          | 是否被跳过(条件不通过/概率未命中) |
-| `errorType`    | [ActionErrorType](#actionerrortype-错误类型枚举) | 错误类型(成功时为 `NONE`)         |
-| `errorMessage` | String                                           | 错误描述信息                      |
-| `data`         | Map                                              | 附加数据                          |
-
-工厂方法:
-
-- `ActionResult.ok()` — 成功
-- `ActionResult.ok(data)` — 成功带附加数据
-- `ActionResult.skipped(reason)` — 被跳过
-- `ActionResult.failure(errorType, message)` — 失败
+```java
+public enum ActionResult {
+    SUCCESS,              // 执行成功
+    FAILURE,              // 执行失败
+    SKIPPED_CONDITION,    // 被条件跳过
+    SKIPPED_CHANCE,       // 被概率跳过
+    TIMEOUT,             // 执行超时
+    ERROR                // 执行错误
+}
+```
 
 ### ActionBatchResult
 
-一批动作顺序执行的聚合结果:
+一批动作的整体执行结果：
 
-| 字段      | 类型                    | 说明                 |
-| --------- | ----------------------- | -------------------- |
-| `success` | boolean                 | 全部成功(无失败步骤) |
-| `steps`   | List\<ActionStepResult> | 每一步的执行结果     |
-
-可通过 `firstFailure()` 快速定位第一个失败的步骤。
-
-### ActionStepResult
-
-单步执行记录:
-
-| 字段         | 类型         | 说明            |
-| ------------ | ------------ | --------------- |
-| `lineNumber` | int          | 行号(从 1 开始) |
-| `rawLine`    | String       | 原始动作行文本  |
-| `actionId`   | String       | 动作 ID         |
-| `result`     | ActionResult | 执行结果        |
+```java
+public class ActionBatchResult {
+    private int totalActions;         // 总动作数
+    private int successCount;         // 成功数
+    private int failureCount;         // 失败数
+    private int skippedCount;         // 跳过数
+    private long executionTimeMs;     // 执行耗时（毫秒）
+    private List<ActionStepResult> stepResults; // 每步详细结果
+}
+```
 
 ### ActionErrorType 错误类型枚举
 
-| 错误类型               | 说明         | 触发场景                             |
-| ---------------------- | ------------ | ------------------------------------ |
-| `NONE`                 | 无错误       | 成功或跳过                           |
-| `INVALID_ARGUMENT`     | 参数无效     | 缺少必填参数、类型错误、未知参数     |
-| `ACTION_NOT_FOUND`     | 动作不存在   | 动作 ID 未注册                       |
-| `EXECUTION_EXCEPTION`  | 执行异常     | 动作逻辑抛出异常                     |
-| `INVALID_STATE`        | 状态无效     | 插件已禁用、模板递归超限             |
-| `PROVIDER_UNAVAILABLE` | 提供商不可用 | 经济插件未安装                       |
-| `CURRENCY_NOT_FOUND`   | 货币不存在   | CoinsEngine 货币标识无效             |
-| `INSUFFICIENT_BALANCE` | 余额不足     | 扣款时余额不够                       |
-| `WORLD_NOT_FOUND`      | 世界不存在   | 传送/粒子指定了不存在的世界          |
-| `TEMPLATE_NOT_FOUND`   | 模板不存在   | `usetemplate` 引用了未定义的模板     |
-| `SYNTAX_ERROR`         | 语法错误     | 动作行无法解析(重复前缀、缺少 ID 等) |
-| `UNSUPPORTED`          | 不支持的操作 | —                                    |
+可能的错误类型：
 
-***
+| 错误码 | 说明 | 常见原因 |
+| ------ | ---- | -------- |
+| `UNKNOWN_ACTION` | 未知的动作 ID | 拼写错误或版本不支持 |
+| `MISSING_PARAMETER` | 缺少必需参数 | 配置遗漏 |
+| `INVALID_PARAMETER` | 参数值无效 | 类型错误或超出范围 |
+| `PLAYER_OFFLINE` | 玩家不在线 | 异步延迟导致 |
+| `INSUFFICIENT_PERMISSIONS` | 权限不足 | 指令执行被拒绝 |
+| `ECONOMY_ERROR` | 经济系统错误 | Vault 未安装或后端异常 |
+| `INVENTORY_FULL` | 背包已满 | giveitem/senditem 失败 |
+| `EXECUTION_TIMEOUT` | 执行超时 | 动作卡死或死循环 |
+
+---
 
 ## Forge 集成示例
 
-EmakiForge 是动作系统的主要消费者之一。以下展示其在真实场景中的用法。
-
 ### 配方动作阶段
 
-每个 Forge 配方的 `action` 节定义了四个阶段的动作列表:
+EmakiForge 的每个配方可以配置多个阶段的动作：
 
 ```yaml
-# recipes/flame_sword.yml
-action:
-  pre: # 锻造开始前的动作
-    - 'sendactionbar text="<gray>烈焰之力正在熔铸...</gray>"'
-
-  result: # 生成结果物品后的动作(result.meta_actions 之后)
-    - 'sendmessage text="<green>锻造成功! 获得了 %forge_result_item_name%</green>"'
-    - "playsound sound=minecraft:block.anvil.use volume=1 pitch=1"
-
-  success: # 整体流程成功完成的动作
-    - 'sendmessage text="<aqua>全部流程已完成!</aqua>"'
-
-  failure: # 流程失败时的动作
-    - '@if="%forge_error_key% == forge.error.action_failed" sendmessage text="<red>锻造前置操作失败: %forge_failure_reason%</red>"'
+recipes:
+  weapon_physical.yml: |
+    id: weapon_physical
+    name: "物理武器锻造"
+    
+    # 各阶段动作
+    start_actions:            # 开始锻造时
+      - 'sendmessage text="<yellow>开始锻造...</yellow>"'
+      - 'playsound sound=block.anvil.use volume=1.0 pitch=0.8'
+    
+    success_actions:          # 锻造成功时
+      - 'usetemplate template=forge_success_common'
+    
+    failure_actions:          # 锻造失败时
+      - 'usetemplate template=failure_common'
+    
+    guarantee_actions:        # 保底触发时
+      - 'usetemplate template=guarantee_trigger'
 ```
-
-各阶段触发时机:
-
-| 阶段      | 时机                           |
-| --------- | ------------------------------ |
-| `pre`     | 玩家点击确认按钮后、材料消耗前 |
-| `result`  | 结果物品生成后、品质计算前     |
-| `success` | 整个锻造流程成功完成后         |
-| `failure` | 任何步骤失败时                 |
 
 ### 品质动作
 
-品质系统可以为每个品质 tier 配置专属的动作，在命中该品质时触发:
+可以为不同品质配置专属动作：
 
 ```yaml
-# config.yml
 quality:
-  item_meta:
-    tiers:
-      无暇:
-        name_modifications:
-          - action: "prepend_prefix"
-            value: "<color:#4B64C8>[无瑕]</color>"
-        action:
-          - 'broadcastmessage text="<color:#4B64C8>%player_name%锻造出了一个无暇品质的<show_item></color>"'
-
-      完美:
-        name_modifications:
-          - action: "prepend_prefix"
-            value: "<color:#FFD700>[完美]</color>"
-        action:
-          - 'broadcastmessage text="<color:#FFD700>%player_name%锻造出了一个完美品质的<show_item></color>"'
-          - "givemoney amount=%forge_multiplier_raw% "
-          - "giveexp amount=50 mode=points"
+  tiers:
+    - id: 完美
+      actions:
+        - 'sendmessage text="<light_purple><b>★ 完美品质! ★</b></light_purple>"'
+        - 'sendtitle title="<light_purple>完美!</light_purple>" subtitle="<gray>极其罕见的品质</gray>"'
+        - 'playsound sound=block.beacon.activate volume=2.0 pitch=1.2'
+        - 'spawnparticle particle=ENCHANTED_HIT count=40 spread=1.5 offset_y=2.5'
+    
+    - id: 无暇
+      actions:
+        - 'sendmessage text="<gold><b>✦ 无暇品质! ✦</b></gold>"'
+        - 'sendtitle title="<gold>无暇!</gold>" subtitle="<yellow>传说级品质</yellow>"'
+        - 'playsound sound=ui.toast.challenge_complete volume=2.0 pitch=0.5'
+        - 'spawnparticle particle=FIREWORKS_SPARK count=60 spread=2.0 offset_y=3.0'
 ```
 
-### 可用上下文占位符
+### 可用上下文占位符（Forge）
 
-Forge 在执行动作时通过 `ForgeActionCoordinator` 注入以下上下文占位符:
+| 占位符 | 触发时机 | 说明 |
+| ------ | -------- | ---- |
+| `%forge_result_item_name%` | success/failure/guarantee | 最终获得的物品名称 |
+| `%forge_quality_name%` | success/guarantee | 品质名称（粗糙/普通/优良/精良/完美/无暇） |
+| `%forge_quality_tier%` | success/guarantee | 品质等级 ID |
+| `%forge_materials_used%` | start/success | 使用的材料列表描述 |
+| `%forge_player_name%` | all | 执行锻造的玩家名称 |
 
-| 占位符                     | 来源                 | 说明                            |
-| -------------------------- | -------------------- | ------------------------------- |
-| `%forge_recipe_id%`        | Recipe.id()          | 配方唯一标识                    |
-| `%forge_recipe_name%`      | Recipe.displayName() | 配方显示名称                    |
-| `%forge_source_item_name%` | GuiItems 解析        | 基础物品名称                    |
-| `%forge_result_item_name%` | ResultItemFactory    | 结果物品名称                    |
-| `%forge_quality%`          | 品质计算结果         | 品质名称(如 "无暇"、"完美")     |
-| `%forge_multiplier%`       | 品质倍率             | 格式化后的倍率数字              |
-| `%forge_multiplier_raw%`   | 品质倍率             | 原始 double 值                  |
-| `%forge_error_key%`        | 错误处理             | 错误键名(仅 failure 阶段有意义) |
-| `%forge_failure_reason%`   | 错误处理             | 可读的失败原因                  |
-| `<show_item>`              | ResultItemFactory    | 成品的 HoverEvent 组件          |
-| `%phase%`                  | ActionContext        | 当前执行阶段标识                |
-
-***
+---
 
 ## 最佳实践与注意事项
 
-### 适合放进动作系统的内容
+### ✅ 适合放进动作系统的内容
 
-- 可配置的成功/失败反馈消息
-- 阶段性音效和粒子效果
-- 与权限或条件轻度耦合的流程分支
-- 可以被服主直接改 YAML 调整的逻辑
-- 通用模板化奖励流程
-- 经济奖励/惩罚
-- 经验和药水效果的授予
+- **用户反馈** - 消息、音效、粒子、标题等视觉/听觉反馈
+- **简单逻辑** - 条件判断、概率、简单的数值操作
+- **可配置行为** - 服务端管理员经常调整的内容
+- **跨插件交互** - 通过指令与其他插件通信
 
-### 不适合强行塞进动作系统的内容
+### ❌ 不适合强行塞进动作系统的内容
 
-- 强一致性要求很高的复杂业务逻辑(涉及多步事务回滚)
-- 大量跨对象状态协作(需要在多个对象间保持状态一致)
-- 需要复杂调试的长事务流程
-- 需要实时循环或轮询的逻辑
-- 涉及复杂数学运算的数据处理
+- **复杂业务逻辑** - 多步骤、有状态的流程（应该写 Java 代码）
+- **高性能要求** - 每秒数百次调用的热路径（应该直接硬编码）
+- **数据一致性敏感** - 涉及事务的操作（应该用数据库 + 代码）
+- **安全性关键** - 权限验证、防作弊等（应该在代码层面保证）
 
-### 常见问题排查
+### 📝 编写技巧
 
-Q: 动作没有执行？
+**1. 使用模板复用通用逻辑：**
+```yaml
+# 好的做法
+success_actions:
+  - 'usetemplate template=forge_success_common'
 
-1. 检查 `@if` 条件是否正确——确保占位符已被正确注入
-2. 检查 `@chance` 是否过低
-3. 查看日志是否有 `SYNTAX_ERROR` 或 `ACTION_NOT_FOUND` 错误
-4. 确认动作 ID 全部小写(系统会自动 toLowerCase，但建议保持一致)
+# 不好的做法（重复代码）
+success_actions:
+  - 'sendmessage text="..."'
+  - 'sendmessage text="..."'
+  - 'playsound ...'
+  - ...（复制粘贴 10 行）
+```
 
-Q: 占位符没有被替换？
+**2. 合理使用延迟创造节奏感：**
+```yaml
+# 制造悬念
+sendmessage text="<yellow>锻造中...</yellow>"
+@delay=30t playsound sound=block.anvil.land volume=1.0 pitch=1.0
+@delay=40t playsound sound=block.anvil.land volume=1.0 pitch=1.2
+@delay=50t sendmessage text="<green>完成!</green>"
+```
 
-1. 确认占位符格式为 `%key%`(百分号包围)
-2. 确认调用方已在 ActionContext 中注入了对应的 placeholder
-3. 对于 PAPI 占位符，确认 PlaceholderAPI 已安装且对应插件已加载
+**3. 组合多种反馈增强体验：**
+```yaml
+# 视觉 + 听觉 + 触觉（击退）
+sendmessage text="<green>✓ 成功!</green>"
+sendactionbar text="<aqua>+1 强化等级</aqua>" duration=40
+playsound sound=entity.player.levelup volume=1.0 pitch=1.5
+spawnparticle particle=HEART count=15 spread=0.8 offset_y=2.0
+```
 
-Q: 经济动作返回 PROVIDER\_UNAVAILABLE？
+**4. 使用容错标记提高健壮性：**
+```yaml
+# 关键操作必须成功
+givemoney amount=1000
 
-1. 确认已安装 Vault 或 CoinsEngine
-2. 使用 `provider=vault` 或 `provider=coinsengine` 显式指定，避免 `auto` 推断歧义
-3. 使用 CoinsEngine 时请在 `givemoney / takemoney / setmoney` 中填写 `currency`，并按需显式指定 `provider=coinsengine`
+# 非关键操作容错
+@ignore_failure giveitem item="minecraft:diamond" amount=64
+@ignore_failure sendmessage text="<gray>（背包可能已满）</gray>"
+```
 
-Q: 模板找不到？
+### 🔍 常见问题排查
 
-1. 确认模板定义在 `config.yml` 的 `action.templates` 下
-2. 修改配置后需重载插件或调用 reload
-3. 模板名称区分大小写(内部会 toLowerCase，但建议保持统一)
+<details>
+<summary><b>Q: 动作没有执行？</b></summary>
 
-Q: 动作执行卡住？
+排查清单：
+1. 检查拼写是否正确（动作 ID 区分大小写吗？→ 不区分，但建议小写）
+2. 检查 `@if` 条件是否满足（开启调试模式查看）
+3. 检查 `@chance` 是否触发了
+4. 查看控制台是否有错误日志
+5. 确认配置文件格式是否正确（YAML 缩进）
 
-1. 检查是否有动作阻塞了主线程(如大量同步 IO)
-2. 确认 `@delay` 值合理
-3. 查看 `action.debug: true` 输出的详细日志
+</details>
+
+<details>
+<summary><b>Q: 占位符没有被替换？</b></summary>
+
+可能原因：
+1. 该上下文中不存在此占位符（查看可用占位符表）
+2. PAPI 未安装但使用了 PAPI 变量
+3. 占位符拼写错误（区分大小写）
+4. 变量值为 null 或未初始化
+
+**调试方法：**
+```yaml
+action:
+  debug: true  # 开启后会输出每个动作的解析过程
+```
+
+</details>
+
+<details>
+<summary><b>Q: MiniMessage 格式不生效？</b></summary>
+
+确认事项：
+1. 使用的是 v3.0.0+ 版本（旧版不支持 Adventure API）
+2. 标签格式正确：`<color>`, `<bold>`, `<italic>` 等
+3. 特殊字符已转义：`<` → `\<`, `>` -> `\>` （如果在某些上下文中）
+
+**常见标签参考：**
+```xml
+<color>          <!-- 颜色：red, blue, green, gold, aqua 等 -->
+<bold>           <!-- 粗体 -->
+<italic>         <!-- 斜体 -->
+<underlined>     <!-- 下划线 -->
+<strikethrough>  <!-- 删除线 -->
+<obfuscated>     <!-- 乱码/闪烁 -->
+<reset>          <!-- 重置格式 -->
+<gradient=color:color>  <!-- 渐变色 -->
+<rainbow>        <!-- 彩虹色 -->
+<font:font_id>   <!-- 自定义字体 -->
+```
+
+</details>
+
+<details>
+<summary><b>Q: 模板嵌套报错？</b></summary>
+
+检查项：
+1. 嵌套深度不超过 3 层
+2. 模板 ID 存在且拼写正确
+3. 无循环引用（A → B → A）
+4. 传递的参数名与模板定义匹配
+
+</details>
+
+---
+
+## 相关文档
+
+- [GUI 系统](./EmakiCoreLib-GUI-System.md)
+- [物品源](./EmakiCoreLib-Item-Sources.md)
+- [Forge 配方](./EmakiForge-Recipes.md)
+- [Strengthen 系统](./EmakiStrengthen-Strengthening-System.md)

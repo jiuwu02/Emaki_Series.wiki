@@ -123,4 +123,4 @@ result:
 | `%player_name%` | 执行锻造的玩家名称                                       |
 | `%phase%`       | 当前执行的阶段名称（pre/result/success/failure/quality） |
 
-完整列表请查看 [EmakiCoreLib 占位符文档](EmakiCoreLib-Placeholders)。
+完整列表请查看 [EmakiCoreLib 占位符文档](./EmakiCoreLib-Placeholders.md)。

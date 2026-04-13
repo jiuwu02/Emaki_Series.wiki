@@ -1,337 +1,646 @@
-# EmakiStrengthen 强化配方
+# Strengthen 配方系统 (Recipes) v3.0.0
 
-本页说明 Strengthen 的核心配置结构：`recipes/` 目录下的强化配方文件。
+EmakiStrengthen 的**配方系统**定义了不同类型装备的强化规则、材料需求、费用和属性成长。与 Forge 的"替换模型"不同，Strengthen 的配方是在**原物品基础上追加属性**。
 
-每个配方文件将匹配规则、星级成长、材料需求、经济配置和展示模板整合在一起，不再需要分开管理画像、规则和材料。
+## 系统架构
+
+```mermaid
+graph TB
+    subgraph 定义层["配方定义"]
+        YAML["YAML 配置<br/>recipes/*.yml"]
+        RULES["强化规则<br/>StrengthenRules"]
+    end
+    
+    subgraph 匹配层["匹配系统"]
+        FILTER["物品过滤器"]
+        TYPE["装备类型匹配"]
+        TIER["品质/等级匹配"]
+        CUSTOM["自定义条件"]
+    end
+    
+    subgraph 执行层["强化执行"]
+        VALIDATE["验证材料"]
+        CALC["计算费用"]
+        GROWTH["计算成长"]
+        APPLY["应用属性"]
+    end
+    
+    subgraph 输出层["结果处理"]
+        UPDATE["更新等级"]
+        DISPLAY["更新显示"]
+        EFFECT["播放特效"]
+        LOG["记录日志"]
+    end
+    
+    YAML --> RULES
+    RULES --> FILTER & TYPE & TIER & CUSTOM
+    FILTER & TYPE & TIER & CUSTOM --> VALIDATE
+    VALIDATE --> CALC
+    CALC --> GROWTH
+    GROWTH --> APPLY
+    APPLY --> UPDATE & DISPLAY & EFFECT & LOG
+```
+
+### 核心特性
+
+- **分类规则** - 按装备类型（武器、防具、饰品）定义不同规则
+- **动态材料** - 材料数量和类型随等级变化
+- **公式化费用** - 使用数学表达式定义费用曲线
+- **条件匹配** - 支持复杂的前置条件判断
+- **继承与覆盖** - 子规则可继承父规则并覆盖特定设置
 
 ---
 
-## 配方文件结构
+## 配方结构
 
-配方文件存放在 `recipes/` 目录下，每个 `.yml` 文件定义一条完整的强化成长线。
-
-### 顶层字段
-
-| 字段            | 必填 | 说明                                       |
-| --------------- | ---- | ------------------------------------------ |
-| `id`            | ✅    | 配方唯一 ID                                |
-| `display_name`  | ✅    | 配方显示名（支持 MiniMessage）             |
-| `gui_template`  | ❌    | 使用的 GUI 模板 ID                         |
-| `economy`       | ❌    | 经济配置                                   |
-| `limits`        | ❌    | 上限配置                                   |
-| `success_rates` | ❌    | 覆盖全局成功率（按星级）                   |
-| `match`         | ✅    | 物品匹配规则                               |
-| `stat_lines`    | ❌    | 属性展示模板                               |
-| `stars`         | ✅    | 每个目标星级的配置                         |
-
-### 完整示例
+### 强化规则模板
 
 ```yaml
-id: "weapon_physical"
-display_name: "<gold>物理武器强化</gold>"
-gui_template: "strengthen_gui"
+# recipes/weapon_strengthen.yml
+id: weapon_strengthen_rule
+name: "<red>武器强化</red>"
+description: "适用于所有近战武器的强化规则"
+version: "1.0.0"
 
-economy:
-  enabled: true
-  currencies:
-    - provider: "vault"
-      currency_id: ""
-      base_cost: 320
-      cost_formula: "{base_cost} * {star}"
-      display_name: "<gold>金币</gold>"
+# 是否启用
+enabled: true
 
-limits:
-  max_star: 12
-  max_temper: 4
-  temper_chance_bonus_per_level: 5.0
-  success_chance_cap: 90.0
+# 规则优先级（数字越小优先级越高）
+priority: 10
 
-match:
-  slot_groups: ["weapon"]
+# === 适用范围 ===
+target:
+  # 物品过滤器（决定哪些物品适用此规则）
+  filter:
+    types:                          # Minecraft 原生类型
+      - SWORD
+      - AXE
+      - HOE                          # 镰刀类武器
+      
+    # 自定义标识（PDC 标签等）
+    custom_tags:
+      - "weapon"
+      - "melee"
+      
+    # 排除列表
+    exclude:
+      items:
+        - "minecraft:WOODEN_SWORD"   # 排除木剑（太弱）
+        
+  # 品质限制（可选）
+  quality:
+    min: common                     # 最低品质要求
+    max: legendary                  # 最高品质限制
+    
+  # 等级范围
+  level_range:
+    min: 0                          # 从 +0 开始
+    max: 20                         # 最高 +20
 
-stat_lines:
-  physical_attack:
-    template: "<gray>物理伤害: <gold>{sign}{value}</gold></gray>"
-    lore_operations:
-      - type: "lore_search_insert"
-        anchor: "强化等级"
-        position: "below"
-      - type: "lore_append"
+# === 成功率配置 ===
+success_rate:
+  mode: CUSTOM                      # LINEAR / EXPONENTIAL / CUSTOM
+  
+  custom_rates:
+    0: 100.0                        # +0 → +1: 100%
+    1: 95.0
+    2: 90.0
+    3: 85.0
+    4: 80.0
+    5: 72.0                         # +5 后开始加速递减
+    6: 64.0
+    7: 55.0
+    8: 45.0
+    9: 35.0
+    10: 25.0                        # +10 是个坎
+    11: 18.0
+    12: 12.0
+    13: 8.0
+    14: 5.0
+    15: 3.0
+    16: 2.0
+    17: 1.0
+    18: 0.5
+    19: 0.25
+    20: 0.1                         # +20: 0.1%（理论上可能）
 
-stars:
-  1:
-    stats: { physical_attack: 4 }
-    materials:
-      - item: "copper_ingot"
-        amount: 1
-      - item: "gunpowder"
-        amount: 2
-  5:
-    name: "<gold>暴击率提升</gold>"
-    stats: { physical_attack: 6, physical_crit_rate: 2 }
-    materials:
-      - item: "copper_ingot"
-        amount: 3
-      - item: "gunpowder"
-        amount: 6
-      - item: "gold_nugget"
-        amount: -1
-        optional: true
-        protection: true
-    presentation:
-      - "<gray>强化达到 +5 后，物理武器会额外提供暴击率。</gray>"
-    success_actions:
-      - 'sendmessage text="<gold>强化达到 +5，解锁额外物理暴击率。</gold>"'
-      - "playsound sound=minecraft:block.anvil.use volume=1 pitch=1.15"
+# === 失败惩罚 ===
+failure:
+  consume_materials: true           # 失败也消耗材料
+  consume_currency: true            # 失败也消耗货币
+  
+  downgrade:
+    enabled: true
+    chance: 30.0                    # 30% 概率降级
+    max_levels: 1                   # 最多降 1 级
+    
+  break:
+    enabled: false                  # 武器不损坏
+    
+  safe_threshold: 6                 # +6 以下安全（不触发严重惩罚）
+
+# === 属性成长 ===
+attribute_growth:
+  mode: CURVE                       # FIXED / PERCENTAGE / CURVE
+  
+  curve:
+    segments:
+      - range: [0, 5]
+        multiplier: 1.0             # 低等级段：正常成长
+        
+      - range: [6, 10]
+        multiplier: 1.3             # 中等级段：+30% 成长
+        
+      - range: [11, 15]
+        multiplier: 1.7             # 高等级段：+70% 成长
+        
+      - range: [16, 20]
+        multiplier: 2.2             # 顶级段：+120% 成长
+  
+  # 基础属性成长值（每级的固定基础值 x 倍率）
+  base_values:
+    ATK: 5.0                        # 每级 +5 攻击力（x 倍率）
+    CRIT_CHANCE: 0.005              # 每级 +0.5% 暴击率
+    CRIT_DMG: 0.02                  # 每级 +2% 暴击伤害
+    
+  # 特殊等级奖励（达到指定等级时额外获得）
+  milestone_rewards:
+    5:                              # 达到 +5 时
+      attributes:
+        ATK: 20                     # 额外 +20 ATK
+      enchantments:
+        SHARPNESS: 1                # 获得锋利 I
+        
+    10:                             # 达到 +10 时
+      attributes:
+        CRIT_DMG: 0.1               # 额外 +10% 暴击伤害
+      effects:
+        - "glow_effect"             # 发光效果
+        
+    15:                             # 达到 +15 时
+      attributes:
+        ATK: 50                     # 额外 +50 ATK
+        CRIT_CHANCE: 0.05           # 额外 +5% 暴击率
+      name_prefix: "<gold>【精炼】</gold> "  # 特殊前缀
+      
+    20:                             # 达到 +20（满级）时
+      attributes:
+        ATK: 100                    # 额外 +100 ATK
+        CRIT_DMG: 0.2               # 额外 +20% 暴击伤害
+      name_prefix: "<gradient:#FF0000:#FF6600>【传说·满锻】</gradient> "
+      special_effects:
+        - "kill_particles"          # 击杀特效
+        - "unique_aura"             # 独特光环
+
+# === 材料配置 ===
+materials:
+  # 是否使用动态材料（随等级变化）
+  dynamic: true
+  
+  # 材料列表
+  list:
+    - id: iron_ingot
+      item: "minecraft:IRON_INGOT"
+      
+      # 数量公式（支持变量：%level%, %quality_tier% 等）
+      amount_formula: "(%level% + 1) * 2"
+      
+      # 显示名称
+      display_name: "<white>铁锭</white>"
+      
+      # 最小/最大数量限制
+      min_amount: 2
+      max_amount: 42                 # +20 级时需要 42 个
+      
+    - id: lapis
+      item: "minecraft:LAPIS_LAZULI"
+      amount_formula: "%level% + 1"
+      display_name: "<blue>青金石</blue>"
+      
+    - id: rare_gem                  # 高等级才需要的稀有材料
+      item: "minecraft:DIAMOND"
+      amount_formula: "max(0, (%level% - 9))"
+      display_name: "<aqua>钻石</aqua>"
+      required_from_level: 10        # 从 +10 级开始需要
+      
+    - id: legendary_material         # 顶级材料
+      item: "minecraft:NETHER_STAR"
+      amount_formula: "max(0, (%level% - 14))"
+      display_name: "<yellow>下界之星</yellow>"
+      required_from_level: 15        # 从 +15 级开始需要
+
+# === 费用配置 ===
+costs:
+  currency:
+    enabled: true
+    type: VAULT
+    
+    # 费用公式
+    formula: "%level% * %level% * 500"
+    
+    # 示例：
+    # +1: 500
+    # +5: 12,500
+    # +10: 50,000
+    # +15: 112,500
+    # +20: 200,000
+    
+  experience:
+    enabled: false                    # 此规则不需要经验
+    
+  # 可选：使用点券替代部分费用
+  alternative_currency:
+    enabled: true
+    type: PLAYERPOINTS
+    rate: 0.01                       # 1 点券 = 100 游戏币
+    max_percentage: 50               # 最多 50% 可用点券支付
+
+# === 条件限制 ===
+conditions:
+  player_level:
+    min: "%target_level% * 2"        # 目标等级 x 2 的玩家等级
+    
+  permissions:
+    - "emakistrengthen.use"
+    
+  worlds:
+    blacklist:
+      - "world_pvp"                  # PvP 区域禁止强化
+      
+  # 自定义条件（JavaScript 表达式）
+  custom:
+    - expression: "%player_has_item%(minecraft:NETHER_STAR)"
+      fail_message: "<red>背包中必须有一个下界之星才能强化!</red>"
+
+# === 显示配置 ===
+display:
+  # 名称格式
+  name_format: "%level_prefix%%original_name%"
+  
+  # Lore 信息
+  lore_template:
+    - ""
+    - "<gray>═══ <gold>强化信息</gold> ═══</gray>"
+    - "<gray>当前等级: <gold>%level%</gold></gray>"
+    - "<gray>下一级成功率: <yellow>%next_success_rate%%</yellow></gray>"
+    - ""
+    - "<green>下级提升:</green>"
+    - "  <green>+ATK %atk_growth%</green>"
+    - "  <green>+暴击率 %.2f%%</green>"     # 格式化显示
+    - ""
+    
+  # 特效配置
+  effects:
+    success:
+      sound: "entity.player.levelup"
+      particles:
+        - type: TOTEM_OF_UNDYING
+          count: 30
+          
+    fail:
+      sound: "entity.villager.no"
+      particles:
+        - type: SMOKE
+          count: 20
+          
+    milestone:                        # 达到里程碑等级时
+      sound: "ui.toast.challenge_complete"
+      fireworks: true
+      broadcast: true                 # 全服广播
+
+# === 动作钩子 ===
+actions:
+  on_success:
+    - 'sendmessage text="<green><bold>✓ 强化成功! (+%new_level%)</bold></green>"'
+    - 'sendmessage text="<white>%attr_summary%</white>"'  # 属性摘要
+    - 'action template:strengthen_success_common'
+    
+  on_fail:
+    - 'sendmessage text="<red><bold>✗ 强化失败...</bold></red>"'
+    - '@if(%downgraded%) action sendmessage text="<red><bold>↓ 装备降至 +%new_level%</bold></red>"'
+    
+  on_milestone:                      # 达到里程碑等级
+    - 'broadcast text="<gold><bold>✦ %player% 将武器强化到了 +%level%! ✦</bold></gold>"'
+    - 'firework type=BURST color=#FFD700'
 ```
 
 ---
 
-## 1. 匹配规则 `match`
+## 规则变体示例
 
-匹配规则决定一件物品最终命中哪条配方。
-
-### 支持字段
-
-| 字段             | 说明                                       |
-| ---------------- | ------------------------------------------ |
-| `source_types`   | 物品来源类型白名单                         |
-| `source_ids`     | 物品来源 ID 白名单                         |
-| `source_patterns`| 对来源简写做正则匹配                       |
-| `slot_groups`    | 槽位组限制，如 `weapon`、`armor`、`offhand` |
-| `lore_contains`  | Lore 中必须包含的片段                       |
-| `stats_any`      | 属性痕迹任意命中一项即可                   |
-
-### 匹配示例
+### 防具强化规则
 
 ```yaml
-match:
-  slot_groups: ["weapon"]
-  lore_contains: ["法术伤害"]
-  stats_any: ["spell_attack"]
+# recipes/armor_strengthen.yml
+id: armor_strengthen_rule
+name: "<blue>防具强化</blue>"
+
+target:
+  filter:
+    types:
+      - HELMET
+      - CHESTPLATE
+      - LEGGINGS
+      - BOOTS
+
+success_rate:
+  mode: CUSTOM
+  custom_rates:
+    0: 100
+    5: 80                           # 防具成功率稍高
+    10: 60
+    15: 35
+    20: 10
+
+failure:
+  downgrade:
+    chance: 20.0                     # 防具降级概率较低
+  break:
+    enabled: false                   # 防具永不损坏
+
+attribute_growth:
+  mode: CURVE
+  curve:
+    base_values:
+      DEF: 4.0                       # 防御力成长
+      HP: 100.0                      # 生命值成长
+      BLOCK_CHANCE: 0.002            # 格挡率成长
+      
+  milestone_rewards:
+    5:
+      attributes:
+        DEF: 15
+        HP: 300
+    10:
+      attributes:
+        DEF: 40
+        HP: 800
+        BLOCK_CHANCE: 0.02
+      effects:
+        - "damage_reduction_aura"
+    15:
+      name_prefix: "<blue>【坚毅】</blue> "
+    20:
+      name_prefix: "<gradient:#0066FF:#00CCFF>【传说·满防】</gradient> "
+
+materials:
+  dynamic: true
+  list:
+    - item: "minecraft:IRON_INGOT"
+      amount_formula: "(%level% + 1) * 3"    # 防具需要更多铁
+    - item: "minecraft:DIAMOND"
+      amount_formula: "max(0, %level% - 7)"
+      required_from_level: 8
+
+costs:
+  currency:
+    formula: "%level% * %level% * 400"       # 防具费用略低
 ```
 
-### 配方命中顺序
-
-系统按以下顺序解析配方：
-
-1. 物品上已存储的显式配方 ID
-2. `recipes/` 中按文件名字典序加载后的配方逐一匹配
-3. 代码内置启发式回退
-
-如果所有配方的 `match` 都没命中，会按装备槽位和 Lore / 属性痕迹回退到默认配方。
-
----
-
-## 2. 经济配置 `economy`
-
-每个配方可以独立配置经济花费，支持多货币。
-
-### 字段说明
-
-| 字段                  | 必填 | 说明                                     |
-| --------------------- | ---- | ---------------------------------------- |
-| `enabled`             | ✅    | 是否启用经济花费                         |
-| `currencies`          | ❌    | 货币列表（可配置多种货币同时扣除）       |
-
-### CurrencyEntry 字段
-
-| 字段           | 必填 | 说明                                           |
-| -------------- | ---- | ---------------------------------------------- |
-| `provider`     | ✅    | 经济提供者（`vault` 或 `coinsengine`）         |
-| `currency_id`  | ❌    | 货币 ID（CoinsEngine 时必填）                  |
-| `base_cost`    | ✅    | 基础花费                                       |
-| `cost_formula` | ❌    | 花费公式，默认 `{base_cost}`                   |
-| `display_name` | ❌    | 货币显示名                                     |
-
-### 公式可用变量
-
-| 变量           | 说明         |
-| -------------- | ------------ |
-| `{base_cost}`  | 基础花费     |
-| `{star}`       | 目标星级     |
-
-### 示例
+### 饰品强化规则
 
 ```yaml
-economy:
-  enabled: true
-  currencies:
-    - provider: "vault"
-      currency_id: ""
-      base_cost: 320
-      cost_formula: "{base_cost} * {star}"
-      display_name: "<gold>金币</gold>"
-```
+# recipes/accessory_strengthen.yml
+id: accessory_strengthen_rule
+name: "<green>饰品强化</green>"
 
----
+target:
+  filter:
+    custom_tags:
+      - "accessory"
+      - "ring"
+      - "necklace"
+      - "earring"
 
-## 3. 上限配置 `limits`
+success_rate:
+  mode: CUSTOM
+  custom_rates:
+    0: 90                            # 饰品初始成功率较低
+    5: 60
+    10: 30
+    15: 10
+    20: 2
 
-每个配方可以独立配置上限参数。
+failure:
+  downgrade:
+    chance: 40.0                     # 饰品降级概率较高
+  safe_threshold: 3                  # 安全期短
 
-| 字段                          | 默认值 | 说明                       |
-| ----------------------------- | ------ | -------------------------- |
-| `max_star`                    | 12     | 最大星级                   |
-| `max_temper`                  | 4      | 最大锻印层数               |
-| `temper_chance_bonus_per_level` | 5.0  | 每层锻印提供的成功率加成   |
-| `success_chance_cap`          | 90.0   | 成功率上限                 |
+attribute_growth:
+  mode: CURVE
+  curve:
+    base_values:
+      MATK: 3.0                      # 魔攻成长
+      MDEF: 2.5                      # 魔防成长
+      HEAL_BONUS: 0.02              # 治疗加成成长
+      MP: 20.0                       # 魔法值成长
+      
+  milestone_rewards:
+    3:
+      attributes:
+        MATK: 10
+    7:
+      attributes:
+        HEAL_BONUS: 0.1
+    12:
+      name_prefix: "<aqua>【灵韵】</aqua> "
+    17:
+      name_prefix: "<gradient:#00FFAA:#00FFFF>【传说·灵器】</gradient> "
 
----
+materials:
+  list:
+    - item: "minecraft:EMERALD"
+      amount_formula: "%level% * 2 + 2"
+    - item: "minecraft:ENDER_PEARL"
+      amount_formula: "max(0, %level% - 4)"
+      required_from_level: 5
+    - item: "minecraft:AMETHYST_SHARD"
+      amount_formula: "max(0, %level% - 9)"
+      required_from_level: 10
 
-## 4. 成功率覆盖 `success_rates`
-
-配方可以覆盖 `config.yml` 中的全局成功率。只需列出需要覆盖的星级：
-
-```yaml
-success_rates:
-  10: 20.0
-  11: 12.0
-  12: 6.0
-```
-
-未列出的星级会使用全局配置中的成功率。
-
----
-
-## 5. 属性展示模板 `stat_lines`
-
-`stat_lines` 定义了强化属性在 Lore 中的展示方式。
-
-### 字段说明
-
-| 字段              | 必填 | 说明                                     |
-| ----------------- | ---- | ---------------------------------------- |
-| `template`        | ✅    | 展示模板（支持 `{sign}`、`{value}` 变量） |
-| `lore_operations` | ❌    | Lore 写入操作列表                        |
-| `name_operations` | ❌    | 物品名称修改操作列表                     |
-
-### 可用模板变量
-
-| 变量      | 说明                                     |
-| --------- | ---------------------------------------- |
-| `{sign}`  | 正号 `+` 或空字符串                      |
-| `{value}` | 格式化后的属性值                         |
-
-### Lore 操作类型
-
-| 类型                  | 说明                                       |
-| --------------------- | ------------------------------------------ |
-| `lore_search_insert`  | 在指定锚点文本的上方或下方插入             |
-| `lore_append`         | 追加到 Lore 末尾                           |
-
-### 示例
-
-```yaml
-stat_lines:
-  physical_attack:
-    template: "<gray>物理伤害: <gold>{sign}{value}</gold></gray>"
-    lore_operations:
-      - type: "lore_search_insert"
-        anchor: "强化等级"
-        position: "below"
-      - type: "lore_append"
-  physical_crit_rate:
-    template: "<gray>物理暴击率: <gold>{sign}{value}</gold></gray>"
-    lore_operations:
-      - type: "lore_append"
+costs:
+  currency:
+    formula: "%level% * %level% * 800"        # 饰品费用高
 ```
 
 ---
 
-## 6. 星级配置 `stars`
+## API 使用
 
-`stars` 是配方的核心，定义每个目标星级的属性增量、材料需求和里程碑表现。
+### 编程方式创建规则
 
-### StarStage 字段
+```java
+// 创建武器强化规则
+StrengthenRule rule = StrengthenRule.builder()
+    .id("custom_weapon_rule")
+    .name(Component.text("自定义武器强化"))
+    
+    // 适用范围
+    .targetFilter(ItemFilter.types(Sword.class, Axe.class))
+    
+    // 成功率
+    .successRate(SuccessRateConfig.custom()
+        .set(0, 100)
+        .set(5, 75)
+        .set(10, 45)
+        .set(15, 15)
+        .set(20, 3)
+        .build())
+    
+    // 失败惩罚
+    .failure(FailureConfig.builder()
+        .downgradeChance(25)
+        .safeThreshold(5)
+        .build())
+    
+    // 属性成长
+    .growth(AttributeGrowth.curve()
+        .segment(0, 10, 1.0)
+        .segment(11, 20, 1.5)
+        .base(ATK, 6.0)
+        .base(CRIT_DMG, 0.025)
+        .milestone(10, Map.of(
+            "ATK", 30.0,
+            "SHARPNESS", 1
+        ))
+        .milestone(20, Map.of(
+            "ATK", 150.0,
+            "CRIT_DMG", 0.3
+        ))
+        .build())
+    
+    // 材料
+    .materials(MaterialList.builder()
+        .add("minecraft:IRON_INGOT", 
+            level -> (level + 1) * 2)
+        .add("minecraft:DIAMOND",
+            level -> Math.max(0, level - 9),
+            10)                       // 从 10 级开始需要
+        .build())
+    
+    // 费用
+    .cost(CostConfig.builder()
+        .currency(level -> (long)(level * level * 600))
+        .build())
+    
+    .build();
 
-| 字段              | 必填 | 说明                                       |
-| ----------------- | ---- | ------------------------------------------ |
-| `stats`           | ❌    | 本星级新增的属性（属性ID: 增量值）         |
-| `materials`       | ❌    | 本星级需要的材料列表                       |
-| `name`            | ❌    | 里程碑名称（支持 MiniMessage）             |
-| `presentation`    | ❌    | 里程碑说明 Lore 列表                       |
-| `success_actions` | ❌    | 成功时执行的 CoreLib 动作链                |
-| `failure_actions` | ❌    | 失败时执行的 CoreLib 动作链                |
-| `economy_override`| ❌    | 本星级的经济覆盖                           |
+// 注册规则
+StrengthenApi api = EmakiStrengthenApi.getInstance();
+api.registerRule(rule);
+```
 
-### `stars` 的含义
+### 动态查询规则
 
-`stars.<n>.stats` 表示"升到目标星级 `n` 时"新增的属性。
+```java
+StrengthenApi api = EmakiStrengthenApi.getInstance();
+ItemStack sword = player.getInventory().getItemInMainHand();
 
-系统最终会把 `1..currentStar` 的所有星级增量累加起来，再叠加已达成里程碑属性。
+// 查询适用的规则
+Optional<StrengthenRule> rule = api.getApplicableRule(sword);
 
-### 材料字段 (StarStageMaterial)
+if (rule.isPresent()) {
+    StrengthenRule r = rule.get();
+    
+    int currentLevel = api.getLevel(sword);
+    double successRate = r.getSuccessRate(currentLevel);
+    Map<String, Double> growth = r.calculateGrowth(currentLevel);
+    MaterialCost materials = r.getMaterialCost(currentLevel);
+    long cost = r.getCurrencyCost(currentLevel);
+    
+    // 显示给玩家
+    player.sendMessage(String.format(
+        """
+        §6=== 强化预览 ===§r
+        §7当前等级: §e+%d§r
+        §7成功率: §%.1f%%
+        §7费用: §a$%,d§r
+        §7材料: %s
+        §7属性提升: %s
+        """,
+        currentLevel,
+        successRate,
+        cost,
+        materials.format(),
+        formatGrowth(growth)
+    ));
+}
+```
 
-| 字段           | 必填 | 说明                                       |
-| -------------- | ---- | ------------------------------------------ |
-| `item`         | ✅    | CoreLib 物品来源写法                       |
-| `amount`       | ✅    | 数量（`-1` 表示从背包中尽可能消耗）        |
-| `optional`     | ❌    | 是否为可选材料（默认 `false`）             |
-| `protection`   | ❌    | 是否为保护材料（默认 `false`）             |
-| `temper_boost` | ❌    | 该材料额外提供的锻印成功率加成             |
+### 监听规则事件
 
-### 里程碑示例
-
-```yaml
-stars:
-  5:
-    name: "<gold>暴击率提升</gold>"
-    stats: { physical_attack: 6, physical_crit_rate: 2 }
-    materials:
-      - item: "copper_ingot"
-        amount: 3
-      - item: "gunpowder"
-        amount: 6
-      - item: "gold_nugget"
-        amount: -1
-        optional: true
-        protection: true
-    presentation:
-      - "<gray>强化达到 +5 后，物理武器会额外提供暴击率。</gray>"
-    success_actions:
-      - 'sendmessage text="<gold>强化达到 +5，解锁额外物理暴击率。</gold>"'
-      - "playsound sound=minecraft:block.anvil.use volume=1 pitch=1.15"
-  8:
-    name: "<gold>伤害提升</gold>"
-    stats: { physical_attack: 9, physical_damage_bonus: 4 }
-    materials:
-      - item: "copper_ingot"
-        amount: 6
-      - item: "gunpowder"
-        amount: 12
-      - item: "paper"
-        amount: 2
-      - item: "gold_nugget"
-        amount: -1
-        optional: true
-        protection: true
-    presentation:
-      - "<gray>强化达到 +8 后，物理武器会额外提供增伤。</gray>"
-    success_actions:
-      - 'sendtitle title="<gold><bold>+8 物理增伤提升</bold></gold>" subtitle="<yellow>额外增伤已解锁</yellow>"'
-      - "playsound sound=minecraft:entity.player.levelup volume=1.1 pitch=1.2"
+```java
+@EventHandler
+public void onRuleApply(EmakiStrengthenRuleApplyEvent event) {
+    StrengthenRule rule = event.getRule();
+    Player player = event.getPlayer();
+    
+    // 可以在规则应用前后修改参数
+    if (player.hasPermission("vip.strengthen")) {
+        // VIP 玩家成功率 +10%
+        double originalRate = event.getSuccessRate();
+        event.setSuccessRate(Math.min(100, originalRate + 10));
+        
+        // VIP 玩家费用 8 折
+        long originalCost = event.getCurrencyCost();
+        event.setCurrencyCost((long)(originalCost * 0.8));
+    }
+}
 ```
 
 ---
 
-## 7. 当前内置配方
+## 最佳实践
 
-| 配方 ID             | 用途         | 主要匹配条件           |
-| ------------------- | ------------ | ---------------------- |
-| `weapon_physical`   | 物理武器成长线 | `slot_group: weapon` |
-| `weapon_spell`      | 法术武器成长线 | Lore 或属性含法术痕迹 |
-| `weapon_projectile` | 投射物武器成长线 | Lore 或属性含投射物痕迹 |
-| `armor_guard`       | 防具成长线   | `slot_group: armor`    |
-| `offhand_focus`     | 副手成长线   | `slot_group: offhand`  |
-| `generic_visual`    | 纯展示 / 收藏向成长线 | 无战斗属性 |
+### 1. 规则设计原则
+
+```yaml
+# 设计建议：
+#
+# 1. 不同装备类型应有差异化
+#    - 武器：高攻击成长，中等成功率
+#    - 防具：中等防御成长，较高成功率，低惩罚
+#    - 饰品：特殊属性成长，较低成功率，高回报
+#
+# 2. 平衡性考虑
+#    - 高风险高回报：低成功率但大成长
+#    - 低风险低回报：高成功率但小成长
+#    - 里程碑奖励增加成就感
+#
+# 3. 经济控制
+#    - 费用呈指数或平方增长
+#    - 高等级需要稀有材料
+#    - 配合产出控制服务器内高等级装备数量
+```
+
+### 2. 版本迁移
+
+```java
+// 当规则版本升级时的数据迁移
+@EventHandler(priority = EventPriority.MONITOR)
+public void onServerLoad(ServerLoadEvent event) {
+    StrengthenApi api = EmakiStrengthenApi.getInstance();
+    
+    // 检查是否有旧版规则需要迁移
+    List<StrengthenRule> oldRules = api.getRulesByVersion("1.x");
+    
+    for (StrengthenRule old : oldRules) {
+        // 迁移到新版格式
+        StrengthenRule migrated = migrateRule(old);
+        
+        // 替换旧规则
+        api.unregisterRule(old.getId());
+        api.registerRule(migrated);
+        
+        logger.info("已迁移规则: " + old.getId());
+    }
+}
+```
 
 ---
 
-## 8. 配置设计建议
+## 相关文档
 
-- 配方只负责"成长线"，匹配规则尽量简洁，不要在一条规则里同时塞太多模糊条件。
-- 材料角色通过 `optional` 和 `protection` 标记区分，保持单一职责。
-- 如果你已经重做了 Attribute 属性 ID，请先同步更新配方中的 `stats`，再去调成功率和经济数值。
-- 如果你希望保留纯展示型强化路线，可以参考 `generic_visual` 只写里程碑和 Lore，不写战斗属性。
-- 使用 `success_actions` 和 `failure_actions` 为关键星级添加反馈效果，而不是在外部重复监听。
+- [Strengthen 强化系统](./EmakiStrengthen-Strengthening-System.md)
+- [Strengthen 工作流](./EmakiStrengthen-Workflow.md)
+- [Attribute 属性系统](./EmakiAttribute-Attribute-System.md)

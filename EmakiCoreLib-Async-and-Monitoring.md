@@ -63,7 +63,7 @@ flowchart TD
 **关键设计原则：**
 - 所有涉及 Bukkit API 的操作必须在主线程完成
 - 文件读写、网络请求、复杂计算应在异步线程池中完成
-- GUI 渲染的预计算阶段适合使用异步模式（见 [GUI System — Async Rendering](EmakiCoreLib-GUI-System.md#异步渲染)）
+- GUI 渲染的预计算阶段适合使用异步模式（见 [GUI System — Async Rendering](./EmakiCoreLib-GUI-System.md#异步渲染)）
 
 ### 使用方式
 
@@ -86,7 +86,7 @@ flowchart TD
 - 让失败更早暴露
 - 防止下游流程一直等待
 
-超时策略的具体接口请查看 [EmakiCoreLib API](EmakiCoreLib-API)。
+超时策略的具体接口请查看 [EmakiCoreLib API](./EmakiCoreLib-API.md)。
 
 #### 与 GUI 异步渲染配合
 
