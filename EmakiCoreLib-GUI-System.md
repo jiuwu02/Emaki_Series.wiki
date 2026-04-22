@@ -1,6 +1,6 @@
-# CoreLib GUI 系统 (GUI System) v3.0.0
+# CoreLib GUI 系统 (GUI System) v3.2.0
 
-GUI 系统是 EmakiCoreLib v3.0.0 提供的**可配置自定义背包界面框架**。允许通过 YAML 定义 Minecraft GUI，包括槽位布局、物品渲染、点击处理和声音反馈。
+GUI 系统是 EmakiCoreLib v3.2.0 提供的**可配置自定义背包界面框架**。允许通过 YAML 定义 Minecraft GUI，包括槽位布局、物品渲染、点击处理和声音反馈。
 
 ## 系统架构
 
@@ -46,7 +46,7 @@ graph TB
 - **点击事件处理** - 支持左键/右键/中键/丢弃等操作
 - **同步/异步渲染** - 性能优化选项
 - **会话管理** - 完整的打开/关闭/刷新生命周期
-- **Adventure API** - v3.0.0 全面支持 MiniMessage 富文本
+- **Adventure API** - v3.1.0 全面支持 MiniMessage 富文本
 
 ---
 
@@ -152,14 +152,14 @@ virtual_items:
 
 #### 虚拟物品字段说明
 
-| 字段 | 类型 | 必填 | 说明 |
-| ---- | ---- | ---- | ---- |
-| `material` | String | ✅ | 物品材质（支持 `minecraft:` 前缀） |
-| `display_name` | String | ❌ | 显示名称（MiniMessage 格式） |
-| `lore` | List | ❌ | Lore 列表 |
-| `custom_model_data` | Integer | ❌ | 自定义模型数据 |
-| `enchant_glow` | Boolean | ❌ | 是否显示附魔光效 |
-| `flags` | List | ❌ | 物品标志（HIDE_ATTRIBUTES 等） |
+| 字段                | 类型    | 必填 | 说明                               |
+| ------------------- | ------- | ---- | ---------------------------------- |
+| `material`          | String  | ✅    | 物品材质（支持 `minecraft:` 前缀） |
+| `display_name`      | String  | ❌    | 显示名称（MiniMessage 格式）       |
+| `lore`              | List    | ❌    | Lore 列表                          |
+| `custom_model_data` | Integer | ❌    | 自定义模型数据                     |
+| `enchant_glow`      | Boolean | ❌    | 是否显示附魔光效                   |
+| `flags`             | List    | ❌    | 物品标志（HIDE_ATTRIBUTES 等）     |
 
 #### 点击音效配置
 
@@ -224,30 +224,30 @@ slots:
 
 支持的点击类型：
 
-| 枚举值 | 说明 | 触发场景 |
-| ------ | ---- | -------- |
-| `LEFT_CLICK` | 左键单击 | 鼠标左键 |
-| `RIGHT_CLICK` | 右键单击 | 鼠标右键 |
-| `SHIFT_LEFT` | Shift+左键 | 快速移动 |
-| `SHIFT_RIGHT` | Shift+右键 | 快速移动全部 |
-| `MIDDLE_CLICK` | 中键点击 | 选取物品 |
-| `DROP_KEY` | 按 Q 丢弃 | 丢弃键 |
+| 枚举值             | 说明       | 触发场景     |
+| ------------------ | ---------- | ------------ |
+| `LEFT_CLICK`       | 左键单击   | 鼠标左键     |
+| `RIGHT_CLICK`      | 右键单击   | 鼠标右键     |
+| `SHIFT_LEFT`       | Shift+左键 | 快速移动     |
+| `SHIFT_RIGHT`      | Shift+右键 | 快速移动全部 |
+| `MIDDLE_CLICK`     | 中键点击   | 选取物品     |
+| `DROP_KEY`         | 按 Q 丢弃  | 丢弃键       |
 | `SWAP_WITH_HOTBAR` | 数字键交换 | 与快捷栏交换 |
-| `DOUBLE_CLICK` | 双击 | 快速整理 |
+| `DOUBLE_CLICK`     | 双击       | 快速整理     |
 
 ### 槽位类型 (type)
 
-| 类型 | 用途 | 可放入 | 可取出 | 点击事件 |
-| ---- | ---- | ------ | ------ | -------- |
-| `DECORATION` | 装饰/边框 | ❌ | ❌ | 仅音效 |
-| `INPUT` | 输入槽 | ✅ | ✅ | 自定义 |
-| `OUTPUT` | 输出结果 | ❌ | ✅* | 自定义 |
-| `BUTTON` | 功能按钮 | ❌ | ❌ | 自定义 |
-| `INFO` | 信息展示 | ❌ | ❌ | 仅音效 |
-| `PAGE_PREV` | 上一页 | ❌ | ❌ | 内置翻页 |
-| `PAGE_NEXT` | 下一页 | ❌ | ❌ | 内置翻页 |
-| `CLOSE` | 关闭按钮 | ❌ | ❌ | 关闭界面 |
-| `DYNAMIC` | 动态槽位 | ✅ | ✅ | 高度自定义 |
+| 类型         | 用途      | 可放入 | 可取出 | 点击事件   |
+| ------------ | --------- | ------ | ------ | ---------- |
+| `DECORATION` | 装饰/边框 | ❌      | ❌      | 仅音效     |
+| `INPUT`      | 输入槽    | ✅      | ✅      | 自定义     |
+| `OUTPUT`     | 输出结果  | ❌      | ✅*     | 自定义     |
+| `BUTTON`     | 功能按钮  | ❌      | ❌      | 自定义     |
+| `INFO`       | 信息展示  | ❌      | ❌      | 仅音效     |
+| `PAGE_PREV`  | 上一页    | ❌      | ❌      | 内置翻页   |
+| `PAGE_NEXT`  | 下一页    | ❌      | ❌      | 内置翻页   |
+| `CLOSE`      | 关闭按钮  | ❌      | ❌      | 关闭界面   |
+| `DYNAMIC`    | 动态槽位  | ✅      | ✅      | 高度自定义 |
 
 > *注：OUTPUT 默认可取出，可通过 `read_only: true` 设为只读。
 
@@ -563,60 +563,68 @@ slots:
     action: recipe_book
 ```
 
-### 配方图鉴 GUI (recipe_book_gui.yml)
+### 配方图鉴 GUI（当前默认 `recipe_book.yml`）
 
 ```yaml
-id: recipe_book_gui
-title: "<aqua>📖 锻造图鉴</aqua>"
-size: 54
-render_mode: ASYNC
-
-async_config:
-  cache_enabled: true
-  cache_ttl_seconds: 60
-
-virtual_items:
-  page_prev:
-    material: "minecraft:ARROW"
-    display_name: "<gray>◀ 上一页</gray>"
-  page_next:
-    material: "minecraft:ARROW"
-    display_name: "<gray>下一页 ▶</gray>"
-  locked_recipe:
-    material: "minecraft:GRAY_DYE"
-    display_name: "<dark_gray>???</dark_gray>"
-    lore:
-      - "<gray>未解锁</gray>"
-  unlocked_recipe:
-    material: "minecraft:GREEN_DYE"
-    display_name: "<green>✓ 已解锁</green>"
+id: "recipe_book"
+title: "<dark_gray>配方图鉴</dark_gray>"
+rows: 6
 
 slots:
-  # 边框
-  "0-8,45-53":
-    type: DECORATION
-    item: "minecraft:black_stained_glass_pane"
-    name: " "
-    
-  # 分页控制
-  "48":
-    type: PAGE_PREV
-    item_ref: page_prev
-    
-  "50":
-    type: PAGE_NEXT
-    item_ref: page_next
-    
-  # 页码显示
-  "49":
-    type: INFO
-    item: "minecraft:BOOK"
-    name_dynamic: "<gray>第 %page% / %total_pages% 页</gray>"
-    
-  # 配方列表区域（动态填充）
-  "9-44":
-    type: DYNAMIC
-    # 由代码动态填充已解锁的配方
+  recipe_list:
+    slots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44]
+    type: "recipe_list"
+    item: "BOOK"
+    display_name: "<gray>暂无配方</gray>"
+    lore:
+      - "<gray>这一页没有更多配方了"
+
+  footer_fill:
+    slots: [46, 47, 48, 50, 51, 52]
+    item: "GRAY_STAINED_GLASS_PANE"
+    display_name: "<gray>"
+    hidden_components: ["tooltip"]
+
+  prev_page:
+    slots: [45]
+    type: "prev_page"
+    item: "ARROW"
+    display_name: "<gray>上一页</gray>"
+    lore:
+      - "<gray>当前页码: <yellow>{page}/{pages}</yellow>"
+
+  close:
+    slots: [49]
+    type: "close"
+    item: "BARRIER"
+    display_name: "<red>关闭</red>"
+    lore:
+      - "<gray>关闭配方图鉴</gray>"
+
+  next_page:
+    slots: [53]
+    type: "next_page"
+    item: "ARROW"
+    display_name: "<gray>下一页</gray>"
+    lore:
+      - "<gray>当前页码: <yellow>{page}/{pages}</yellow>"
+
+virtual_items:
+  recipe_entry:
+    display_name: "{recipe_name}"
+    lore:
+      - "{unlock_state}"
+      - "<gray>配方ID: {recipe_id}</gray>"
+      - "{crafted_state}"
+      - "{click_hint}"
+
+texts:
+  recipe_entry:
+    unlocked: "<green>可用</green>"
+    locked: "<red>未解锁</red>"
+    crafted: "<green>已完成过锻造</green>"
+    uncrafted: "<gray>尚未完成锻造</gray>"
+    click_hint: "<yellow>点击打开锻造界面</yellow>"
 ```
 
 ---
@@ -823,5 +831,5 @@ public void onClose(GuiSession session) {
 
 - [动作系统](./EmakiCoreLib-Action-System.md)
 - [物品源](./EmakiCoreLib-Item-Sources.md)
-- [Forge GUI](./EmakiForge-GUI-System.md)
-- [Strengthen GUI](./EmakiStrengthen-GUI.md)
+- [Forge GUI 模板](./EmakiForge-GUI-Templates.md)
+- [Strengthen 工作流](./EmakiStrengthen-Workflow.md)

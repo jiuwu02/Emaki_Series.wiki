@@ -1,188 +1,218 @@
 # EmakiForge 工作流
 
-本页只说明锻造系统对使用者真正重要的流程：玩家做了什么、系统会检查什么、什么时候消耗材料、什么时候回滚。
+本页按当前实现说明 Forge 的玩家操作流程、系统内部检查顺序和常见失败点。重点是“真实流程”，不是概念性的功能介绍。
 
----
+## 当前玩家入口
 
-## 快速跳转
+玩家打开锻造台的正确命令是：
 
-- [EmakiForge Recipes](./EmakiForge-Recipes.md)
-- [EmakiForge Materials and Blueprints](./EmakiForge-Materials-and-Blueprints.md)
-- [EmakiForge Quality System](./EmakiForge-Quality-System.md)
-- [CoreLib Action System](./EmakiCoreLib-Action-System.md)
-
----
-
-## 整体流程
-
-```text
-打开锻造 GUI
-  -> 放入蓝图、目标物品、材料
-  -> 点击确认
-  -> 匹配配方
-  -> 执行 pre 动作
-  -> 验证条件并扣除成本
-  -> 计算品质
-  -> 生成结果物品
-  -> 执行 result / success 或 failure 动作
-  -> 发放成品或执行回滚
+```bash
+/emakiforge forge
 ```
 
----
+图鉴入口是：
 
-## 1. GUI 输入阶段
+```bash
+/emakiforge book
+```
 
-玩家通常会放入以下内容：
+## 当前锻造台流程总览
 
-| 输入项 | 说明 |
-| --- | --- |
-| 蓝图 | 决定是否满足配方准入，并提供容量 |
-| 目标物品 | 被锻造或被加工的主体 |
-| 必需材料 | 配方明确要求的资源 |
-| 可选材料 | 用于提供额外属性、名称、Lore 或品质修正 |
+```mermaid
+flowchart TD
+    open["玩家打开锻造台"] --> input["放入图纸 / 目标物品 / 材料"]
+    input --> match["匹配可用配方"]
+    match --> validate["验证权限 / 条件 / 材料 / 容量"]
+    validate --> pre["执行 pre 动作"]
+    pre --> quality["计算品质结果"]
+    quality --> build["构建 Forge 层并交给 CoreLib 装配"]
+    build --> result["执行 result.action"]
+    result --> finalize["成功收尾 / 失败反馈"]
+```
 
-这一阶段本身不会消耗资源，主要是收集输入。
+## 第一步：玩家输入
 
----
+默认锻造台模板中，玩家会操作这些槽位：
 
-## 2. 配方匹配阶段
+| 槽位 | 类型 | 当前用途 |
+| ---- | ---- | ---- |
+| `10`、`19` | 图纸 | 放入图纸需求 |
+| `25` | 目标物品 | 只有需要玩家提供目标物品时才关键 |
+| `20`、`11`、`29` | 必需材料 | 配方固定材料 |
+| `13`、`14`、`22`、`23`、`31`、`32` | 可选材料 | 增加属性、展示、品质或容量 |
+| `34` | 确认 | 提交锻造 |
 
-系统会根据玩家当前放入的内容寻找可用配方，通常会检查：
+## 第二步：配方匹配
 
-- 蓝图是否满足要求
-- 必需材料数量是否足够
-- 目标物品是否符合配方限制
-- 条件表达式是否通过
+当前 Forge 会先根据 GUI 输入和配方条件寻找可用配方。
 
-如果没有匹配到配方：
+### 这里最容易误解的一点
 
-- 不会消耗任何物品
-- GUI 保持开启
-- 玩家只会收到失败提示
+如果配方已经通过：
 
----
+- `target_item.item`
+- 或 `result.output_item`
 
-## 3. pre 动作阶段
+确定了输出基础来源，那么目标物品槽不是总是必填的。
 
-`pre` 动作用于在真正消耗资源前提供视觉或音效反馈，例如：
+只有当 `Recipe.requiresTargetInput()` 为 `true` 时，系统才会把目标物品槽视为硬要求。
+
+## 第三步：校验
+
+当前系统会在真正开始锻造前做几类校验：
+
+### 1. 权限校验
+
+如果配方配置了 `permission`，当前玩家必须满足。
+
+### 2. 条件表达式校验
+
+按 `condition_type`、`condition_required_count` 和 `conditions` 进行判断。
+
+### 3. 图纸校验
+
+检查图纸输入槽是否满足 `blueprint_requirements`。
+
+### 4. 材料校验
+
+检查：
+
+- 必需材料是否足够
+- 可选材料数量是否超过 `optional_material_limit`
+- 当前 GUI 中放入的材料是否能匹配配方定义
+
+### 5. 容量校验
+
+计算：
+
+- 基础容量
+- 可选材料总容量
+- 扩容材料加成
+
+如果超限，当前模板会把确认按钮替换为 `confirm_blocked`。
+
+## 第四步：`pre` 动作
+
+当前 `action.pre` 适合放：
 
 - ActionBar 提示
-- 开始锻造的音效
-- 预热粒子
-- 开始广播或局部提示
+- 开始锻造音效
+- 预热表现
 
-这一阶段最适合放“气氛”和“表现”，不建议放强事务逻辑。
+默认示例中就是：
 
----
+```yaml
+action:
+  pre:
+    - 'sendactionbar text="<gray>烈焰之力正在熔铸...</gray>"'
+```
 
-## 4. 验证与消耗阶段
+### 当前建议
 
-在真正进入锻造前，系统会再次确认所有条件都满足，例如：
+不要把真正的“结果逻辑”塞进 `pre`。`pre` 更适合表现，不适合承担结果生成或状态修改的核心职责。
 
-- 材料够不够
-- 容量够不够
-- 配方条件是否成立
-- 目标物品是否存在
+## 第五步：品质计算
 
-全部通过后，才会进入消耗。
+品质计算当前会综合：
 
-典型消耗顺序如下：
+- 全局品质池
+- 配方 `custom_pool`
+- 材料 `quality_modify`
+- 保底计数
 
-1. 扣除蓝图需求。
-2. 扣除目标物品或目标物品使用权。
-3. 扣除必需材料。
-4. 扣除可选材料。
-5. 结算容量占用。
+### 当前保底行为
 
-如果这里任一步失败，会直接进入失败与回滚，不会继续往下生成结果。
+如果某条配方启用了保底，并且玩家对该配方的连续低品质计数达到阈值，系统会保证本次结果至少达到 `minimum`。
 
----
+详细见 [EmakiForge-Quality-System](./EmakiForge-Quality-System.md)。
 
-## 5. 品质计算阶段
+## 第六步：构建结果层
 
-当资源校验完成后，系统会计算本次锻造命中的品质。
+当前 Forge 不是自己最终写字符串，而是构造锻造层数据，然后交给 CoreLib 重建物品。
 
-品质通常会影响：
+### 当前参与结果层的数据来源
 
-- 属性倍率
-- 名称前缀
-- Lore 追加
-- 额外广播或品质动作
+| 来源 | 贡献什么 |
+| ---- | ---- |
+| `target_item` / `result.output_item` | 基础物品来源 |
+| `materials.stat_contribution` | 统计数值 |
+| `materials.structured_presentation` | 材料展示 |
+| `quality.item_meta.structured_presentation` | 品质前缀与品质展示 |
+| `result.meta_actions.structured_presentation` | 结果基础名与摘要 |
 
-品质规则的详细配置请看 [EmakiForge Quality System](./EmakiForge-Quality-System.md)。
+## 第七步：动作执行
 
----
+### `result.action`
 
-## 6. 结果生成阶段
+当前更适合放：
 
-结果物品一般按这个顺序成形：
+- "你获得了什么"
+- 成品出现音效
+- 局部成功提示
 
-1. 从基础物品开始。
-2. 应用材料贡献的属性。
-3. 应用材料带来的名称与 Lore 变化。
-4. 应用品质倍率与品质展示。
-5. 应用配方级 `result.meta_actions`。
-6. 交给装配系统整理成最终成品。
+此阶段可使用 Forge 专属占位符（如 `%forge_quality%`、`%forge_result_item_name%` 等），完整列表见 [EmakiForge-Placeholders](./EmakiForge-Placeholders.md)。
 
-玩家能直接感知到的部分通常是：
+### `action.success`
 
-- 数值有没有提升
-- 名称有没有品质前缀或材料后缀
-- Lore 有没有多出新的属性说明
+如果你需要额外的成功阶段行为，也可以放这里。
 
----
+### `action.failure`
 
-## 7. result、success、failure 动作
+适合处理：
 
-### `result`
+- 前置动作失败
+- 条件失败后的反馈
+- 无法应用结果时的提示
 
-结果物品已经生成，但流程还没完全收尾时触发。适合：
+默认示例就有：
 
-- 展示“你获得了什么”
-- 播放成品出现音效
-- 对成品做最后的视觉反馈
+```yaml
+action:
+  failure:
+    - '@if="%forge_error_key% == forge.error.action_failed" sendmessage text="<red>锻造前置操作失败: %forge_failure_reason%</red>"'
+```
 
-### `success`
+## 当前玩家能感知到的几个关键节点
 
-整个锻造流程成功完成后触发。适合：
+### 图纸不足
 
-- 给玩家发成功提示
-- 播放收尾音效
-- 做稀有品质广播
-- 发放额外奖励
+- GUI 无法正常进入成功流程
+- 应优先检查 `blueprint_requirements`
 
-### `failure`
+### 目标物品无效
 
-任一关键步骤失败时触发。适合：
+- 只会在需要目标输入的配方上成为阻塞点
+- 不要把它误判成“所有配方都必须放目标装备”
 
-- 发送失败原因
-- 播放失败音效
-- 引导玩家检查材料、容量或条件
+### 可选材料超容量
 
----
+- 当前模板会直接把确认按钮改成屏障
+- 不是配方丢失，也不是按钮坏了
 
-## 8. 回滚与失败保护
+### 品质命中
 
-如果流程在消耗后、发放前发生失败，系统会尝试回滚已经扣掉的资源。
+- 直接影响数值倍率
+- 直接影响品质前缀
+- 可能触发广播动作
 
-典型回滚内容包括：
+## 当前默认锻造台不是“结果预览台”
 
-- 退还已扣除的材料
-- 退还蓝图
-- 恢复容量
-- 给出失败提示
+`forge_gui.yml` 中 `target_item` 占位文案已经明确说明：
 
-这部分的目标很明确：
+- 锻造过程中不会展示成品
+- 请在完成锻造后查看最终结果
 
-- 成功了就发成品
-- 失败了就尽量不让玩家平白损失
+也就是说当前设计不是“把结果静态摆在 GUI 里预览整件成品”，而是以输入、容量与确认为主。
 
----
+## 当前策划建议
 
-## 配置设计建议
+1. 把必需材料和可选材料的职责分清楚。
+2. 让 `pre` 专注表现，让结果展示交给结果层和品质层。
+3. 让结构化展示承担稳定前缀和 Lore，而不是让多个系统都去改最终名称。
 
-- `pre` 只做表现，不做重事务。
-- `failure` 文案尽量直接告诉玩家问题出在哪。
-- 稀有品质广播放在 `success` 或品质动作里，不要放在太早的阶段。
-- 材料效果、品质效果、配方结果效果要分层写，避免全部堆在一个地方难以维护。
-- 需要修改名称和 Lore 时，统一使用 [CoreLib Item Assembly](./EmakiCoreLib-Item-Assembly.md) 的规则。
+## 相关页面
+
+- [EmakiForge-Recipes](./EmakiForge-Recipes.md)
+- [EmakiForge-GUI-Templates](./EmakiForge-GUI-Templates.md)
+- [EmakiForge-Quality-System](./EmakiForge-Quality-System.md)
+- [EmakiCoreLib-Item-Assembly](./EmakiCoreLib-Item-Assembly.md)

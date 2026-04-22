@@ -16,8 +16,8 @@
 | `resync`  | `/emakiattribute resync [player\|all]`             | `emakiattribute.resync` 或 `emakiattribute.admin` | 重同步玩家属性     |
 | `preview` | `/emakiattribute preview [player] [slot]`          | `emakiattribute.debug` 或 `emakiattribute.admin`  | 预览玩家属性快照   |
 | `dump`    | `/emakiattribute dump [player]`                    | `emakiattribute.debug` 或 `emakiattribute.admin`  | 查看快照和资源状态 |
-| `debug`   | `/emakiattribute debug [player] [on\|off\|toggle]` | `emakiattribute.debug` 或 `emakiattribute.admin`  | 开关战斗调试       |
-| `lint`    | `/emakiattribute lint`                             | `emakiattribute.admin`                            | 校验配置完整性     |
+| `debug`   | `/emakiattribute debug [player] [action]`          | `emakiattribute.debug` 或 `emakiattribute.admin`  | 开关战斗调试       |
+| `lint`    | `/emakiattribute lint`                             | `emakiattribute.reload` 或 `emakiattribute.admin` | 校验配置完整性     |
 
 ## 权限节点
 
@@ -70,6 +70,12 @@
 
 调试日志量会比较大，用完建议及时关闭。
 
+`action` 支持以下值：
+
+- `toggle`
+- `on` / `enable` / `true`
+- `off` / `disable` / `false`
+
 ## `lint` 的用途
 
 `lint` 会校验当前加载的配置完整性，检查：
@@ -88,4 +94,4 @@
 - `preview` 第二参数补全：在线玩家或槽位名
 - `preview` 第三参数补全：槽位名
 - `dump` 第二参数补全：在线玩家
-- `debug` 第二参数补全：在线玩家或 `toggle/on/off`
+- `debug` 第二参数补全：在线玩家或 `toggle/on/off`（命令本身还接受 `enable/disable/true/false`）

@@ -139,7 +139,8 @@ ItemStack rebuilt = coreLib.itemSourceService().createItem(source, 1);
 物品源层只负责拿到基础 `ItemStack`。
 
 - 需要继续做名称修改和 Lore 修改时，交给 `ItemAssemblyService`
-- 在动作系统里，继续使用 `createitem` / `edititem` / `senditem`
+- 在动作系统里，当前只保留 `createitem` / `senditem`
+- 复杂展示请回到配置侧的 `structured_presentation`
 
 ## 物品装配扩展
 
@@ -147,7 +148,8 @@ ItemStack rebuilt = coreLib.itemSourceService().createItem(source, 1);
 
 - `EmakiItemAssemblyRequest` - 装配请求
 - `EmakiItemLayerSnapshot` - 层快照
-- `AssemblyFeedbackHandler` - 反馈处理器
+- `EmakiStructuredPresentation` - 结构化展示模型
+- `EmakiNameContribution` / `EmakiLoreSectionContribution` - 名称与 Lore 贡献项
 
 ### 使用装配服务
 
@@ -162,271 +164,51 @@ ItemStack result = coreLib.itemAssemblyService().give(player, request);
 ItemStack rebuilt = coreLib.itemAssemblyService().rebuild(itemStack);
 ```
 
-### 反馈处理器
+### 结构化展示模型
 
-`AssemblyFeedbackHandler` 用于将 Lore 搜索失败、正则错误、配置错误转换为业务层可读的提示信息。
+当前工作区只保留 `structured_presentation` 这一条装配展示路径。层快照中的核心展示字段包括：
 
-## Lore 操作系统 API
+- `base_name_policy`
+- `base_name_template`
+- `name_contributions`
+- `lore_sections`
 
-> **版本说明：** 以下 API 基于字段标准化后的最新版本（2026-04-08）。所有字段名已统一为 snake_case 风格，旧版字段名已被移除。
-
-### 核心类与 Record 类型
-
-#### SearchInsertConfig - 搜索插入配置
-
-```java
-public record SearchInsertConfig(
-    String actionType,           // 动作类型（如 "search_insert_below"）
-    SearchMode searchMode,       // 搜索模式
-    InsertPosition insertPosition, // 插入位置
-    int matchIndex,              // 匹配索引（第几个命中）
-    String searchPattern,        // 搜索模式/目标文本
-    boolean caseInsensitive,     // 是否忽略大小写
-    List<String> contentLines,   // 要插入的内容行列表
-    boolean styleInheritance,    // 是否继承锚点行样式
-    OnNotFoundPolicy onNotFoundPolicy // 未找到时的处理策略
-)
-```
-
-**字段访问示例：**
-
-```java
-SearchInsertConfig config = new SearchInsertConfig(
-    "exact_search_insert_below",
-    SearchMode.EXACT,
-    InsertPosition.BELOW,
-    1,
-    "锻造属性:",
-    false,
-    List.of("火焰伤害: +10"),
-    true,
-    OnNotFoundPolicy.APPEND_TO_END
-);
-
-// 使用标准化的 getter 方法
-String pattern = config.searchPattern();       // "锻造属性:"
-List<String> lines = config.contentLines();     // ["火焰伤害: +10"]
-boolean ignoreCase = config.caseInsensitive(); // false
-```
-
-#### LoreSearchInsertResult - 操作结果
-
-```java
-public record LoreSearchInsertResult(
-    List<String> modifiedLore,      // 修改后的 Lore 列表
-    LoreSearchInsertStatus executionStatus, // 执行状态
-    String statusMessage,           // 状态消息
-    boolean mutationApplied         // 是否实际应用了修改
-)
-```
-
-**使用示例：**
-
-```java
-LoreSearchInsertResult result = processor.apply(config, currentLore);
-
-if (result.mutationApplied()) {
-    List<String> newLore = result.modifiedLore();
-    System.out.println("Lore 已更新");
-} else {
-    System.out.println(result.statusMessage());
-}
-```
-
-#### EmakiPresentationEntry - 展示条目
-
-```java
-public record EmakiPresentationEntry(
-    String entryType,            // 条目类型（如 "name_append", "lore_insert"）
-    String searchPattern,        // 搜索锚点
-    String contentTemplate,      // 内容模板
-    int sequenceOrder,           // 序列顺序
-    String sourceNamespace       // 来源命名空间
-)
-```
-
-**从 Map 反序列化（仅支持标准化字段名）：**
-
-```java
-Map<String, Object> map = Map.of(
-    "entry_type", "lore_append",
-    "search_pattern", "属性:",
-    "content_template", "{damage} 伤害",
-    "sequence_order", 5,
-    "source_namespace", "attribute"
-);
-
-EmakiPresentationEntry entry = EmakiPresentationEntry.fromMap(map);
-```
-
-### 枚举类型
-
-#### SearchMode - 搜索模式
-
-| 枚举值     | 说明             |
-| ---------- | ---------------- |
-| `CONTAINS` | 包含匹配（默认） |
-| `EXACT`    | 完全相等匹配     |
-| `REGEX`    | 正则表达式匹配   |
-
-#### InsertPosition - 插入位置
-
-| 枚举值  | 说明             |
-| ------- | ---------------- |
-| `ABOVE` | 在命中行上方插入 |
-| `BELOW` | 在命中行下方插入 |
-
-#### OnNotFoundPolicy - 未找到策略
-
-| 枚举值          | 说明             |
-| --------------- | ---------------- |
-| `SKIP`          | 跳过操作，不报错 |
-| `ERROR`         | 记录配置错误反馈 |
-| `APPEND_TO_END` | 追加到 Lore 末尾 |
-
-#### LoreSearchInsertStatus - 执行状态
-
-| 枚举值                | 说明             |
-| --------------------- | ---------------- |
-| `APPLIED`             | 成功应用修改     |
-| `SKIPPED_NOT_FOUND`   | 未找到目标，跳过 |
-| `ERROR_NOT_FOUND`     | 未找到目标，报错 |
-| `ERROR_INVALID_REGEX` | 正则表达式无效   |
-
-### 配置文件格式（YAML）
-
-#### 标准化后的完整配置示例
+示例：
 
 ```yaml
-# lore_actions 配置（使用标准化字段名）
-lore_actions:
-  # 示例 1：精确搜索并插入
-  - action: "exact_search_insert_below[1]"
-    search_mode: exact
-    insert_position: below
-    match_index: 1
-    search_pattern: "稀有度：传说"
-    case_insensitive: false
-    content_lines:
-      - "{damage} 物理伤害"
-      - "{critical_chance}% 暴击率"
-    style_inheritance: true
-    on_not_found_policy: append_to_end
-
-  # 示例 2：正则搜索
-  - action: "regex_search_insert_above[2]"
-    search_pattern: ".*属性.*"
-    case_insensitive: true
-    content_lines:
-      - "<gold>稀有词条</gold>"
-    on_not_found_policy: skip
-
-  # 示例 3：固定位置追加
-  - action: "append"
-    content_lines:
-      - "<gray>由锻造获得</gray>"
+structured_presentation:
+  base_name_policy: "SOURCE_EFFECTIVE_NAME"
+  name_contributions:
+    - slot_id: "forge.quality.prefix"
+      position: "PREFIX"
+      order: 100
+      content_template: "<gold>精良</gold> "
+  lore_sections:
+    - section_id: "forge.summary"
+      order: 200
+      lines:
+        - "<gray>锻造完成</gray>"
 ```
 
-### 完整代码示例
+### 快照写回口径
 
-#### 场景 1：程序化创建 Lore 操作
+`EmakiItemLayerSnapshot` 当前持久化的重点数据为：
 
-```java
-import emaki.jiuwu.craft.corelib.assembly.lore.*;
-import java.util.List;
+- `namespace_id`
+- `schema_version`
+- `audit`
+- `stats`
+- `structured_presentation`
 
-public class LoreExample {
+旧 `presentation` 条目与旧 Lore 搜索 / 插入 API 已不再属于当前版本的公开运行时接口。
 
-    public void addAttributeLine(List<String> currentLore) {
-        // 创建配置（使用新的标准化 API）
-        SearchInsertConfig config = new SearchInsertConfig(
-            "exact_search_insert_below",
-            SearchMode.EXACT,
-            InsertPosition.BELOW,
-            1,
-            "基础属性:",
-            false,
-            List.of("<red>火焰伤害: +10</red>"),
-            true,
-            OnNotFoundPolicy.APPEND_TO_END
-        );
+### 回退与重建
 
-        // 获取处理器实例
-        LoreSearchInsertProcessor processor = /* 从 CoreLib 获取 */;
+- 使用 `preview(...)` 做纯预览
+- 使用 `rebuild(...)` 重新按照当前层快照渲染物品
+- 使用 `removeLayer(...)` / `removeLayers(...)` 显式移除指定 namespace
 
-        // 执行操作
-        LoreSearchInsertResult result = processor.apply(config, currentLore);
-
-        // 处理结果
-        switch (result.executionStatus()) {
-            case APPLIED -> System.out.println("✓ Lore 已更新");
-            case SKIPPED_NOT_FOUND -> System.out.println("⚠ 未找到目标行，已跳过");
-            case ERROR_NOT_FOUND -> System.err.println("✗ 错误：未找到目标行");
-            default -> System.err.println("未知状态：" + result.statusMessage());
-        }
-    }
-}
-```
-
-#### 场景 2：批量处理多个操作
-
-```java
-public void applyMultipleActions(List<String> originalLore) {
-    List<String> workingLore = new ArrayList<>(originalLore);
-
-    List<SearchInsertConfig> actions = List.of(
-        new SearchInsertConfig(
-            "append", SearchMode.CONTAINS, InsertPosition.BELOW,
-            0, "", false,
-            List.of("<gray>--- 物品信息 ---</gray>"),
-            false, OnNotFoundPolicy.SKIP
-        ),
-        new SearchInsertConfig(
-            "exact_search_insert_below", SearchMode.EXACT, InsertPosition.BELOW,
-            1, "攻击力:", false,
-            List.of("<red>+12</red>"),
-            true, OnNotFoundPolicy.ERROR
-        )
-    );
-
-    for (SearchInsertConfig config : actions) {
-        LoreSearchInsertResult result = processor.apply(config, workingLore);
-        if (result.mutationApplied()) {
-            workingLore = result.modifiedLore();
-        }
-    }
-
-    return workingLore;
-}
-```
-
-### 字段命名规范总结
-
-| 类别         | Java 字段名（camelCase） | YAML 配置键（snake_case） |
-| ------------ | ------------------------ | ------------------------- |
-| 动作类型     | `actionType`             | `action_type`             |
-| 搜索模式     | `searchMode`             | `search_mode`             |
-| 插入位置     | `insertPosition`         | `insert_position`         |
-| 匹配索引     | `matchIndex`             | `match_index`             |
-| 搜索模式文本 | `searchPattern`          | `search_pattern`          |
-| 大小写敏感   | `caseInsensitive`        | `case_insensitive`        |
-| 内容行列表   | `contentLines`           | `content_lines`           |
-| 样式继承     | `styleInheritance`       | `style_inheritance`       |
-| 未找到策略   | `onNotFoundPolicy`       | `on_not_found_policy`     |
-| 条目类型     | `entryType`              | `entry_type`              |
-| 内容模板     | `contentTemplate`        | `content_template`        |
-| 序列顺序     | `sequenceOrder`          | `sequence_order`          |
-| 来源命名空间 | `sourceNamespace`        | `source_namespace`        |
-
-### 迁移指南
-
-如果你正在从旧版本升级：
-
-1. **配置文件迁移**：将所有 YAML 配置中的旧字段名替换为新名称
-2. **代码重构**：更新所有 Java 代码中的方法调用和字段访问
-3. **测试验证**：确保所有 Lore 操作在升级后正常工作
-
-详细的迁移步骤和前后对比请参考 [EmakiCoreLib-Lore-Migration-Guide](./EmakiCoreLib-Lore-Migration-Guide.md)。
+详细的结构化展示和分层回退说明请参考 [EmakiCoreLib-Item-Assembly](./EmakiCoreLib-Item-Assembly.md)。
 
 ### 核心接口
 

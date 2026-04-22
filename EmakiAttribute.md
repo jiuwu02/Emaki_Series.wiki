@@ -1,17 +1,17 @@
 # EmakiAttribute
 
-EmakiAttribute 是 Emaki 插件套件中的 **RPG 属性与战斗系统 v3.0.0**。它提供了完整的属性定义、多阶段伤害计算引擎、HP/Mana 资源管理、PDC 属性读写 API 以及与其他插件的无缝集成能力。
+EmakiAttribute 是 Emaki 插件套件中的 **RPG 属性与战斗系统 v3.2.0**。它提供了完整的属性定义、多阶段伤害计算引擎、HP/Mana 资源管理、PDC 属性读写 API 以及与其他插件的无缝集成能力。
 
 ## 基本信息
 
-| 项目     | 说明                                                |
-| -------- | --------------------------------------------------- |
-| 插件名   | EmakiAttribute                                      |
+| 项目     | 说明                                            |
+| -------- | ----------------------------------------------- |
+| 插件名   | EmakiAttribute                                  |
 | 主命令   | `/emakiattribute`（别名：`/eattribute`、`/ea`） |
-| 版本     | **3.0.0**                                           |
-| 必需依赖 | EmakiCoreLib 3.0.0                                  |
-| 可选依赖 | MythicMobs、PlaceholderAPI、MMOItems                |
-| API      | Spigot 1.21.11 / Adventure 4.26.1                    |
+| 版本     | **3.2.0**                                       |
+| 必需依赖 | EmakiCoreLib 3.2.0+                             |
+| 可选依赖 | MythicMobs、PlaceholderAPI、MMOItems            |
+| API      | Spigot 1.21.11 / Adventure 4.26.1               |
 
 ## 系统架构概览
 
@@ -65,18 +65,18 @@ graph TB
 
 **主要属性分类：**
 
-| 类别         | 属性示例                                     |
-| ------------ | -------------------------------------------- |
-| 物理攻击     | physical_attack, physical_damage_bonus       |
-| 物理防御     | physical_defense, physical_armor_penetration |
-| 物理暴击     | physical_crit_rate, physical_crit_damage     |
-| 法术攻击     | spell_attack, spell_damage_bonus             |
-| 法术防御     | spell_defense, magic_penetration             |
-| 法术暴击     | spell_crit_rate, spell_crit_damage           |
-| 投射物攻击   | projectile_attack, projectile_damage_bonus   |
-| 投射物防御   | projectile_defense, projectile_penetration   |
-| 资源系统     | health, mana, health_regen, mana_regen       |
-| 特殊效果     | dodge_chance, lifesteal, real_damage         |
+| 类别       | 属性示例                                     |
+| ---------- | -------------------------------------------- |
+| 物理攻击   | physical_attack, physical_damage_bonus       |
+| 物理防御   | physical_defense, physical_armor_penetration |
+| 物理暴击   | physical_crit_rate, physical_crit_damage     |
+| 法术攻击   | spell_attack, spell_damage_bonus             |
+| 法术防御   | spell_defense, magic_penetration             |
+| 法术暴击   | spell_crit_rate, spell_crit_damage           |
+| 投射物攻击 | projectile_attack, projectile_damage_bonus   |
+| 投射物防御 | projectile_defense, projectile_penetration   |
+| 资源系统   | health, mana, health_regen, mana_regen       |
+| 特殊效果   | dodge_chance, lifesteal, real_damage         |
 
 详见 [属性系统文档](./EmakiAttribute-Attribute-System.md)
 
@@ -228,7 +228,7 @@ EmakiAttribute/
 
 ### 1. 安装并启动插件
 
-确保 `EmakiCoreLib-3.0.0.jar` 已安装，然后放入 `EmakiAttribute-3.0.0.jar` 并重启服务器。
+确保 `EmakiCoreLib` 已安装，然后放入 `EmakiAttribute` JAR 并重启服务器。
 
 ### 2. 配置基础属性
 
@@ -274,7 +274,7 @@ debug: true
 /emakiattribute debug     # 切换调试模式
 ```
 
-## v3.0.0 更新亮点
+## v3.x 更新亮点
 
 ### 🆕 新增功能
 

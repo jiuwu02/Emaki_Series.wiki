@@ -1,6 +1,6 @@
-# CoreLib 物品源系统 (Item Sources) v3.0.0
+# CoreLib 物品源系统 (Item Sources) v3.2.0
 
-物品源系统是 EmakiCoreLib v3.0.0 提供的**统一物品识别与解析框架**。它允许系统识别来自不同插件的自定义物品，并为 GUI、配方、锻造等模块提供统一的物品处理接口。
+物品源系统是 EmakiCoreLib v3.2.0 提供的**统一物品识别与解析框架**。它允许系统识别来自不同插件的自定义物品，并为 GUI、配方、锻造等模块提供统一的物品处理接口。
 
 ## 系统架构
 
@@ -10,7 +10,6 @@ graph TB
         KEYED["带键格式<br/>plugin:id"]
         NAMESPACED["命名空间格式<br/>namespace:key"]
         VANILLA["原版格式<br/>minecraft:stone"]
-        LEGACY["旧版格式<br/>MMOItems:SWORD"]
     end
 
     subgraph 解析层["ItemSourceParser"]
@@ -24,7 +23,8 @@ graph TB
         MMOITEMS["MMOItems 源"]
         ITEMSADDER["ItemsAdder 源"]
         NEXO["Nexo 源"]
-        ORAXEN["Oraxen 源"]
+        NEIGE["NeigeItems 源"]
+        CRAFT["CraftEngine 源"]
         CUSTOM["自定义源 API"]
     end
 
@@ -34,35 +34,36 @@ graph TB
         IDENTIFIER["唯一标识符"]
     end
 
-    KEYED & NAMESPACED & VANILLA & LEGACY --> REGISTRY
+    KEYED & NAMESPACED & VANILLA --> REGISTRY
     REGISTRY --> RESOLVER
     RESOLVER --> CACHE
-    CACHE --> MINECRAFT & MMOITEMS & ITEMSADDER & NEXO & ORAXEN & CUSTOM
-    MINECRAFT & MMOITEMS & ITEMSADDER & NEXO & ORAXEN & CUSTOM --> ITEMSTACK & META & IDENTIFIER
+    CACHE --> MINECRAFT & MMOITEMS & ITEMSADDER & NEXO & NEIGE & CRAFT & CUSTOM
+    MINECRAFT & MMOITEMS & ITEMSADDER & NEXO & NEIGE & CRAFT & CUSTOM --> ITEMSTACK & META & IDENTIFIER
 ```
 
 ### 核心特性
 
-- **多插件支持** - 原生支持 Minecraft、MMOItems、ItemsAdder、Nexo、Oraxen 等
+- **多插件支持** - 原生支持 Minecraft、MMOItems、ItemsAdder、Nexo、NeigeItems、CraftEngine 等
 - **统一标识符** - 使用 `plugin:id` 格式统一表示所有物品
 - **智能解析** - 自动检测输入格式并路由到正确的解析器
 - **缓存机制** - 解析结果缓存，提升性能
 - **可扩展性** - 通过 API 注册自定义物品源
 - **错误恢复** - 解析失败时优雅降级，返回默认值或抛出明确异常
 
----
+***
 
 ## 支持的物品源
 
 ### 内置物品源列表
 
-| 源 ID | 插件名称 | 格式前缀 | 说明 | 依赖状态 |
-| ----- | -------- | -------- | ---- | -------- |
-| `minecraft` | Minecraft | `minecraft:` | 原版物品 | 无需依赖 |
-| `mmoi` | MMOItems | `mmoi:` | MMOItems 物品 | 软依赖 |
-| `ia` | ItemsAdder | `ia:` | ItemsAdder 自定义物品 | 软依赖 |
-| `nexo` | Nexo | `nexo:` | NekoItem/Nexo 物品 | 软依赖 |
-| `oraxen` | Oraxen | `oraxen:` | Oraxen 自定义物品 | 软依赖 |
+| 源 ID           | 插件名称       | 格式前缀          | 说明               | 依赖状态 |
+| -------------- | ---------- | ------------- | ---------------- | ---- |
+| `minecraft`    | Minecraft  | `minecraft:`  | 原版物品             | 无需依赖 |
+| `mi`           | MMOItems   | `mi:`         | MMOItems 物品      | 软依赖  |
+| `ia`           | ItemsAdder | `ia:`         | ItemsAdder 自定义物品 | 软依赖  |
+| `nexo`         | Nexo       | `nexo:`       | Nexo 物品          | 软依赖  |
+| `ni`           | NeigeItems | `ni:`         | NeigeItems 自定义物品 | 软依赖  |
+| `craftengine`  | CraftEngine | `craftengine:` | CraftEngine 物品    | 软依赖  |
 
 ### 物品标识符格式
 
@@ -73,14 +74,15 @@ plugin:item_id
 ```
 
 示例：
+
 ```yaml
 # 原版物品
 minecraft:diamond_sword
 minecraft:nether_star
 
 # MMOItems 物品
-mmoi:weapon_flame_sword
-mmoi:armor_dragon_helmet
+mi:weapon_flame_sword
+mi:armor_dragon_helmet
 
 # ItemsAdder 物品
 ia:custom_magic_wand
@@ -99,18 +101,7 @@ namespace:key
 
 此格式与标准格式相同，只是语义上的区分。Emaki 会自动将两者视为同一格式。
 
-#### 旧版兼容格式
-
-v3.0.0 仍支持部分旧版格式以保持向后兼容：
-
-| 旧格式 | 新格式 | 示例 |
-| ------ | ------ | ---- |
-| `MMOItems:SWORD_FLAME` | `mmoi:sword_flame` | MMOItems 武器 |
-| `IA:custom_item` | `ia:custom_item` | ItemsAdder 物品 |
-
-> ⚠️ **注意：** 旧版格式将在未来版本移除，建议尽快迁移到新格式。
-
----
+***
 
 ## 配置方式
 
@@ -120,11 +111,12 @@ v3.0.0 仍支持部分旧版格式以保持向后兼容：
 item_sources:
   # 启用的物品源（只加载列出的源）
   enabled:
-    - minecraft      # 必须启用
-    - mmoi            # 如已安装 MMOItems
+    - minecraft       # 必须启用
+    - mi              # 如已安装 MMOItems
     - ia              # 如已安装 ItemsAdder
-    - nexo            # 如已安装 Nexo
-    - oraxen          # 如已安装 Oraxen
+    - nexo              # 如已安装 Nexo
+    - ni                # 如已安装 NeigeItems
+    - craftengine       # 如已安装 CraftEngine
   
   # 默认物品源（未指定前缀时使用）
   default_source: minecraft
@@ -143,7 +135,7 @@ item_sources:
     
   # 特定源的配置
   sources_config:
-    mmoi:
+    mi:
       type_cache_enabled: true       # 类型缓存
       stat_cache_enabled: true       # 属性缓存
       reload_on_config_change: true   # 配置变更时重新加载
@@ -152,9 +144,13 @@ item_sources:
       namespace_fallback: "itemsadder"  # 备用命名空间
       load_delay_ticks: 100             # 服务器启动后延迟加载（tick）
       
-    oraxen:
-      use_mechanic_factory: true        # 使用 MechanicFactory
-      texture_resolution: 32            # 材质分辨率
+    ni:
+      namespace_fallback: "neigeitems"
+      load_delay_ticks: 100
+      
+    craftengine:
+      namespace_fallback: "craftengine"
+      load_delay_ticks: 100
 ```
 
 ### 在配方中使用
@@ -163,11 +159,11 @@ item_sources:
 recipes:
   flame_sword_forge:
     result:
-      item: "mmoi:weapon_flame_sword_enhanced"
+      item: "mi:weapon_flame_sword_enhanced"
       
     ingredients:
       base:
-        item: "mmoi:weapon_flame_sword"
+        item: "mi:weapon_flame_sword"
         
       materials:
         - item: "minecraft:blaze_rod"
@@ -188,7 +184,7 @@ slots:
     type: INPUT
     accept_filter:
       - "minecraft:*"
-      - "mmoi:*"
+      - "mi:*"
       - "ia:*"
       - "nexo:*"
       
@@ -196,10 +192,10 @@ slots:
     type: INPUT
     accept_filter:
       - "minecraft:diamond_*"     # 钻石系列
-      - "mmoi:armor_*"            # 所有护甲
+      - "mi:armor_*"            # 所有护甲
 ```
 
----
+***
 
 ## API 使用
 
@@ -220,7 +216,7 @@ try {
 // 批量解析
 List<String> identifiers = List.of(
     "minecraft:diamond",
-    "mmoi:armor_dragon_chestplate",
+    "mi:armor_dragon_chestplate",
     "ia:magic_scroll"
 );
 
@@ -315,7 +311,7 @@ public void onItemSourceCacheUpdate(ItemSourceCacheEvent event) {
 }
 ```
 
----
+***
 
 ## 高级功能
 
@@ -329,10 +325,10 @@ accept_filter:
   - "minecraft:*"
   
   # 匹配 MMOItems 的所有武器
-  - "mmoi:weapon_*"
+  - "mi:weapon_*"
   
   # 匹配特定类型的物品
-  - "mmoi:armor_*"
+  - "mi:armor_*"
   
   # 匹配特定前缀的物品
   - "ia:rare_*"
@@ -380,7 +376,7 @@ String dynamicId = "dynamic_loot?level=10&player=" + player.getName();
 ItemStack item = sourceManager.parse(dynamicId);
 ```
 
----
+***
 
 ## 性能优化
 
@@ -401,11 +397,11 @@ flowchart LR
 
 **缓存配置建议：**
 
-| 场景 | 缓存大小 | TTL | 说明 |
-| ---- | -------- | --- | ---- |
-| 小型服务器 (< 50人) | 500 | 5 min | 默认配置即可 |
-| 中型服务器 (50-200人) | 2000 | 3 min | 增大缓存 |
-| 大型服务器 (> 200人) | 5000 | 2 min | 需要更多内存 |
+| 场景              | 缓存大小 | TTL   | 说明     |
+| --------------- | ---- | ----- | ------ |
+| 小型服务器 (< 50人)   | 500  | 5 min | 默认配置即可 |
+| 中型服务器 (50-200人) | 2000 | 3 min | 增大缓存   |
+| 大型服务器 (> 200人)  | 5000 | 2 min | 需要更多内存 |
 
 ### 批量操作优化
 
@@ -438,7 +434,7 @@ future.thenAccept(item -> {
 });
 ```
 
----
+***
 
 ## 故障排查
 
@@ -494,7 +490,7 @@ future.thenAccept(item -> {
 /emakicorelib debug list-sources
 ```
 
----
+***
 
 ## 相关文档
 

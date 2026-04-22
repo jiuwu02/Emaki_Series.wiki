@@ -1,6 +1,6 @@
-# CoreLib 动作系统 (Action System) v3.0.0
+# CoreLib 动作系统 (Action System) v3.2.0
 
-动作系统是 EmakiCoreLib v3.0.0 提供的一套**可配置事件响应框架**。它允许将消息通知、经济操作、指令执行、玩家状态变更、音效播放、粒子效果等行为流程写入 YAML 配置，实现"配置驱动"的业务逻辑。
+动作系统是 EmakiCoreLib v3.2.0 提供的一套**可配置事件响应框架**。它允许将消息通知、经济操作、指令执行、玩家状态变更、音效播放、粒子效果等行为流程写入 YAML 配置，实现"配置驱动"的业务逻辑。
 
 ## 系统概述
 
@@ -58,7 +58,7 @@ graph TB
 - **模板复用** - 动作模板系统，支持嵌套和参数传递
 - **占位符集成** - 内置上下文变量 + PlaceholderAPI 支持
 - **多执行模式** - 同步/异步 IO，性能优化
-- **Adventure API** - v3.0.0 全面采用 MiniMessage 富文本格式
+- **Adventure API** - v3.1.0 全面采用 MiniMessage 富文本格式
 
 ---
 
@@ -72,11 +72,11 @@ graph TB
 
 **组成部分：**
 
-| 位置 | 格式 | 说明 | 示例 |
-| ---- | ---- | ---- | ---- |
-| 控制前缀 | `@key=value` | 必须出现在动作 ID 之前 | `@if="%player_level% > 10"` |
-| 动作 ID | 小写字母 | 第一个非 `@` 开头的 token | `sendmessage` |
-| 参数 | `key=value` | 键值对格式 | `text="Hello"` |
+| 位置     | 格式         | 说明                      | 示例                        |
+| -------- | ------------ | ------------------------- | --------------------------- |
+| 控制前缀 | `@key=value` | 必须出现在动作 ID 之前    | `@if="%player_level% > 10"` |
+| 动作 ID  | 小写字母     | 第一个非 `@` 开头的 token | `sendmessage`               |
+| 参数     | `key=value`  | 键值对格式                | `text="Hello"`              |
 
 ### 词法规则
 
@@ -99,7 +99,7 @@ graph TB
    # 支持双引号转义
    sendmessage text="He said \"Hi\""
 
-   # MiniMessage 格式（v3.0.0 推荐）
+   # MiniMessage 格式（v3.1.0 推荐）
    sendmessage text="<green>成功!</green>"
    ```
 
@@ -136,20 +136,20 @@ graph TB
 ```
 
 **支持的运算符：**
-| 运算符 | 说明 | 示例 |
-| ------ | ---- | ---- |
-| `==` | 等于 | `%var% == 10` |
-| `!=` | 不等于 | `%var% != 0` |
-| `>` | 大于 | `%level% > 5` |
-| `<` | 小于 | `%health% < 100` |
-| `>=` | 大于等于 | `%exp% >= 1000` |
-| `<=` | 小于等于 | `%mana% <= 50` |
-| `&&` | 逻辑与 | `%a% > 0 && %b% < 10` |
-| `\|\|` | 逻辑或 | `%type% == "A" \|\| %type% == "B"` |
-| `!` | 逻辑非 | `!%is_dead%` |
+| 运算符 | 说明     | 示例                               |
+| ------ | -------- | ---------------------------------- |
+| `==`   | 等于     | `%var% == 10`                      |
+| `!=`   | 不等于   | `%var% != 0`                       |
+| `>`    | 大于     | `%level% > 5`                      |
+| `<`    | 小于     | `%health% < 100`                   |
+| `>=`   | 大于等于 | `%exp% >= 1000`                    |
+| `<=`   | 小于等于 | `%mana% <= 50`                     |
+| `&&`   | 逻辑与   | `%a% > 0 && %b% < 10`              |
+| `\|\|` | 逻辑或   | `%type% == "A" \|\| %type% == "B"` |
+| `!`    | 逻辑非   | `!%is_dead%`                       |
 
 > [!NOTE] 注意
-> 从 v3.0.0 开始，条件表达式中的字符串比较需要使用引号。数值比较无需引号。
+> 从 v3.1.0 开始，条件表达式中的字符串比较需要使用引号。数值比较无需引号。
 
 ### `@chance` 概率执行
 
@@ -183,11 +183,11 @@ graph TB
 
 **单位说明：**
 
-| 单位 | 名称 | 换算 | 示例 |
-| ---- | ---- | ---- | ---- |
-| `t`  | tick | 1 tick = 0.05 秒 | `@delay=20t` (1秒) |
-| `s`  | 秒   | 1 秒 = 20 tick     | `@delay=5s`  (5秒) |
-| `m`  | 分钟 | 1 分 = 1200 tick   | `@delay=1m`  (1分钟) |
+| 单位 | 名称 | 换算             | 示例                 |
+| ---- | ---- | ---------------- | -------------------- |
+| `t`  | tick | 1 tick = 0.05 秒 | `@delay=20t` (1秒)   |
+| `s`  | 秒   | 1 秒 = 20 tick   | `@delay=5s`  (5秒)   |
+| `m`  | 分钟 | 1 分 = 1200 tick | `@delay=1m`  (1分钟) |
 
 **示例：**
 ```yaml
@@ -234,16 +234,16 @@ sendmessage text="<gray>已尝试扣款。</gray>"
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `text` | String | ✅ | - | 消息内容（支持 MiniMessage 格式） |
+| 参数   | 类型   | 必填 | 默认值 | 说明                              |
+| ------ | ------ | ---- | ------ | --------------------------------- |
+| `text` | String | ✅    | -      | 消息内容（支持 MiniMessage 格式） |
 
 **示例：**
 ```yaml
 # 简单文本
 sendmessage text="Hello!"
 
-# MiniMessage 富文本（v3.0.0 推荐）
+# MiniMessage 富文本（v3.1.0 推荐）
 sendmessage text="<green>成功!</green> <gold>+100 金币</gold>"
 
 # 多行消息（使用 \n）
@@ -270,13 +270,13 @@ broadcastmessage text="<gold>[公告]</gold> <white>%player_name%</white> 完成
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `title` | String | ❌ | "" | 主标题内容 |
-| `subtitle` | String | ❌ | "" | 副标题内容 |
-| `fade_in` | Integer | ❌ | 10 | 淡入时间（tick） |
-| `stay` | Integer | ❌ | 70 | 停留时间（tick） |
-| `fade_out` | Integer | ❌ | 20 | 淡出时间（tick） |
+| 参数       | 类型    | 必填 | 默认值 | 说明             |
+| ---------- | ------- | ---- | ------ | ---------------- |
+| `title`    | String  | ❌    | ""     | 主标题内容       |
+| `subtitle` | String  | ❌    | ""     | 副标题内容       |
+| `fade_in`  | Integer | ❌    | 10     | 淡入时间（tick） |
+| `stay`     | Integer | ❌    | 70     | 停留时间（tick） |
+| `fade_out` | Integer | ❌    | 20     | 淡出时间（tick） |
 
 **示例：**
 ```yaml
@@ -289,10 +289,10 @@ sendtitle title="<red><b>BOSS 战斗开始!</b></>" subtitle="<gray>击败它以
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `text` | String | ✅ | - | 消息内容 |
-| `duration` | Integer | ❌ | 40 | 显示时长（tick），0 = 永久显示直到覆盖 |
+| 参数       | 类型    | 必填 | 默认值 | 说明                                   |
+| ---------- | ------- | ---- | ------ | -------------------------------------- |
+| `text`     | String  | ✅    | -      | 消息内容                               |
+| `duration` | Integer | ❌    | 40     | 显示时长（tick），0 = 永久显示直到覆盖 |
 
 **示例：**
 ```yaml
@@ -313,12 +313,12 @@ sendactionbar text="<yellow>冷却中: 30秒</yellow>" duration=0
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `sound` | String | ✅ | - | 声音标识符（Minecraft 原版或自定义） |
-| `volume` | Float | ❌ | 1.0 | 音量（0.0-2.0） |
-| `pitch` | Float | ❌ | 1.0 | 音调（0.5-2.0） |
-| `category` | String | ❌ | "MASTER" | 声音类别 |
+| 参数       | 类型   | 必填 | 默认值   | 说明                                 |
+| ---------- | ------ | ---- | -------- | ------------------------------------ |
+| `sound`    | String | ✅    | -        | 声音标识符（Minecraft 原版或自定义） |
+| `volume`   | Float  | ❌    | 1.0      | 音量（0.0-2.0）                      |
+| `pitch`    | Float  | ❌    | 1.0      | 音调（0.5-2.0）                      |
+| `category` | String | ❌    | "MASTER" | 声音类别                             |
 
 **示例：**
 ```yaml
@@ -338,12 +338,12 @@ playsound sound=myplugin:custom.sound volume=0.8 pitch=1.0 category=MUSIC
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `particle` | String | ✅ | - | 粒子类型标识符 |
-| `count` | Integer | ❌ | 10 | 粒子数量 |
-| `spread` | Float | ❌ | 0.5 | 扩散范围 |
-| `offset_y` | Float | ❌ | 1.0 | Y轴偏移（高度） |
+| 参数       | 类型    | 必填 | 默认值 | 说明            |
+| ---------- | ------- | ---- | ------ | --------------- |
+| `particle` | String  | ✅    | -      | 粒子类型标识符  |
+| `count`    | Integer | ❌    | 10     | 粒子数量        |
+| `spread`   | Float   | ❌    | 0.5    | 扩散范围        |
+| `offset_y` | Float   | ❌    | 1.0    | Y轴偏移（高度） |
 
 **示例：**
 ```yaml
@@ -367,9 +367,9 @@ spawnparticle particle=SMOKE count=15 spread=0.8 offset_y=1.5
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `amount` | Double | ✅ | - | 给予金额（正数） |
+| 参数     | 类型   | 必填 | 默认值 | 说明             |
+| -------- | ------ | ---- | ------ | ---------------- |
+| `amount` | Double | ✅    | -      | 给予金额（正数） |
 
 **示例：**
 ```yaml
@@ -383,9 +383,9 @@ givemoney amount=%reward_amount%
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `amount` | Double | ✅ | - | 扣除金额（正数表示扣除数量） |
+| 参数     | 类型   | 必填 | 默认值 | 说明                         |
+| -------- | ------ | ---- | ------ | ---------------------------- |
+| `amount` | Double | ✅    | -      | 扣除金额（正数表示扣除数量） |
 
 **示例：**
 ```yaml
@@ -399,9 +399,9 @@ takemoney amount=%cost%
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `amount` | Double | ✅ | - | 目标金额 |
+| 参数     | 类型   | 必填 | 默认值 | 说明     |
+| -------- | ------ | ---- | ------ | -------- |
+| `amount` | Double | ✅    | -      | 目标金额 |
 
 **示例：**
 ```yaml
@@ -419,43 +419,28 @@ setmoney amount=%initial_balance%
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `item` | String | ✅ | - | 物品标识符（如 `minecraft:diamond`） |
-| `amount` | Integer | ❌ | 1 | 数量 |
-| `name` | String | ❌ | null | 自定义名称（MiniMessage 格式） |
-| `lore` | List | ❌ | [] | 自定义 Lore 列表 |
-| `custom_model_data` | Integer | ❌ | null | 自定义模型数据 |
+| 参数                | 类型    | 必填 | 默认值 | 说明                                 |
+| ------------------- | ------- | ---- | ------ | ------------------------------------ |
+| `item`              | String  | ✅    | -      | 物品标识符（如 `minecraft:diamond`） |
+| `amount`            | Integer | ❌    | 1      | 数量                                 |
+| `name`              | String  | ❌    | null   | 自定义名称（MiniMessage 格式）       |
+| `lore`              | List    | ❌    | []     | 自定义 Lore 列表                     |
+| `custom_model_data` | Integer | ❌    | null   | 自定义模型数据                       |
 
 **示例：**
 ```yaml
 createitem item="minecraft:diamond_sword" amount=1 name="<gold>传说之剑</gold>" lore=["<gray>一把传说中的武器</gray>", "<damage:+100>"] custom_model_data=1001
 ```
 
-#### `edititem` — 编辑临时物品
+#### 当前限制
 
-修改当前临时物品的属性（需要在 `createitem` 之后使用）。
+旧的临时物品编辑动作已从当前版本动作系统移除。临时物品动作链现在收束为 `createitem -> senditem`。
 
-**参数：**
-
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `name` | String | ❌ | null | 修改名称 |
-| `lore` | String | ❌ | null | 追加一行 Lore |
-| `enchant` | String | ❌ | null | 添加附魔（格式：`附魔ID:等级`） |
-
-**示例：**
-```yaml
-createitem item="minecraft:diamond"
-edititem name="<blue>魔法钻石</blue>"
-edititem lore="<gray>蕴含神秘力量</gray>"
-edititem enchant=DIG_SPEED:5
-senditem
-```
+如果需要复杂名称与 Lore 展示，应当回到物品来源配置或分层配置里使用 `structured_presentation`，而不是继续在动作系统里做旧式文本手术。
 
 #### `senditem` — 发送临时物品
 
-将之前创建/编辑的临时物品放入玩家背包。
+将之前创建的临时物品放入玩家背包。
 
 **参数：** 无
 
@@ -471,9 +456,9 @@ senditem
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `slot` | String | ❌ | "HAND" | 槽位标识（HAND, OFF_HAND, HELMET, 等） |
+| 参数   | 类型   | 必填 | 默认值 | 说明                                   |
+| ------ | ------ | ---- | ------ | -------------------------------------- |
+| `slot` | String | ❌    | "HAND" | 槽位标识（HAND, OFF_HAND, HELMET, 等） |
 
 **示例：**
 ```yaml
@@ -490,9 +475,9 @@ clearitem slot=HAND
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `amount` | Double | ✅ | - | 恢复量（支持负数） |
+| 参数     | 类型   | 必填 | 默认值 | 说明               |
+| -------- | ------ | ---- | ------ | ------------------ |
+| `amount` | Double | ✅    | -      | 恢复量（支持负数） |
 
 **示例：**
 ```yaml
@@ -506,10 +491,10 @@ heal amount=%heal_amount%
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `amount` | Double | ✅ | - | 伤害值 |
-| `cause` | String | ❌ | "CUSTOM" | 伤害原因（DamageCause 枚举名） |
+| 参数     | 类型   | 必填 | 默认值   | 说明                           |
+| -------- | ------ | ---- | -------- | ------------------------------ |
+| `amount` | Double | ✅    | -        | 伤害值                         |
+| `cause`  | String | ❌    | "CUSTOM" | 伤害原因（DamageCause 枚举名） |
 
 **示例：**
 ```yaml
@@ -522,9 +507,9 @@ damage amount=10.0 cause=ENTITY_ATTACK
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `amount` | Double | ✅ | - | 目标生命值 |
+| 参数     | 类型   | 必填 | 默认值 | 说明       |
+| -------- | ------ | ---- | ------ | ---------- |
+| `amount` | Double | ✅    | -      | 目标生命值 |
 
 **示例：**
 ```yaml
@@ -537,9 +522,9 @@ sethealth amount=100.0
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `amount` | Integer/Double | ✅ | - | 经验点数/等级 |
+| 参数     | 类型           | 必填 | 默认值 | 说明          |
+| -------- | -------------- | ---- | ------ | ------------- |
+| `amount` | Integer/Double | ✅    | -      | 经验点数/等级 |
 
 **示例：**
 ```yaml
@@ -554,14 +539,14 @@ setexp amount=0             # 设置为 0
 
 **参数（givepotioneffect）：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `effect` | String | ✅ | - | 效果 ID（如 SPEED, JUMP_BOOST） |
-| `duration` | Integer | ❌ | 200 | 持续时间（tick） |
-| `amplifier` | Integer | ❌ | 0 | 等级（0 = Level 1） |
-| `ambient` | Boolean | ❌ | false | 是否产生透明粒子 |
-| `particles` | Boolean | ❌ | true | 是否显示粒子 |
-| `icon` | Boolean | ❌ | true | 是否显示图标 |
+| 参数        | 类型    | 必填 | 默认值 | 说明                            |
+| ----------- | ------- | ---- | ------ | ------------------------------- |
+| `effect`    | String  | ✅    | -      | 效果 ID（如 SPEED, JUMP_BOOST） |
+| `duration`  | Integer | ❌    | 200    | 持续时间（tick）                |
+| `amplifier` | Integer | ❌    | 0      | 等级（0 = Level 1）             |
+| `ambient`   | Boolean | ❌    | false  | 是否产生透明粒子                |
+| `particles` | Boolean | ❌    | true   | 是否显示粒子                    |
+| `icon`      | Boolean | ❌    | true   | 是否显示图标                    |
 
 **示例：**
 ```yaml
@@ -578,18 +563,28 @@ clearpotioneffects
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `world` | String | ✅ | - | 世界名称 |
-| `x` | Double | ✅ | - | X 坐标 |
-| `y` | Double | ✅ | - | Y 坐标 |
-| `z` | Double | ✅ | - | Z 坐标 |
-| `yaw` | Float | ❌ | 0 | 偏航角 |
-| `pitch` | Float | ❌ | 0 | 俯仰角 |
+| 参数    | 类型   | 必填 | 默认值 | 说明     |
+| ------- | ------ | ---- | ------ | -------- |
+| `world` | String | ❌    | 当前世界 | 目标世界标识 |
+| `x`     | Double | ✅    | -      | X 坐标   |
+| `y`     | Double | ✅    | -      | Y 坐标   |
+| `z`     | Double | ✅    | -      | Z 坐标   |
+| `yaw`   | Float  | ❌    | 0      | 偏航角   |
+| `pitch` | Float  | ❌    | 0      | 俯仰角   |
+
+`world` 当前支持三种写法：
+
+- Bukkit 世界名，例如 `world`
+- 完整维度键，例如 `minecraft:city`
+- 仅写维度路径，例如 `city`
+
+如果省略 `world`，会默认使用玩家当前所在世界。
 
 **示例：**
 ```yaml
 teleport world=world x=100 y=64 z=200 yaw=0 pitch=0
+
+teleport world=minecraft:city x=0.5 y=95 z=0.5
 ```
 
 ---
@@ -602,9 +597,9 @@ teleport world=world x=100 y=64 z=200 yaw=0 pitch=0
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `command` | String | ✅ | - | 要执行的指令（不含 `/`） |
+| 参数      | 类型   | 必填 | 默认值 | 说明                     |
+| --------- | ------ | ---- | ------ | ------------------------ |
+| `command` | String | ✅    | -      | 要执行的指令（不含 `/`） |
 
 **示例：**
 ```yaml
@@ -651,10 +646,10 @@ runcommandasconsole command="title @a title {\"text\":\"BOSS 出现!\"}"
 
 **参数：**
 
-| 参数 | 类型 | 必填 | 默认值 | 说明 |
-| ---- | ---- | ---- | ------ | ---- |
-| `template` | String | ✅ | - | 模板 ID |
-| `param_*` | Any | ❌ | - | 传递给模板的参数 |
+| 参数       | 类型   | 必填 | 默认值 | 说明             |
+| ---------- | ------ | ---- | ------ | ---------------- |
+| `template` | String | ✅    | -      | 模板 ID          |
+| `param_*`  | Any    | ❌    | -      | 传递给模板的参数 |
 
 **示例：**
 ```yaml
@@ -668,14 +663,14 @@ usetemplate template=forge_success_common param_item_name="钻石剑" param_qual
 
 动作系统支持以下参数类型：
 
-| 类型 | 格式 | 示例 | 说明 |
-| ---- | ---- | ---- | ---- |
-| String | 文本或 `"引用文本"` | `text=Hello`, `text="Hello World"` | 字符串值 |
-| Integer | 整数 | `amount=10` | 整数 |
-| Float | 浮点数 | `volume=1.5` | 浮点数 |
-| Double | 高精度浮点 | `amount=99.99` | 双精度 |
-| Boolean | true/false | `particles=true` | 布尔值 |
-| List | YAML 列表 | `lore=[line1, line2]` | 列表（仅部分动作支持） |
+| 类型    | 格式                | 示例                               | 说明                   |
+| ------- | ------------------- | ---------------------------------- | ---------------------- |
+| String  | 文本或 `"引用文本"` | `text=Hello`, `text="Hello World"` | 字符串值               |
+| Integer | 整数                | `amount=10`                        | 整数                   |
+| Float   | 浮点数              | `volume=1.5`                       | 浮点数                 |
+| Double  | 高精度浮点          | `amount=99.99`                     | 双精度                 |
+| Boolean | true/false          | `particles=true`                   | 布尔值                 |
+| List    | YAML 列表           | `lore=[line1, line2]`              | 列表（仅部分动作支持） |
 
 **类型自动转换：**
 - 系统会自动尝试将字符串转换为需要的类型
@@ -689,18 +684,18 @@ usetemplate template=forge_success_common param_item_name="钻石剑" param_qual
 
 动作执行时会提供特定的上下文变量：
 
-| 占位符 | 说明 | 示例值 |
-| ------ | ---- | ------ |
-| `%player_name%` | 玩家名称 | `Steve` |
-| `%player_uuid%` | 玩家 UUID | `550e8400-e29b...` |
-| `%player_level%` | 玩家等级 | `15` |
-| `%player_health%` | 当前生命值 | `80.0` |
-| `%player_max_health%` | 最大生命值 | `100.0` |
-| `%player_location%` | 玩家位置 | `world,100,64,200` |
-| `%forge_result_item_name%` | 锻造结果物品名（Forge 专用） | `完美·钻石剑` |
-| `%forge_quality_name%` | 锻造品质名（Forge 专用） | `无暇` |
-| `%strengthen_new_level%` | 新强化等级（Strengthen 专用） | `+5` |
-| `%strengthen_success_rate%` | 当前成功率（Strengthen 专用） | `75%` |
+| 占位符                      | 说明                          | 示例值             |
+| --------------------------- | ----------------------------- | ------------------ |
+| `%player_name%`             | 玩家名称                      | `Steve`            |
+| `%player_uuid%`             | 玩家 UUID                     | `550e8400-e29b...` |
+| `%player_level%`            | 玩家等级                      | `15`               |
+| `%player_health%`           | 当前生命值                    | `80.0`             |
+| `%player_max_health%`       | 最大生命值                    | `100.0`            |
+| `%player_location%`         | 玩家位置                      | `world,100,64,200` |
+| `%forge_result_item_name%`  | 锻造结果物品名（Forge 专用）  | `完美·钻石剑`      |
+| `%forge_quality_name%`      | 锻造品质名（Forge 专用）      | `无暇`             |
+| `%strengthen_new_level%`    | 新强化等级（Strengthen 专用） | `+5`               |
+| `%strengthen_success_rate%` | 当前成功率（Strengthen 专用） | `75%`              |
 
 ### 行内变量替换
 
@@ -900,12 +895,12 @@ actions:
 
 **标记方式：**
 ```yaml
-# 在动作前添加 @async 标记（v3.0.0 计划功能）
+# 在动作前添加 @async 标记（v3.1.0 计划功能）
 @async sendmessage text="这条消息可能稍有延迟"
 ```
 
 > [!NOTE] 当前状态
-> v3.0.0 中异步 IO 主要由内部自动优化，暂不支持手动标记。未来版本可能会开放此接口。
+> v3.1.0 中异步 IO 主要由内部自动优化，暂不支持手动标记。未来版本可能会开放此接口。
 
 ### 超时控制
 
@@ -960,16 +955,16 @@ public class ActionBatchResult {
 
 可能的错误类型：
 
-| 错误码 | 说明 | 常见原因 |
-| ------ | ---- | -------- |
-| `UNKNOWN_ACTION` | 未知的动作 ID | 拼写错误或版本不支持 |
-| `MISSING_PARAMETER` | 缺少必需参数 | 配置遗漏 |
-| `INVALID_PARAMETER` | 参数值无效 | 类型错误或超出范围 |
-| `PLAYER_OFFLINE` | 玩家不在线 | 异步延迟导致 |
-| `INSUFFICIENT_PERMISSIONS` | 权限不足 | 指令执行被拒绝 |
-| `ECONOMY_ERROR` | 经济系统错误 | Vault 未安装或后端异常 |
-| `INVENTORY_FULL` | 背包已满 | giveitem/senditem 失败 |
-| `EXECUTION_TIMEOUT` | 执行超时 | 动作卡死或死循环 |
+| 错误码                     | 说明          | 常见原因               |
+| -------------------------- | ------------- | ---------------------- |
+| `UNKNOWN_ACTION`           | 未知的动作 ID | 拼写错误或版本不支持   |
+| `MISSING_PARAMETER`        | 缺少必需参数  | 配置遗漏               |
+| `INVALID_PARAMETER`        | 参数值无效    | 类型错误或超出范围     |
+| `PLAYER_OFFLINE`           | 玩家不在线    | 异步延迟导致           |
+| `INSUFFICIENT_PERMISSIONS` | 权限不足      | 指令执行被拒绝         |
+| `ECONOMY_ERROR`            | 经济系统错误  | Vault 未安装或后端异常 |
+| `INVENTORY_FULL`           | 背包已满      | giveitem/senditem 失败 |
+| `EXECUTION_TIMEOUT`        | 执行超时      | 动作卡死或死循环       |
 
 ---
 
@@ -1024,13 +1019,13 @@ quality:
 
 ### 可用上下文占位符（Forge）
 
-| 占位符 | 触发时机 | 说明 |
-| ------ | -------- | ---- |
-| `%forge_result_item_name%` | success/failure/guarantee | 最终获得的物品名称 |
-| `%forge_quality_name%` | success/guarantee | 品质名称（粗糙/普通/优良/精良/完美/无暇） |
-| `%forge_quality_tier%` | success/guarantee | 品质等级 ID |
-| `%forge_materials_used%` | start/success | 使用的材料列表描述 |
-| `%forge_player_name%` | all | 执行锻造的玩家名称 |
+| 占位符                     | 触发时机                  | 说明                                      |
+| -------------------------- | ------------------------- | ----------------------------------------- |
+| `%forge_result_item_name%` | success/failure/guarantee | 最终获得的物品名称                        |
+| `%forge_quality_name%`     | success/guarantee         | 品质名称（粗糙/普通/优良/精良/完美/无暇） |
+| `%forge_quality_tier%`     | success/guarantee         | 品质等级 ID                               |
+| `%forge_materials_used%`   | start/success             | 使用的材料列表描述                        |
+| `%forge_player_name%`      | all                       | 执行锻造的玩家名称                        |
 
 ---
 
@@ -1129,7 +1124,7 @@ action:
 <summary><b>Q: MiniMessage 格式不生效？</b></summary>
 
 确认事项：
-1. 使用的是 v3.0.0+ 版本（旧版不支持 Adventure API）
+1. 使用的是 v3.1.0+ 版本（旧版不支持 Adventure API）
 2. 标签格式正确：`<color>`, `<bold>`, `<italic>` 等
 3. 特殊字符已转义：`<` → `\<`, `>` -> `\>` （如果在某些上下文中）
 

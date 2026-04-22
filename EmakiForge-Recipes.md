@@ -1,611 +1,341 @@
-# Forge 配方系统 (Recipes) v3.0.0
+# Forge 配方系统
 
-配方系统是 EmakiForge v3.0.0 的**核心生产机制**，定义了如何将基础装备和材料通过锻造转化为更强力的物品。它支持替换模型、条件配方、动态结果等高级功能。
+本页按当前 `Recipe`、`ForgeMaterial`、`BlueprintRequirement` 和默认示例 `flame_sword.yml` 说明 Forge 的现行 DSL。重点不是“给你一个简化概览”，而是明确哪些字段当前真正生效。
 
-## 系统架构
-
-```mermaid
-graph TB
-    subgraph 定义层["配方定义"]
-        YAML["YAML 配置<br/>recipes/*.yml"]
-        REGISTRY["RecipeRegistry"]
-    end
-
-    subgraph 验证层["验证系统"]
-        INPUT_CHECK["输入检查"]
-        MATERIAL_CHECK["材料验证"]
-        CONDITION["条件判断"]
-        PERMISSION["权限验证"]
-    end
-
-    subgraph 执行层["锻造执行"]
-        CONSUME["消耗材料"]
-        QUALITY_ROLL["品质判定"]
-        RESULT_GEN["生成结果"]
-        ATTR_APPLY["应用属性"]
-    end
-
-    subgraph 输出层["结果处理"]
-        OUTPUT_ITEM["产出物品"]
-        ACTION["执行动作"]
-        BROADCAST["广播通知"]
-        LOG["记录日志"]
-    end
-
-    YAML --> REGISTRY
-    REGISTRY --> INPUT_CHECK & MATERIAL_CHECK & CONDITION & PERMISSION
-    INPUT_CHECK & MATERIAL_CHECK & CONDITION & PERMISSION --> CONSUME
-    CONSUME --> QUALITY_ROLL
-    QUALITY_ROLL --> RESULT_GEN
-    RESULT_GEN --> ATTR_APPLY
-    ATTR_APPLY --> OUTPUT_ITEM & ACTION & BROADCAST & LOG
-```
-
-### 核心特性
-
-- **YAML 声明式定义** - 纯配置文件定义，无需编写代码
-- **多物品源支持** - 支持 Minecraft、MMOItems、ItemsAdder 等
-- **替换模型** - 输入物品被消耗，生成全新的结果物品
-- **品质系统集成** - 自动触发品质判定和属性倍率
-- **条件配方** - 支持权限、等级、世界等前置条件
-- **动态结果** - 根据输入物品动态调整输出属性
-- **动作钩子** - 锻造成功/失败时执行自定义动作
-
----
-
-## 配方结构
-
-### 基础配方模板
+## 当前配方骨架
 
 ```yaml
-# recipes/example_sword_forge.yml
-id: example_sword_forge              # 配方唯一 ID
-name: "<gold>烈焰剑锻造</gold>"       # 显示名称（支持 MiniMessage）
-description: "将普通剑升级为烈焰剑"
-version: "1.0.0"                      # 配方版本（用于迁移）
+id: "flame_sword"
+display_name: "<gold>烈焰之剑锻造配方</gold>"
 
-# 是否启用
-enabled: true
+forge_capacity: 35
 
-# 锻造组（用于 GUI 分类显示）
-group: weapons                       # weapons / armor / accessories / misc
+blueprint_requirements:
+  - item: "minecraft:enchanted_book"
+    amount: 1
 
-# 所需权限（可选）
-permission: ""                        # 留空表示无权限要求
+materials:
+  - item: "minecraft:iron_ingot"
+    amount: 3
+    capacity_cost: 5
+    effects: []
 
-# 冷却时间（tick，20 tick = 1 秒）
-cooldown: 100                         # 5 秒冷却
+optional_material_limit: 3
 
-# 最大每日使用次数（0 = 无限制）
-max_daily_uses: 0
+condition_type: "all_of"
+conditions: []
 
-# 成功率 (0.0 - 1.0)
-success_rate: 1.0                     # 100% 成功
+quality:
+  enabled: true
+  custom_pool: []
+  guarantee:
+    enabled: true
+    attempts: 60
+    minimum: "无暇"
 
-# === 输入配置 ===
-input:
-  # 主物品槽（基础装备）
-  base:
-    slot: 19                          # GUI 槽位号
-    required: true                   # 是否必须
-    
-    # 物品过滤器
-    accept_filter:
-      - "minecraft:*sword"           # 接受所有剑类
-      - "mmoi:weapon_*"             # 或 MMOItems 武器
-      
-    # 最小/最大数量限制
-    min_amount: 1
-    max_amount: 1
-    
-    # 消耗模式
-    consume_mode: CONSUME            # CONSUME / KEEP / RETURN
-    
-    # 损坏要求
-    durability:
-      min_percent: 50                # 至少 50% 耐久
-      
-  # 材料槽位（支持多个）
-  materials:
-    - slot: 20
-      item: "minecraft:BLAZE_ROD"
-      amount: 5
-      display_name: "<yellow>烈焰精华</yellow>"
-      
-    - slot: 21
-      item: "minecraft:NETHER_STAR"
-      amount: 1
-      display_name: "<gold>星之核心</gold>"
-      
-    - slot: 22
-      item: "mmoi:material_fire_essence"
-      amount: 3
-      optional: true                 # 可选材料（不提供也行）
-
-# === 输出配置 ===
 result:
-  # 结果物品定义
-  item: "minecraft:DIAMOND_SWORD"   # 基础物品类型
-  
-  # 或者从输入继承
-  inherit_from_base: true            # 继承基础物品的类型和部分属性
-  
-  # 数量
-  amount: 1
-  
-  # 名称（支持占位符）
-  name: "<gold>烈焰剑 [%quality_name%]</gold>"
-  
-  # Lore（支持多行动态文本）
-  lore:
-    - "<gray>一把燃烧着永恒之焰的利剑</gray>"
-    - ""
-    - "<yellow>品质: %quality_name%</yellow>"
-    - "<red>火焰伤害: +%.0f</red>"     # 格式化占位符
-    - ""
-    - "<gray>%forge_date%</gray>"      # 锻造日期
-    
-  # 属性覆盖/追加
+  output_item: "minecraft:diamond_sword"
+  meta_actions:
+    structured_presentation: {}
+  action: []
+
+action:
+  pre: []
+  success: []
+  failure: []
+```
+
+## 当前字段级说明
+
+### `id`
+
+- 配方唯一标识
+- 也是品质保底计数和编辑器操作的重要主键
+
+### `display_name`
+
+- 玩家在 GUI、图鉴等位置看到的配方名
+- 支持 MiniMessage 文本
+
+### `forge_capacity`
+
+- 根级容量上限
+- Forge 当前直接从 `Recipe.forgeCapacity()` 读取它
+- 所有可选材料的容量消耗总和不能超过这个值，再叠加 `capacity_bonus` 类效果提供的扩容
+
+### `blueprint_requirements`
+
+当前蓝图需求是一个简单列表，每项由 `BlueprintRequirement` 解析：
+
+| 字段 | 说明 |
+| ---- | ---- |
+| `item` | 需要的图纸物品源 |
+| `amount` | 需要数量，必须大于 0 |
+
+### `materials`
+
+当前材料直接写在配方中，每个条目由 `ForgeMaterial` 解析：
+
+| 字段 | 说明 |
+| ---- | ---- |
+| `item` | 材料物品源 |
+| `amount` | 材料数量，当前不能为 `0` |
+| `optional` | 是否属于可选材料 |
+| `capacity_cost` | 占用容量 |
+| `effects` | 材料效果列表 |
+
+### `optional_material_limit`
+
+- 控制本次最多可使用多少个可选材料条目
+- 与容量系统是两条并行限制线
+- 默认示例中为 `3`
+
+### `condition_type` / `condition_required_count` / `conditions`
+
+这三项共同决定锻造前的条件校验：
+
+| 字段 | 说明 |
+| ---- | ---- |
+| `condition_type` | 条件组合方式，只允许 `all_of`、`any_of`、`at_least`、`exactly` |
+| `condition_required_count` | `at_least` / `exactly` 模式下需要满足的数量 |
+| `conditions` | 条件表达式列表 |
+
+当前 `condition_type` 的合法枚举如下：
+
+| 值 | 含义 |
+| ---- | ---- |
+| `all_of` | 所有条件都必须通过 |
+| `any_of` | 任一条件通过即可 |
+| `at_least` | 至少满足 `condition_required_count` 个条件 |
+| `exactly` | 恰好满足 `condition_required_count` 个条件 |
+
+非法 `condition_type` 现在会在加载期直接拒绝配方，不会再静默回退成 `all_of`。
+
+### `quality`
+
+配方级品质配置由 `Recipe.QualityConfig` 解析，字段如下：
+
+| 字段 | 说明 |
+| ---- | ---- |
+| `enabled` | 是否启用品质系统 |
+| `custom_pool` | 是否覆盖全局品质池 |
+| `guarantee.enabled` | 是否启用该配方保底 |
+| `guarantee.attempts` | 连续多少次后触发保底 |
+| `guarantee.minimum` | 保底最低品质名 |
+
+### `result`
+
+结果配置由 `Recipe.ResultConfig` 解析，当前支持：
+
+| 字段 | 说明 |
+| ---- | ---- |
+| `output_item` | 结果物品源；为空时表示运行期依赖玩家实际放入的目标物品 |
+| `action` | 结果阶段动作列表 |
+| `meta_actions.name_modifications` | 名称修改 |
+| `meta_actions.lore_actions` | Lore 操作 |
+| `meta_actions.structured_presentation` | 推荐的结果展示结构 |
+
+### `action`
+
+当前阶段动作拆成三段：
+
+| 阶段 | 作用 |
+| ---- | ---- |
+| `pre` | 开始锻造前的表现或前置动作 |
+| `success` | 额外成功动作 |
+| `failure` | 失败动作 |
+
+> [!NOTE]
+> 默认示例中真正的成功反馈更多放在 `result.action`，而 `action.success` 为空，这是当前配置允许的。
+
+## 当前结果基础物品的判定规则
+
+
+
+### 实际判定逻辑
+
+`Recipe.configuredOutputSource()` 当前返回：
+
+1. `result.output_item`
+2. 否则返回 `null`
+
+`Recipe.requiresTargetInput()` 只有在 `result.output_item` 为空时才为 `true`。
+
+### 结果矩阵
+
+| `result.output_item` | 是否必须放目标装备 | 说明 |
+| ---- | ---- | ---- |
+| 有 | 否 | 直接使用 `result.output_item` 作为输出基底 |
+| 无 | 是 | 需要玩家在运行期提供基础物品 |
+
+## 当前材料效果类型
+
+`ForgeMaterial.MaterialEffect` 现在以 `type + data` 的形式处理。当前可见主路径包括：
+
+| `type` | 作用 |
+| ---- | ---- |
+| `stat_contribution` | 给 CoreLib 展示层贡献数值 |
+| `ea_attribute` | 给 EmakiAttribute PDC 属性贡献数值 |
+| `structured_presentation` | 提供当前推荐的结构化展示贡献 |
+| `quality_modify` | 修改品质结果 |
+| `capacity_bonus` | 扩容 |
+| `name_modify` | 名称操作 |
+| `lore_action` | Lore 操作 |
+
+## `stat_contribution`
+
+`stat_contribution` 当前会聚合为材料统计映射，并进入结果装配：
+
+```yaml
+- type: "stat_contribution"
+  stats:
+    physical_damage:
+      type: "constant"
+      value: 5
+    max_health:
+      type: "constant"
+      value: 2
+```
+
+### 当前特点
+
+- 支持固定值（`constant`）和随机值（`uniform`）
+- `capacity_cost` 也会经过表达式随机配置解析
+- 聚合后的值可以被 `structured_presentation` 模板直接引用
+
+### 随机值类型
+
+除了 `constant` 固定值外，还支持 `uniform` 均匀随机：
+
+```yaml
+- type: "stat_contribution"
+  stats:
+    physical_damage:
+      type: "constant"
+      value: 5
+    fire_damage:
+      type: "uniform"
+      min: 3
+      max: 10
+```
+
+| 类型 | 字段 | 说明 |
+| ---- | ---- | ---- |
+| `constant` | `value` | 固定值 |
+| `uniform` | `min` / `max` | 在 min 和 max 之间均匀随机 |
+
+## `ea_attribute`
+
+如果安装了 `EmakiAttribute`，材料可以进一步贡献战斗属性：
+
+```yaml
+- type: "ea_attribute"
   attributes:
-    mode: MERGE                       # REPLACE / MERGE / MULTIPLY
-    values:
-      ATK: 50                         # 固定值
-      FIRE_DAMAGE: 25
-      CRIT_CHANCE: 0.1
-      
-  # 附魔
-  enchantments:
-    FIRE_ASPECT: 2
-    
-  # 自定义模型数据（用于材质包）
-  custom_model_data: 1001
-  
-  # 品质相关设置
-  quality:
-    enabled: true
-    min_tier: common                  # 最低品质
-    max_tier: legendary               # 最高品质
-    weight_modifier: 1.0              # 权重修正
-
-# === 条件配置 ===
-conditions:
-  # 等级要求
-  player_level:
-    min: 10                           # 最低等级
-    max: 100                          # 最高等级（0 = 无上限）
-    
-  # 权限要求
-  permissions:
-    - "emakiforge.use"               # 基础权限
-    # - "emakiforge.premium"         # 可选的高级权限
-    
-  # 世界限制
-  worlds:
-    whitelist: []                     # 允许的世界（空 = 全部）
-    blacklist:
-      - "world_creative"              # 禁止的世界
-      
-  # 经济消耗
-  economy:
-    enabled: true
-    currency: "vault"                 # vault / playerpoints / gems
-    cost: 1000                        # 费用
-    refund_on_fail: false             # 失败是否退款
-    
-  # 经验消耗
-  experience_cost:
-    enabled: true
-    levels: 5                          # 消耗 5 等级
-    points: 0                          # 或经验点数
-    
-  # 自定义条件（使用表达式）
-  custom:
-    - expression: "%player_level% >= 10 && %vip_level% >= 2"
-      fail_message: "<red>需要 VIP2 等级以上才能锻造此物品!</red>"
-
-# === 动作配置 ===
-actions:
-  on_start:
-    - 'sendmessage text="<yellow>开始锻造...</yellow>"'
-    - 'playsound sound=block.anvil.use volume=1.0 pitch=1.0'
-    
-  on_success:
-    - 'sendmessage text="<green>✓ 锻造成功!</green>"'
-    - 'sendmessage text="<white>获得: <gold>%result_item_name%</gold></white>"'
-    - 'playsound sound=entity.player.levelup volume=1.0 pitch=1.5'
-    - 'spawnparticle particle=TOTEM_OF_UNDYING count=30 spread=2.0'
-    - '@delay=10t action template:forge_success_common'  # 延迟执行模板
-    
-  on_fail:
-    - 'sendmessage text="<red>✗ 锻造失败...</red>"'
-    - 'playsound sound=entity.villager.no volume=0.8 pitch=0.8'
-    
-  on_cancel:
-    - 'sendmessage text="<gray>锻造已取消</gray>"'
-
-# === GUI 显示配置 ===
-display:
-  icon: "minecraft:BLAZE_POWDER"      # 图鉴中的图标
-  lore_preview:                       # 图鉴中显示的预览信息
-    - "<gray>需要:</gray>"
-    - "<white>- 任意剑 x1</white>"
-    - "<white>- 烈焰精华 x5</white>"
-    - "<white>- 星之核心 x1</white>"
-    - ""
-    - "<yellow>产出: 烈焰剑</yellow>"
+    physical_attack: 5.0
+    fire_damage: 10.0
 ```
 
----
+如果没装 `EmakiAttribute`，这类数据不会中断 Forge，只是不会进入 PDC 战斗属性层。
 
-## 高级功能
+## `structured_presentation`
 
-### 替换模型 (Replace Model)
-
-v3.0.0 的核心特性：**输入物品会被完全消耗，生成全新的结果物品**。
+当前推荐把材料的显示贡献写成结构化展示，例如：
 
 ```yaml
-# 替换模式配置
-input:
-  base:
-    consume_mode: CONSUME            # 完全消耗输入物品
-    
-    # 返回模式（如果需要保留某些属性）
-    return_attributes:               # 从输入物品复制的属性列表
-      - "ENCHANTMENTS"               # 复制附魔
-      - "CUSTOM_MODEL_DATA"          # 复制自定义模型
-      # 不复制属性（ATK, DEF 等）→ 使用配方定义的新属性
-      
-result:
-  inherit_from_base: false            # 不继承，完全新建
-  item: "minecraft:DIAMOND_SWORD"    # 新物品类型
+- type: "structured_presentation"
+  name_contributions:
+    - slot_id: "forge.material.blaze_powder.badge"
+      position: "POSTFIX"
+      order: 130
+      content_template: "<red> [烈焰]</red>"
+  lore_sections:
+    - section_id: "forge.material.blaze_powder"
+      order: 130
+      lines:
+        - "<red>火焰伤害: +{fire_damage}"
+        - "<yellow>暴击率: +{critical_chance}%"
 ```
 
-**对比：保留模式 vs 替换模式**
+### 为什么这里推荐结构化展示
 
-| 特性 | 保留模式 (KEEP) | 替换模式 (CONSUME) |
-| ---- | --------------- | ------------------ |
-| 输入物品 | 保留在背包 | 完全消耗 |
-| 属性来源 | 在原物品上追加 | 全新生成 |
-| 适用场景 | 附魔、打孔 | 锻造、转化 |
-| 品质影响 | 只影响新增属性 | 影响所有属性 |
+- 和品质前缀可稳定叠加
+- 和 Strengthen / Gem 展示可共存
+- 删除 Forge 层时能整体回退
 
-### 条件配方变体
+## `quality_modify`
 
-同一配方可以有多个变体，根据条件选择：
+材料可通过品质修正器影响最终品质：
 
 ```yaml
-# 多变体配方
-variants:
-  - id: normal
-    name: "<gold>烈焰剑</gold>"
-    conditions:
-      vip_level:
-        max: 0                      # 非 VIP
-    result:
-      attributes:
-        values:
-          ATK: 50
-          
-  - id: vip_bonus
-    name: "<gold>✦ 精工烈焰剑 ✦</gold>"
-    conditions:
-      vip_level:
-        min: 1                      # VIP 以上
-    result:
-      attributes:
-        values:
-          ATK: 75                    # 更高属性
-          CRIT_DMG: 0.5              # 额外暴击伤害
-      quality:
-        min_tier: uncommon           # 最低优秀品质
-        
-  - id: admin_special
-    name: "<red>☠ 传说·烈焰剑 ☠</name>"
-    conditions:
-      permissions:
-        - "emaki.admin"
-    result:
-      quality:
-        guaranteed_tier: legendary   # 必定传说
+- type: "quality_modify"
+  mode: "minimum"
+  tier: "无暇"
 ```
 
-### 动态结果
+当前解析出的 `QualityModifier` 支持两种模式：
 
-根据输入物品动态计算输出：
+| 模式 | 含义 |
+| ---- | ---- |
+| `force` | 强制指定品质 |
+| `minimum` | 至少达到指定品质 |
+
+## 扩容材料
+
+扩容效果使用 `capacity_bonus`：
+
+示例：
+
+```yaml
+- type: "capacity_bonus"
+  value: 20
+```
+
+当前扩容材料的规则是：
+
+- 提供容量加成
+- `effectiveCapacityCost()` 视为 `0`
+
+## `result.meta_actions.structured_presentation`
+
+这是当前结果阶段最推荐的展示入口：
 
 ```yaml
 result:
-  dynamic: true                      # 启用动态结果
-  
-  # 属性计算公式
-  attribute_formulas:
-    ATK: "%base_atk% * 1.5 + 50"     # 基于输入 ATK 的 1.5 倍 + 50
-    DEF: "%base_def% * 0.8"          # 保留 80% 防御
-    CRIT_CHANCE: "min(0.3, %base_crit% + 0.05)"  # 暴击率 +5%，最高 30%
-    
-  # 名称公式
-  name_formula: "<gold>强化[%base_name%]</gold>"
-  
-  # 根据输入物品类型决定输出
-  type_mapping:
-    "minecraft:wooden_sword": "minecraft:STONE_SWORD"
-    "minecraft:stone_sword": "minecraft:IRON_SWORD"
-    "minecraft:iron_sword": "minecraft:DIAMOND_SWORD"
-    "minecraft:diamond_sword": "minecraft:NETHERITE_SWORD"
-    default: "minecraft:DIAMOND_SWORD"
+  meta_actions:
+    structured_presentation:
+      base_name_policy: "EXPLICIT_TEMPLATE"
+      base_name_template: "<gold>烈焰锻剑</gold>"
+      lore_sections:
+        - section_id: "forge.result.summary"
+          order: 100
+          lines:
+            - "<gray>锻造属性:"
+            - "<dark_gray>由 EmakiForge 示例配方锻造"
 ```
 
-### 配方组合 (Recipe Chains)
+它的责任通常是：
 
-多个配方可以串联形成锻造链：
+- 给成品定义基础名
+- 写锻造摘要头部
+- 组织结果说明块
 
-```mermaid
-flowchart LR
-    A["普通剑"] -->|配方1| B["+1 剑"]
-    B -->|配方2| C["+2 剑"]
-    C -->|配方3| D["+3 剑"]
-    D -->|配方4| E["传说剑"]
-    
-    style A fill:#999,color:#000
-    style B fill:#6f6,color:#000
-    style C fill:#3c3,color:#fff
-    style D fill:#66f,color:#fff
-    style E fill:#ff0,color:#000
-```
+## 当前默认示例 `flame_sword.yml` 的设计拆解
 
-```yaml
-# 配方链示例
-recipe_chain:
-  id: sword_upgrade_chain
-  
-  stages:
-    - recipe_id: sword_tier1_to_tier2
-      input_requirement:
-        has_attribute: "TIER"
-        value: 1
-      output_set_attribute:
-        TIER: 2
-        
-    - recipe_id: sword_tier2_to_tier3
-      input_requirement:
-        has_attribute: "TIER"
-        value: 2
-      output_set_attribute:
-        TIER: 3
-        
-    - recipe_id: sword_tier3_to_legendary
-      input_requirement:
-        has_attribute: "TIER"
-        value: 3
-      output_set_attribute:
-        TIER: LEGENDARY
-```
+| 区块 | 当前作用 |
+| ---- | ---- |
+| `target_item` | 固定基础成品与容量上限 |
+| `blueprint_requirements` | 进入配方所需图纸 |
+| `materials` | 必需与可选材料、属性与展示贡献 |
+| `optional_material_limit` | 可选材料数量上限 |
+| `quality` | 开启品质与 60 次保底 |
+| `result.meta_actions.structured_presentation` | 定义结果基础名与锻造摘要 |
+| `result.action` | 成功结果动作 |
+| `action.pre` | 开始锻造表现 |
+| `action.failure` | 失败反馈 |
 
----
+## 相关页面
 
-## API 使用
-
-### 编程方式创建配方
-
-```java
-// 创建配方构建器
-RecipeBuilder builder = Recipe.builder()
-    .id("custom_magic_recipe")
-    .name(Component.text("魔法合成", NamedTextColor.GOLD))
-    .group("magic")
-    .cooldown(200)
-    .successRate(0.8);
-
-// 设置输入
-builder.baseInput(RecipeInput.builder()
-    .slot(19)
-    .acceptFilter(List.of("minecraft:*", "mmoi:*"))
-    .consumeMode(ConsumeMode.CONSUME)
-    .build());
-
-// 添加材料
-builder.addMaterial(RecipeMaterial.builder()
-    .slot(20)
-    .item("minecraft:ENDER_EYE")
-    .amount(3)
-    .build());
-
-// 设置输出
-builder.result(RecipeResult.builder()
-    .item("minecraft:END_CRYSTAL")
-    .name("<purple>结晶体 [%quality_name%]</purple>")
-    .attribute("MATK", 100.0)
-    .qualityEnabled(true)
-    .build());
-
-// 注册配方
-RecipeManager manager = EmakiForgeApi.getRecipeManager();
-manager.registerRecipe(builder.build());
-```
-
-### 监听配方事件
-
-```java
-@EventHandler(priority = EventPriority.HIGH)
-public void onForgeStart(EmakiForgeStartEvent event) {
-    // 锻炼开始前可取消或修改
-    Player player = event.getPlayer();
-    Recipe recipe = event.getRecipe();
-    
-    if (!canAfford(player, recipe)) {
-        event.setCancelled(true);
-        player.sendMessage("<red>资源不足!</red>");
-    }
-}
-
-@EventHandler
-public void onForgeComplete(EmakiForgeCompleteEvent event) {
-    // 锻造完成（无论成功失败）
-    boolean success = event.isSuccess();
-    ItemStack result = event.getResult();
-    
-    if (success) {
-        // 记录日志
-        logForge(event.getPlayer(), event.getRecipe(), result);
-        
-        // 触发成就系统
-        AchievementManager.checkAchievement(
-            event.getPlayer(),
-            "forge_" + event.getRecipe().getId()
-        );
-    }
-}
-
-@EventHandler
-public void onForgeQualityDetermine(EmakiForgeQualityEvent event) {
-    // 品质确定时可修改
-    if (event.getPlayer().hasPermission("admin.forge")) {
-        event.setQualityTier(QualityTier.LEGENDARY);  // 强制传说
-    }
-}
-```
-
-### 动态管理配方
-
-```java
-RecipeManager manager = EmakiForgeApi.getRecipeManager();
-
-// 动态启用/禁用
-manager.setEnabled("epic_sword_forge", false);
-
-// 动态修改成功率
-manager.setSuccessRate("risky_recipe", 0.5);
-
-// 临时添加活动配方
-Recipe eventRecipe = createEventRecipe();
-manager.registerTemporaryRecipe(eventRecipe, Duration.ofHours(24));  // 24小时后自动移除
-
-// 批量导出/导入
-List<Recipe> allRecipes = manager.getAllRecipes();
-String yaml = RecipeSerializer.toYaml(allRecipes);
-
-// 从 YAML 导入
-List<Recipe> imported = RecipeSerializer.fromYaml(yaml);
-imported.forEach(manager::registerRecipe);
-```
-
----
-
-## 配方验证与调试
-
-### 验证规则
-
-系统会自动验证配方的完整性：
-
-```yaml
-validation:
-  rules:
-    # 必须有至少一个输入
-    require_input: true
-    
-    # 必须有输出定义
-    require_output: true
-    
-    # 材料槽数量限制
-    max_material_slots: 9
-    
-    # 成功率范围检查
-    success_rate_range:
-      min: 0.0
-      max: 1.0
-      
-    # 槽位冲突检测
-    detect_slot_conflicts: true
-    
-    # 循环依赖检测
-    detect_circular_dependencies: true
-    
-    # 物品源有效性检查
-    validate_item_sources: true
-```
-
-### 调试命令
-
-```bash
-# 列出所有已加载的配方
-/emakiforge recipes list
-
-# 查看配方详情
-/emakiforge recipes info <recipe_id>
-
-# 测试配方（模拟锻造）
-/emakiforge recipes test <recipe_id> [player]
-
-# 验证所有配方
-/emakiforge recipes validate
-
-# 重载配方文件
-/emakiforge recipes reload
-
-# 导出配方为 YAML
-/emakiforge recipes export [file]
-```
-
----
-
-## 最佳实践
-
-### 1. 配方组织建议
-
-```
-recipes/
-├── weapons/
-│   ├── swords/
-│   │   ├── flame_sword.yml
-│   │   └── ice_sword.yml
-│   ├── bows/
-│   └── axes/
-├── armor/
-│   ├── helmets/
-│   ├── chestplates/
-│   └── boots/
-├── accessories/
-│   ├── rings.yml
-│   └── necklaces.yml
-├── materials/
-│   └── ingots.yml
-└── special/
-    ├── event_limited.yml
-    └── seasonal.yml
-```
-
-### 2. 性能优化
-
-```yaml
-# 对于复杂配方
-recipes:
-  complex_recipe:
-    # 启用缓存
-    cache_result: true
-    cache_ttl_seconds: 300
-    
-    # 减少动态计算
-    minimize_dynamic_calculations: true
-    
-    # 预编译条件表达式
-    precompile_conditions: true
-```
-
-### 3. 平衡性考虑
-
-```yaml
-# 设计配方时注意：
-# 1. 材料成本 vs 产出价值
-# 2. 成功率影响（低成功率高回报）
-# 3. 品质概率分布
-# 4. 冷却时间和次数限制
-# 5. 与经济系统的平衡
-```
-
----
-
-## 相关文档
-
-- [Forge 品质系统](./EmakiForge-Quality-System.md)
-- [Forge GUI](./EmakiForge-GUI-System.md)
-- [CoreLib 物品源](./EmakiCoreLib-Item-Sources.md)
+- [EmakiForge-Materials-and-Blueprints](./EmakiForge-Materials-and-Blueprints.md)
+- [EmakiForge-Quality-System](./EmakiForge-Quality-System.md)
+- [EmakiForge-Workflow](./EmakiForge-Workflow.md)
+- [EmakiCoreLib-Item-Assembly](./EmakiCoreLib-Item-Assembly.md)

@@ -1,311 +1,309 @@
-# CoreLib Item Assembly
+# CoreLib 物品装配与分层回退
 
-物品装配系统（Item Assembly）负责把基础物品、属性贡献、名称修改和 Lore 修改合并成最终成品。对服主、策划和其他插件作者来说，最重要的是理解三件事：
+本页说明当前 `EmakiCoreLib` 的物品装配实现，它是 Forge、Strengthen、Gem 三个业务模块可以稳定叠加、预览、重建、清理层状态的关键基础设施。当前版本的理解重点只有一句话：
 
-- 物品从哪个 `baseSource` 起步
-- 不同命名空间层按什么顺序叠加
-- `name_modifications` 和 `lore_actions` 到底支持哪些操作
+> 当前装配系统的核心对象是“基础物品 + 层快照 + 移除列表”，不是“最终名称与 Lore 的字符串补丁链”。
 
-***
+## 为什么这一页是整套 Wiki 的核心
 
-## 快速跳转
+如果你正在处理下列问题，这一页基本都是根因所在：
 
-- [EmakiCoreLib Item Sources](./EmakiCoreLib-Item-Sources.md)
-- [EmakiForge Materials and Blueprints](./EmakiForge-Materials-and-Blueprints.md)
-- [EmakiCoreLib API](./EmakiCoreLib-API.md)
+- 为什么升级宝石后不应该只在名称尾部继续拼接文本
+- 为什么清理强化层时应该重建整件物品
+- 为什么 Forge 品质前缀、Strengthen 星级徽记、Gem 宝石展示能共存
+- 为什么某一层删掉之后，其他层应该保持原样
 
-***
+## 当前参与装配的核心类
 
-## 你真正需要关心的输入
+| 类 | 作用 |
+| ---- | ---- |
+| `EmakiItemAssemblyRequest` | 描述一次装配 / 预览请求的输入 |
+| `EmakiItemLayerSnapshot` | 描述单个命名空间层的快照 |
+| `EmakiStructuredPresentation` | 描述结构化展示数据 |
+| `StructuredPresentationRenderer` | 负责按顺序渲染名称与 Lore |
+| `EmakiItemAssemblyService` | 对外提供 `preview`、`rebuild`、`removeLayer` 等入口 |
 
-一次装配通常包含以下输入：
+## 一次装配请求实际包含什么
 
-| 输入项             | 作用                                        | 常见来源                           |
-| ------------------ | ------------------------------------------- | ---------------------------------- |
-| `baseSource`       | 决定最终物品的基础材质、基础名称和基础 Meta | 目标物品、配方结果、基础模板       |
-| `amount`           | 结果数量                                    | 配方或调用方                       |
-| `existingItem`     | 重建已有物品时使用                          | 刷新、重算、回写场景               |
-| `layerSnapshots`   | 各模块产出的层数据                          | 属性、锻造、强化、附魔、自定义模块 |
-| `feedbackPlayerId` | 用于反馈编译问题或提示                      | GUI、命令或后台刷新                |
+当前装配请求模型为 `EmakiItemAssemblyRequest`，主要字段如下：
 
-如果你只是写配置，可以把它理解为：
+| 字段 | 说明 |
+| ---- | ---- |
+| `baseSource` | 基础物品源 |
+| `amount` | 结果数量 |
+| `existingItem` | 已存在物品，用于从旧物品读取原有层、基础源、数量 |
+| `layerSnapshots` | 本次要追加或覆盖的层快照列表 |
+| `removedNamespaceIds` | 本次要显式移除的命名空间列表 |
+| `feedbackPlayerId` | 给玩家做反馈时使用的玩家 ID |
 
-1. 先选一个基础物品。
-2. 再让不同模块分别贡献属性和展示。
-3. 最后按顺序拼成一件真正发给玩家的物品。
+### 当前请求对象的两个关键能力
 
-***
+`EmakiItemAssemblyRequest` 现在内置了两个非常重要的辅助方法：
 
-## 命名空间层怎么叠加
+- `withoutLayer(String namespaceId)`
+- `withoutLayers(Collection<String> namespaceIds)`
 
-每个模块都可以产出一个自己的层，例如：
+这两个方法不是“语法糖”而已，而是现在实现回滚的核心入口之一。业务模块不需要再自己去改最终名称或 Lore，只需要把对应层加入删除列表再重建即可。
 
-- `attribute`
+### `removedNamespaceIds` 的当前语义
+
+装配请求会在内部把命名空间：
+
+- 去空白
+- 转小写
+- 空格转下划线
+- 去重
+
+因此你在配置和代码里应把命名空间视为稳定 ID，例如：
+
 - `forge`
 - `strengthen`
-- `enchant`
-- `custom`
+- `gem`
 
-这些层会按 `order` 从小到大依次应用。顺序直接影响最终展示效果：
+## 层快照里到底存了什么
 
-- 更早的层先提供基础属性与基础展示
-- 更后的层可以继续追加、插入或覆盖
-- 名称和 Lore 的最终表现，取决于所有层的叠加顺序
+当前 `EmakiItemLayerSnapshot` 包含六块数据：
 
-一个常见顺序如下：
+| 字段 | 说明 |
+| ---- | ---- |
+| `namespaceId` | 层所属命名空间 |
+| `schemaVersion` | 当前快照结构版本 |
+| `audit` | 审计数据，记录配方、星级、宝石实例等业务信息 |
+| `stats` | 数值贡献列表 |
+| `presentation` | 展示入口 |
+| `structuredPresentation` | 推荐的结构化展示入口 |
 
-| 命名空间     | 推荐顺序 | 用途             |
-| ------------ | -------- | ---------------- |
-| `base`       | `0`      | 基础物品         |
-| `attribute`  | `10`     | 属性基础值       |
-| `forge`      | `20`     | 锻造结果与品质   |
-| `strengthen` | `30`     | 强化星级与里程碑 |
-| `enchant`    | `40`     | 附魔或额外后处理 |
+### 序列化到物品时的字段名
 
-如果两个层都改名字或 Lore，不是谁“覆盖全部”，而是按顺序继续往下做操作。
-
-***
-
-## Presentation 条目怎么理解
-
-装配里的展示修改最终都会落到 `presentation` 条目。实际配置里最常见的两个入口是：
-
-- `name_modifications`
-- `lore_actions`
-
-你可以把它们理解为：
-
-- `name_modifications`：改物品名
-- `lore_actions`：改 Lore 列表
-
-下面的内容是给使用者最重要的部分，也是这页补全后的完整参考。
-
-***
-
-## 名称与 Lore 操作
-
-### Name 操作
-
-`name_modifications` 支持以下动作：
-
-| 写法             | 需要的字段                      | 效果                       |
-| ---------------- | ------------------------------- | -------------------------- |
-| `append_suffix`  | `value`                         | 在当前名称末尾追加文本     |
-| `prepend_prefix` | `value`                         | 在当前名称开头插入文本     |
-| `replace`        | `value`                         | 直接替换整条名称           |
-| `regex_replace`  | `regex_pattern` + `replacement` | 用正则替换名称中的部分文本 |
-
-这里只接受规范操作名和规范字段，不再支持旧别名。
-
-示例：
+层快照写入 / 读回时，当前使用的核心键名是：
 
 ```yaml
-name_modifications:
-  - action: "prepend_prefix"
-    value: "<gold>[无瑕]</gold> "
-  - action: "append_suffix"
-    value: " <gray>[锻造]</gray>"
+namespace_id: "strengthen"
+schema_version: 1
+audit: {}
+stats: []
+structured_presentation: {}
 ```
 
-正则替换示例：
+如果你在调试 PDC 或快照编码器，这几个名字就是你应该重点关注的结构。
+
+## 装配服务如何合并旧物品与新层
+
+当前 `EmakiItemAssemblyService` 的合并逻辑可以概括为：
+
+```mermaid
+flowchart TD
+    request["Assembly Request"] --> existing{"existingItem 是 Emaki 物品?"}
+    existing -->|"是"| read["读取 baseSource / amount / activeLayers / snapshots"]
+    existing -->|"否"| direct["使用请求中的 baseSource / amount"]
+    read --> merge["合并层快照"]
+    direct --> merge
+    request --> remove["先移除 removedNamespaceIds"]
+    remove --> merge
+    merge --> order["按命名空间注册顺序排序"]
+    order --> render["创建基础物品并渲染展示"]
+    render --> persist["写回 assembly 数据与层快照"]
+```
+
+### 当前合并规则的实际含义
+
+1. 如果 `existingItem` 已经是 Emaki 物品，装配器会先把旧物品里的基础源、数量、活跃层、层快照读出来。
+2. 再把 `removedNamespaceIds` 中的层先删掉。
+3. 再把请求里新的 `layerSnapshots` 覆盖或追加进去。
+4. 最后按命名空间顺序重新排序并渲染。
+
+这意味着：
+
+- “改某一层”本质上是覆盖该命名空间的快照
+- “删某一层”本质上是把该命名空间从合并结果里移除
+- “刷新物品”本质上是从旧物品数据重建，而不是局部字符串替换
+
+## 当前对外可用的主要装配入口
+
+| 方法 | 作用 |
+| ---- | ---- |
+| `preview(request)` | 同步预览装配结果 |
+| `previewAsync(request)` | 异步预览装配结果 |
+| `rebuild(itemStack)` | 直接把已有 Emaki 物品重建一次 |
+| `removeLayer(itemStack, namespaceId)` | 删除单层并重建 |
+| `removeLayers(itemStack, namespaceIds)` | 删除多层并重建 |
+| `give(player, request)` | 预览后直接发给玩家 |
+| `giveAsync(player, request)` | 异步预览后发给玩家 |
+
+### `preview` 与 `rebuild` 的区别
+
+- `preview` 面向“基于请求生成一个新结果”
+- `rebuild` 面向“把已有 Emaki 物品按当前存储状态重新渲染一次”
+
+### `removeLayer` / `removeLayers` 的现实用途
+
+这些方法是当前“清理某层状态”的标准做法，例如：
+
+- 清理 `strengthen` 层
+- 清理 `gem` 层
+- 测试从锻造层回退后的展示
+
+## 当前推荐的展示结构
+
+结构化展示使用 `EmakiStructuredPresentation`，主要字段如下：
+
+| 字段 | 作用 |
+| ---- | ---- |
+| `base_name_policy` | 基础名称策略 |
+| `base_name_template` | 显式模板时的基础名称 |
+| `name_contributions` | 名称贡献列表 |
+| `lore_sections` | Lore 分区列表 |
+
+### `base_name_policy`
+
+当前支持三个枚举值：
+
+| 值 | 含义 |
+| ---- | ---- |
+| `SOURCE_EFFECTIVE_NAME` | 使用基础物品当前有效名称 |
+| `SOURCE_TRANSLATABLE` | 使用基础物品可翻译名称语义 |
+| `EXPLICIT_TEMPLATE` | 直接使用 `base_name_template` |
+
+实际代码中，如果你不给合法值，会回退到 `SOURCE_EFFECTIVE_NAME`。
+
+### `name_contributions`
+
+名称贡献由 `EmakiNameContribution` 表示，关键字段如下：
+
+| 字段 | 作用 |
+| ---- | ---- |
+| `slot_id` | 唯一槽位 ID |
+| `position` | `PREFIX` 或 `POSTFIX` |
+| `order` | 同位置内的排序权重 |
+| `content_template` | 实际显示模板 |
+| `source_namespace` | 来源命名空间 |
+
+#### 当前名称位置
+
+当前只支持：
+
+- `PREFIX`
+- `POSTFIX`
+
+没有中间插入位，也没有“按文本替换目标区域”的结构化语义。
+
+### `lore_sections`
+
+Lore 分区由 `EmakiLoreSectionContribution` 表示，关键字段如下：
+
+| 字段 | 作用 |
+| ---- | ---- |
+| `section_id` | 分区唯一 ID |
+| `order` | 排序权重 |
+| `lines` | 分区中的 Lore 行 |
+| `source_namespace` | 来源命名空间 |
+
+## 当前渲染顺序到底怎么决定
+
+`StructuredPresentationRenderer` 现在会做三层排序：
+
+### 1. 先按命名空间顺序排序层
+
+层会按 `EmakiNamespaceRegistry` 中注册的顺序排序，而不是按你写入快照的先后顺序。
+
+### 2. 名称贡献再按位置与局部顺序排序
+
+名称贡献排序规则是：
+
+1. `PREFIX` 先于 `POSTFIX`
+2. 再按 `order`
+3. 再按命名空间顺序
+4. 再按 `slot_id`
+
+### 3. Lore 分区按 `order` 排序
+
+Lore 分区排序规则是：
+
+1. `order`
+2. 命名空间顺序
+3. `section_id`
+
+这就是为什么建议你始终给：
+
+- 名称贡献写稳定的 `slot_id`
+- Lore 分区写稳定的 `section_id`
+- 同时显式给 `order`
+
+## 当前名称是如何被拼出来的
+
+当前 `StructuredPresentationRenderer` 的名称生成逻辑是：
+
+1. 先尝试寻找第一个 `EXPLICIT_TEMPLATE` 且带 `base_name_template` 的层
+2. 若找到，则以该模板作为基础名
+3. 若未找到，则回退到 `fallbackBaseName`
+4. 再不行则回退到基础物品当前有效名称
+5. 最后拼接 `PREFIX + baseName + POSTFIX`
+
+### 这条规则带来的直接结论
+
+- 只要有一层使用 `EXPLICIT_TEMPLATE`，它就可能决定基础名
+- 其他层不应该再依赖旧式“全名替换”来和它抢基础名
+- 多系统共用时，最好明确谁负责基础名，谁只负责前后缀与 Lore
+
+## 模板变量当前如何替换
+
+结构化展示里的模板变量来自聚合后的 `stats` 映射。渲染时会把数值按格式化后的字符串注入模板，例如：
+
+- `{physical_attack}`
+- `{fire_damage}`
+- `{star}`
+
+如果模板为空，或当前没有聚合数值，则会按原字符串保留。
+
+## 一个当前推荐的结构化展示例子
 
 ```yaml
-name_modifications:
-  - action: "regex_replace"
-    regex_pattern: "\\[旧前缀\\]"
-    replacement: "<red>[新前缀]</red>"
+structured_presentation:
+  base_name_policy: "EXPLICIT_TEMPLATE"
+  base_name_template: "<gold>烈焰锻剑</gold>"
+  name_contributions:
+    - slot_id: "forge.quality.prefix"
+      position: "PREFIX"
+      order: 100
+      content_template: "<color:#FFD700>[完美]</color>"
+    - slot_id: "strengthen.badge"
+      position: "POSTFIX"
+      order: 200
+      content_template: " [+{star}]"
+  lore_sections:
+    - section_id: "forge.result.summary"
+      order: 100
+      lines:
+        - "<gray>锻造属性:</gray>"
+    - section_id: "strengthen.header.primary"
+      order: 200
+      lines:
+        - "<gradient:#F2C46D:#C9703D>强化等级 +{star}</gradient>"
 ```
 
-### Lore 操作
+这个例子说明的不是语法本身，而是职责分离：
 
-`lore_actions` 分成两类：
+- Forge 决定基础名和品质前缀
+- Strengthen 只追加自己的星级徽记和强化头部
+- 双方都不需要碰对方已经生成好的最终文本
 
-- 固定位置操作
-- 搜索插入操作
+## 常见误区
 
-#### 1. 固定位置操作
+### 误区 1：回滚 = 删除几行 Lore
 
-| 写法            | 需要的字段                         | 行为                                                |
-| --------------- | ---------------------------------- | --------------------------------------------------- |
-| `append`        | `content_lines`                    | 在 Lore 末尾追加                                    |
-| `prepend`       | `content_lines`                    | 在 Lore 开头插入                                    |
-| `insert_below`  | `target_pattern` + `content_lines` | 在首个包含目标文本的行后面插入；没找到则追加到末尾  |
-| `insert_above`  | `target_pattern` + `content_lines` | 在首个包含目标文本的行前面插入；没找到则追加到末尾  |
-| `replace_line`  | `target_pattern` + `content_lines` | 替换首个命中的 Lore 行；只取 `content_lines` 第一行 |
-| `delete_line`   | `target_pattern`                   | 删除所有包含目标文本的 Lore 行                      |
-| `regex_replace` | `regex_pattern` + `replacement`    | 对所有 Lore 行做正则替换                            |
+当前不是。
 
-这里同样只接受规范操作名和规范字段。
+### 误区 2：多个系统都可以随意改最终名称
 
-示例：
+当前不推荐。应该通过层与贡献项协作。
 
-```yaml
-lore_actions:
-  - action: "append"
-    content_lines:
-      - "<gray>由锻造获得</gray>"
-  - action: "insert_below"
-    target_pattern: "锻造属性:"
-    content_lines:
-      - "<red>火焰伤害: +10</red>"
-  - action: "delete_line"
-    target_pattern: "旧说明"
-```
+### 误区 3：`structured_presentation` 只是“更高级的 Lore 模板”
 
-#### 2. 搜索插入操作
+它不只是模板，而是当前分层回退的展示基础。
 
-当你需要更精确地控制“插到哪一行附近”时，用这组动作：
+## 下一步
 
-| 写法                        | 匹配方式     | 插入位置         |
-| --------------------------- | ------------ | ---------------- |
-| `search_insert_below`       | 包含匹配     | 在命中行下方插入 |
-| `search_insert_above`       | 包含匹配     | 在命中行上方插入 |
-| `exact_search_insert_below` | 完全相等匹配 | 在命中行下方插入 |
-| `exact_search_insert_above` | 完全相等匹配 | 在命中行上方插入 |
-| `regex_search_insert_below` | 正则匹配     | 在命中行下方插入 |
-| `regex_search_insert_above` | 正则匹配     | 在命中行上方插入 |
-
-这组动作还支持指定“第几个命中”：
-
-- `search_insert_below[1]`：第一个命中
-- `search_insert_below[2]`：第二个命中
-- `regex_search_insert_above[3]`：第三个命中
-
-相关字段如下：
-
-| 字段                  | 默认值  | 说明                         |
-| --------------------- | ------- | ---------------------------- |
-| `search_pattern`      | 无      | 要查找的目标文本或正则       |
-| `content_lines`       | 无      | 要插入的内容行列表           |
-| `case_insensitive`    | `false` | 是否忽略大小写               |
-| `style_inheritance`   | `true`  | 插入内容是否继承锚点行的样式 |
-| `on_not_found_policy` | `skip`  | 未找到目标时的处理策略       |
-
-`on_not_found_policy` 支持三种策略：
-
-| 值              | 行为                 |
-| --------------- | -------------------- |
-| `skip`          | 不插入，也不报错     |
-| `error`         | 记为一次配置错误反馈 |
-| `append_to_end` | 直接追加到 Lore 末尾 |
-
-示例：
-
-```yaml
-lore_actions:
-  - action: "exact_search_insert_below"
-    search_pattern: "<gray>基础属性</gray>"
-    content_lines:
-      - "<white>攻击力: +12</white>"
-    on_not_found_policy: "append_to_end"
-```
-
-正则与第 n 个命中示例：
-
-```yaml
-lore_actions:
-  - action: "regex_search_insert_above[2]"
-    search_pattern: ".*属性.*"
-    case_insensitive: true
-    content_lines:
-      - "<gold>稀有词条</gold>"
-```
-
-#### 3. 按 Lore 行号插入
-
-如果你不想依赖搜索锚点，也可以直接按行号插入：
-
-| 写法                  | 计数方向   | 插入位置 |
-| --------------------- | ---------- | -------- |
-| `top_line_insert[N]`    | 从上往下   | 插到第 `N` 行前面 |
-| `bottom_line_insert[N]` | 从下往上   | 插到倒数第 `N` 行前面 |
-
-- `top_line_insert[1]`：等价于插到最前面
-- `top_line_insert[999]`：超出长度时会追加到末尾
-- `bottom_line_insert[1]`：插到最后一行前面
-- `bottom_line_insert[999]`：超出长度时会插到最前面
-
-示例：
-
-```yaml
-lore_actions:
-  - action: "top_line_insert[2]"
-    content_lines:
-      - "<yellow>这行会插到第二行前面</yellow>"
-  - action: "bottom_line_insert[1]"
-    content_lines:
-      - "<gray>这行会插到最后一行前面</gray>"
-```
-
-### 占位符与属性行
-
-Lore 内容里支持写 `{stat_id}` 占位符。装配时会按聚合后的最终属性值替换：
-
-```yaml
-lore_actions:
-  - action: "append"
-    content_lines:
-      - "<red>火焰伤害: +{fire_damage}</red>"
-      - "<yellow>暴击率: +{critical_chance}</yellow>"
-```
-
-这适合：
-
-- 材料贡献属性后同步显示
-- 品质倍率结算后再回填最终数值
-- 多个层共同影响同一属性时，展示最终合计值
-
-***
-
-## 常见配置组合
-
-### 品质前缀 + 材料后缀
-
-```yaml
-name_modifications:
-  - action: "prepend_prefix"
-    value: "<gold>[无瑕]</gold> "
-  - action: "append_suffix"
-    value: " <red>[烈焰]</red>"
-```
-
-### 在“锻造属性”下面插入多条属性
-
-```yaml
-lore_actions:
-  - action: "search_insert_below"
-    search_pattern: "锻造属性:"
-    content_lines:
-      - "<red>火焰伤害: +{fire_damage}</red>"
-      - "<yellow>暴击率: +{critical_chance}%</yellow>"
-```
-
-### 替换旧说明并清理旧行
-
-```yaml
-lore_actions:
-  - action: "replace_line"
-    target_pattern: "旧品质说明"
-    content_lines:
-      - "<gold>新的品质说明</gold>"
-  - action: "delete_line"
-    target_pattern: "过时说明"
-```
-
-***
-
-## 使用建议
-
-- 需要简单前后缀时，优先用 `prepend_prefix` 和 `append_suffix`。
-- 需要把内容插到固定说明块附近时，优先用搜索插入组。
-- 需要兼容多种 Lore 样式时，用 `exact_search_*` 或 `regex_search_*`，不要依赖脆弱的固定行号。
-- 会被多个模块共同改写的名称，尽量约定顺序，不要在后层直接整条 `replace`。
-- 玩家看得见的页面尽量只保留配置语义；实现细节请放到 [EmakiCoreLib API](./EmakiCoreLib-API.md)。
-
-***
-
-## 相关页面
-
-- [EmakiCoreLib Action System](./EmakiCoreLib-Action-System.md)
-- [EmakiForge Workflow](./EmakiForge-Workflow.md)
-- [EmakiCoreLib API](./EmakiCoreLib-API.md)
+- [EmakiForge-Recipes](./EmakiForge-Recipes.md)
+- [EmakiStrengthen-Recipes](./EmakiStrengthen-Recipes.md)
+- [EmakiGem-Gem-System](./EmakiGem-Gem-System.md)
+- [EmakiGem-Upgrade-System](./EmakiGem-Upgrade-System.md)

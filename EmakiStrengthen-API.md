@@ -59,42 +59,62 @@ ItemStack rebuilt = api.rebuild(itemStack);
 
 描述物品当前强化状态，包含：
 
-- 是否可强化
-- 不可强化原因键
-- 是否已存在 `strengthen` 层
-- 底层来源与来源签名
-- 当前配方 ID（`recipeId`）
-- 当前星级
-- 当前锻印层数（`crackLevel`，别名 `temperLevel`）
-- 已记录里程碑标记（`milestoneFlags`，别名 `firstReachFlags`）
-- 成功 / 失败次数
-- 最后一次尝试时间
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `eligible` | boolean | 是否可强化 |
+| `eligibleReason` | String | 不可强化原因键（如 `no_source`、`no_recipe`） |
+| `hasLayer` | boolean | 是否已存在 `strengthen` 层 |
+| `baseSource` | ItemSource | 底层物品来源 |
+| `baseSourceSignature` | String | 来源签名 |
+| `recipeId` | String | 当前配方 ID |
+| `currentStar` | int | 当前星级 |
+| `crackLevel` | int | 当前锻印层数（别名 `temperLevel`） |
+| `milestoneFlags` | Set\<Integer\> | 已记录里程碑标记（别名 `firstReachFlags`） |
+| `successCount` | int | 成功次数 |
+| `failureCount` | int | 失败次数 |
+| `lastAttemptAt` | long | 最后一次尝试时间戳 |
 
 ### AttemptContext
 
-描述一次强化尝试的输入。
+描述一次强化尝试的输入，包含目标物品和 GUI 材料槽输入列表。所有强化材料都需要先放进 GUI，`attempt()` 只会结算这些槽位里的数量。
 
 ### AttemptPreview
 
 描述一次强化预览，包含：
 
-- 是否可执行
-- 成功率
-- 货币花费
-- 失败后的星级 / 锻印
-- 是否应用保护材料
-- 本次成功新增的属性
-- 本次会首次触发的里程碑
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `eligible` | boolean | 是否可执行 |
+| `errorKey` | String | 错误键 |
+| `state` | StrengthenState | 当前状态 |
+| `recipe` | StrengthenRecipe | 匹配的配方 |
+| `currentStar` | int | 当前星级 |
+| `targetStar` | int | 目标星级 |
+| `successRate` | double | 成功率 |
+| `costs` | List\<AttemptCost\> | 货币花费列表 |
+| `failureStar` | int | 失败后的星级 |
+| `failureTemper` | int | 失败后的锻印值 |
+| `protectionApplied` | boolean | 是否应用保护材料 |
+| `appliedTemperBonus` | int | 额外锻印加成 |
+| `successDeltaStats` | Map\<String, Double\> | 成功新增的属性 |
+| `unlockingMilestones` | Set\<Integer\> | 本次会首次触发的里程碑 |
+| `requiredMaterials` | List\<AttemptMaterial\> | 必需材料汇总（按 GUI 已放入数量统计） |
+| `optionalMaterials` | List\<AttemptMaterial\> | GUI 材料槽明细；为兼容现有 API 命名，列表中既可能是必需材料，也可能是可选材料 |
 
 ### AttemptResult
 
 描述一次实际强化结果，包含：
 
-- 是否成功
-- 失败原因键
-- 预览快照
-- 写回后的结果物品
-- 最终星级与锻印
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `success` | boolean | 是否成功 |
+| `errorKey` | String | 失败原因键 |
+| `replacements` | Map\<String, Object\> | 消息替换变量 |
+| `preview` | AttemptPreview | 预览快照 |
+| `resultItem` | ItemStack | 写回后的结果物品 |
+| `resultingStar` | int | 最终星级 |
+| `resultingCrack` | int | 最终锻印值 |
+| `newlyReachedStars` | Set\<Integer\> | 新达到的里程碑星级 |
 
 ## 插件主类可访问的核心服务
 

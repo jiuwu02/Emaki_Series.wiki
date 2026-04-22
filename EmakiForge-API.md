@@ -32,71 +32,146 @@ EmakiForgePlugin plugin = (EmakiForgePlugin) Bukkit.getPluginManager().getPlugin
 ### 查询功能
 
 ```java
+ForgeService forgeService = plugin.forgeService();
+
 // 获取所有配方（已排序）
-List<Recipe> recipes = plugin.forgeService().sortedRecipes();
+List<Recipe> recipes = forgeService.sortedRecipes();
 
 // 通过物品源查找材料
-Optional<ForgeMaterial> material = plugin.forgeService().findMaterialBySource(itemSource);
+ForgeMaterial material = forgeService.findMaterialBySource(itemSource);
 
-// 通过物品源查找蓝图
-Optional<Blueprint> blueprint = plugin.forgeService().findBlueprintBySource(itemSource);
+// 通过 ID 查找材料
+ForgeMaterial material = forgeService.findMaterialById("iron_ingot");
+
+// 通过物品源查找蓝图需求
+BlueprintRequirement blueprint = forgeService.findBlueprintRequirementBySource(itemSource);
 
 // 基于 GUI 输入匹配配方
-Optional<RecipeMatch> match = plugin.forgeService().findMatchingRecipe(guiItems);
+RecipeMatch match = forgeService.findMatchingRecipe(player, guiItems);
 ```
+
+### 验证功能
+
+```java
+// 检查是否可锻造（包含权限、条件、材料验证）
+ValidationResult validation = forgeService.canForge(player, recipe, guiItems);
+if (!validation.isValid()) {
+    String errorKey = validation.errorKey();
+    // 处理验证失败
+    return;
+}
+```
+
+`ValidationResult` 可能返回的错误键：
+
+| 错误键 | 说明 |
+|--------|------|
+| `forge.error.no_recipe` | 配方为空 |
+| `forge.error.permission_denied` | 权限不足 |
+| `forge.error.condition_not_met` | 条件不满足 |
+| `forge.error.no_target_item` | 缺少目标物品 |
+
+### 锻造准备
+
+```java
+// 同步准备锻造计划
+PreparedForge prepared = forgeService.prepareForge(player, recipe, guiItems, previewSeed, forgedAt);
+
+// 异步准备锻造计划
+CompletableFuture<PreparedForge> future = forgeService.prepareForgeAsync(
+    player, recipe, guiItems, previewSeed, forgedAt
+);
+```
+
+**参数说明：**
+
+| 参数 | 类型 | 说明 |
+|------|------|------|
+| `player` | Player | 执行锻造的玩家 |
+| `recipe` | Recipe | 目标配方 |
+| `guiItems` | GuiItems | GUI 收集的输入物品 |
+| `previewSeed` | long | 预览随机种子（用于确定性品质判定） |
+| `forgedAt` | long | 锻造时间戳（毫秒） |
 
 ### 锻造执行
 
 ```java
-// 先检查是否可锻造
-ForgeValidationResult validation = plugin.forgeService().canForge(player, recipe, guiItems);
-if (!validation.isValid()) {
-    // 处理验证失败
-    return;
-}
+// 异步执行锻造（内部会先调用 canForge 验证）
+CompletableFuture<ForgeResult> future = forgeService.executeForgeAsync(
+    player, recipe, guiItems, preparedForge
+);
 
-// 准备锻造计划
-ForgePlan plan = plugin.forgeService().prepareForge(player, recipe, guiItems);
-
-// 异步执行锻造
-plugin.forgeService().executeForgeAsync(player, plan).thenAccept(result -> {
+future.thenAccept(result -> {
     if (result.isSuccess()) {
-        // 锻造成功
         ItemStack resultItem = result.resultItem();
     } else {
-        // 锻造失败
         String errorKey = result.errorKey();
     }
 });
 ```
 
-### 辅助功能
+### 预览与指纹
 
 ```java
+// 构建预览指纹（用于缓存和确定性判定）
+String fingerprint = forgeService.buildPreviewFingerprint(player, recipe, guiItems);
+
 // 解析结果显示名
-String displayName = plugin.forgeService().resolveResultItemName(recipe, quality);
+String displayName = forgeService.resolveResultItemName(recipe, itemStack);
 ```
 
+> **注意**: `previewResultItem()` 方法始终返回 `null`，Forge GUI 故意不暴露预览物品以避免重掷随机结果。
+
+### 索引刷新
+
+```java
+// 配方/材料/蓝图重新加载后刷新内部索引
+forgeService.refreshIndexes();
+```
+
+---
+
 ## 关键数据模型
+
+### PreparedForge
+
+表示一次锻造准备的结果，包含品质判定和装配请求：
+
+```java
+public record PreparedForge(
+    EmakiItemAssemblyRequest request,      // 物品装配请求
+    QualityTier rolledQualityTier,         // 随机抽取的品质
+    boolean forceQualityApplied,           // 是否应用了 force 修正
+    QualityTier qualityTier,               // 最终品质等级
+    String quality,                        // 品质名称
+    double multiplier,                     // 品质倍率
+    ItemStack previewItem                  // 预览物品（始终为 null）
+)
+```
 
 ### Recipe
 
 表示完整的配方定义，包含：
 
-- ID 和显示名称
-- 蓝图要求（`blueprint_requirements`）
-- 必需材料列表（`required_materials`）
-- 可选材料配置（`optional_materials`）
-- 条件检查（`conditions`）
-- 品质配置（`quality`）
-- GUI 布局（`gui`）
-- 结果处理（`result`）
-- 动作阶段（`action`）
-- 权限要求（`permission`）
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `id` | String | 配方 ID |
+| `displayName` | String | 显示名称 |
+| `targetItem` | TargetItem | 目标物品配置 |
+| `blueprintRequirements` | List\<BlueprintRequirement\> | 蓝图需求 |
+| `materials` | List\<ForgeMaterial\> | 材料列表 |
+| `optionalMaterialLimit` | int | 可选材料上限 |
+| `conditionType` | String | 条件类型 |
+| `conditionRequiredCount` | int | 条件需求数量 |
+| `conditions` | List\<String\> | 条件表达式列表 |
+| `quality` | QualityConfig | 品质配置 |
+| `result` | ResultConfig | 结果配置 |
+| `action` | ActionPhases | 动作阶段 |
+| `permission` | String | 权限要求 |
 
-### Blueprint
+### BlueprintRequirement
 
-表示蓝图对象，包含：
+表示蓝图需求对象，包含：
 
 - 来源标识
 - 标签列表
@@ -111,45 +186,58 @@ String displayName = plugin.forgeService().resolveResultItemName(recipe, quality
 - 容量消耗
 - 优先级
 - 材料效果（如果有）
+- 品质修正器（`qualityModifiers`）
 - 物品源
 
 ### GuiItems
 
-表示一次 GUI 收集到的输入物品集合，用于配方匹配。
+表示一次 GUI 收集到的输入物品集合：
+
+- `targetItem()` - 目标物品
+- `blueprints()` - 蓝图物品映射
+- `requiredMaterials()` - 必需材料映射
+- `optionalMaterials()` - 可选材料映射
 
 ### ForgeResult
 
-表示一次锻造执行结果，包含：
+表示一次锻造执行结果：
 
-- 是否成功
-- 错误键（失败时）
-- 结果物品
-- 品质名称
-- 品质倍率
-- 动作失败原因（如果有）
+- `isSuccess()` - 是否成功
+- `errorKey()` - 错误键（失败时）
+- `resultItem()` - 结果物品
+
+### ValidationResult
+
+表示锻造验证结果：
+
+- `isValid()` - 是否通过验证
+- `errorKey()` - 错误键
 
 ### RecipeMatch
 
-表示配方匹配结果，包含：
+表示配方匹配结果：
 
 - 匹配的配方
 - 匹配的蓝图
 - 匹配的材料列表
 - 匹配的可选材料列表
 
+---
+
 ## 开发建议
 
-1. **先调用 canForge() 再执行** - 避免无效的锻造尝试
+1. **先调用 canForge() 再执行** - `executeForgeAsync()` 内部会调用验证，但提前检查可提供更好的用户体验
 2. **不要自己复制配方匹配逻辑** - 使用 `findMatchingRecipe()` 方法
-3. **优先使用异步执行** - `executeForgeAsync()` 避免阻塞主线程
+3. **优先使用异步执行** - `prepareForgeAsync()` 和 `executeForgeAsync()` 避免阻塞主线程
 4. **查询优先使用 Loader** - 如果只是想读取数据，直接从 Loader 获取即可
-5. **注意与 CoreLib 的依赖** - Forge 依赖 CoreLib 的物品装配、物品源、动作系统等
+5. **注意 PreparedForge 缓存** - 相同参数的 `prepareForge` 调用会命中缓存，缓存 TTL 为 30 秒
+6. **注意与 CoreLib 的依赖** - Forge 依赖 CoreLib 的物品装配、物品源、动作系统等
 
 ## 与 CoreLib API 的关系
 
 Forge 不是完全自足的扩展系统，它依赖 CoreLib 的多个子系统：
 
-- **成品装配** - 依赖 CoreLib 的 `ItemAssemblyService`
+- **成品装配** - 依赖 CoreLib 的 `EmakiItemAssemblyService`
 - **外部物品源** - 依赖 CoreLib 的 `ItemSourceService`
 - **动作反馈** - 依赖 CoreLib 的动作系统
 
@@ -160,41 +248,38 @@ Forge 不是完全自足的扩展系统，它依赖 CoreLib 的多个子系统�
 ### 自定义配方匹配逻辑
 
 ```java
-// 基于玩家输入查找配方
-Optional<RecipeMatch> match = plugin.forgeService().findMatchingRecipe(guiItems);
+ForgeService forgeService = plugin.forgeService();
 
-if (match.isPresent()) {
-    Recipe recipe = match.get().recipe();
-    // 显示配方信息或执行其他操作
+RecipeMatch match = forgeService.findMatchingRecipe(player, guiItems);
+if (match != null) {
+    Recipe recipe = match.recipe();
+    ValidationResult validation = forgeService.canForge(player, recipe, guiItems);
+    if (validation.isValid()) {
+        // 可以执行锻造
+    }
 }
 ```
 
-### 监听锻造完成事件
+### 异步锻造流程
 
 ```java
-@EventHandler
-public void onForgeComplete(ForgeCompleteEvent event) {
-    Player player = event.getPlayer();
-    ForgeResult result = event.getResult();
-    
-    if (result.isSuccess()) {
-        ItemStack item = result.resultItem();
-        String quality = result.quality();
-        double multiplier = result.multiplier();
-        
-        // 自定义处理逻辑
-        logForgeResult(player, item, quality, multiplier);
-    }
-}
+ForgeService forgeService = plugin.forgeService();
+
+forgeService.prepareForgeAsync(player, recipe, guiItems, previewSeed, System.currentTimeMillis())
+    .thenCompose(prepared -> forgeService.executeForgeAsync(player, recipe, guiItems, prepared))
+    .thenAccept(result -> {
+        if (result.isSuccess()) {
+            player.sendMessage("锻造成功! 品质: " + result.resultItem());
+        } else {
+            player.sendMessage("锻造失败: " + result.errorKey());
+        }
+    });
 ```
 
 ### 查询玩家保底进度
 
 ```java
-PlayerData data = plugin.playerDataStore().get(player.getUniqueId());
-int attempts = data.getGuaranteeAttempts(recipe.getId());
-
-if (attempts >= 50) {
-    // 接近保底，可以给玩家提示
-}
+PlayerDataStore store = plugin.playerDataStore();
+int counter = store.guaranteeCounter(player.getUniqueId(), recipe.id());
+store.recordCraft(player.getUniqueId(), recipe.id());
 ```

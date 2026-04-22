@@ -1,504 +1,293 @@
 # EmakiStrengthen 安装指南
 
-本页说明 EmakiStrengthen v3.0.0 的安装、配置和升级流程。
+本页说明如何按当前源码落地 `EmakiStrengthen 3.2.0`。重点覆盖真实依赖、默认资源、首启检查、命令入口，以及和旧版资料最容易冲突的地方。
 
-## 安装前提
+## 当前版本基线
 
-| 项目     | 要求                                  | 说明                             |
-| -------- | ------------------------------------- | -------------------------------- |
-| Java     | **21**                                | 编译目标 `--release 21`          |
-| 服务端   | Paper **1.21.11+**                    | Spigot API 1.21.11-R0.1-SNAPSHOT |
-| 必须前置 | **EmakiCoreLib 3.0.0**               | 硬依赖，必须先安装              |
-| 可选前置 | EmakiAttribute, EmakiForge, PAPI 等   | 见下方可选插件列表               |
+| 项目 | 当前要求 | 依据 |
+| ---- | ---- | ---- |
+| 插件版本 | `3.2.0` | `EmakiStrengthen/pom.xml` |
+| Java | `21` | 根 `pom.xml` |
+| 服务端 API | `1.21.11-R0.1-SNAPSHOT` | 根 `pom.xml` |
+| 硬依赖 | `EmakiCoreLib` | `plugin.yml -> depend` |
+| 软依赖 | `EmakiAttribute`、`PlaceholderAPI` | `plugin.yml -> softdepend` |
 
-> [!NOTE] 重要变更
-> 从 v3.0.0 开始，EmakiStrengthen **不再硬依赖 EmakiAttribute 和 EmakiForge**。所有属性功能改为通过 ReflectivePdcAttributeGateway 软依赖接入。
-
-### 关于依赖关系的说明
+## 先理解 Strengthen 当前在整套仓库里的位置
 
 ```mermaid
 graph LR
-    CORE["EmakiCoreLib<br/>3.0.0 (必需)"]
-    ATTR["EmakiAttribute<br/>3.0.0 (可选)"]
-    FORGE["EmakiForge<br/>3.0.0 (可选)"]
-    STRONG["EmakiStrengthen<br/>3.0.0"]
+    core["EmakiCoreLib<br/>必装"]
+    attr["EmakiAttribute<br/>可选"]
+    papi["PlaceholderAPI<br/>可选"]
+    forge["EmakiForge<br/>可选协作模块"]
+    strengthen["EmakiStrengthen 3.2.0"]
 
-    CORE --> STRONG
-    ATTR -.->|"软依赖<br/>(PDC 网关)"| STRONG
-    FORGE -.->|"软依赖<br/>(层叠加)"| STRONG
+    core --> strengthen
+    attr -.->|"属性桥接"| strengthen
+    papi -.->|"文本与条件生态"| strengthen
+    forge -.->|"装备成长链协作"| strengthen
 ```
 
-#### 最小化安装（仅 CoreLib + Strengthen）
+### 这张图需要怎么理解
 
-- ✅ Strengthen 完全独立工作
-- ✅ 强化系统正常运作（等级、成功率、材料等）
-- ❌ 不支持属性读写（无 PDC 集成）
-- ❌ 无法读取/写入装备的属性数据
+1. `EmakiCoreLib` 是真正的硬前置。
+2. `EmakiAttribute` 不是硬依赖，但会影响强化后的属性接入与战斗侧表现。
+3. `EmakiForge` 不是 Strengthen 的 `plugin.yml` 前置，不过如果你的装备成长线要先锻造再强化，两个模块会在物品层装配上协作。
+4. `PlaceholderAPI` 不是必装，但对动作文本与条件生态扩展有帮助。
 
-#### 完整安装（CoreLib + Attribute + Forge + Strengthen）
+## 推荐安装方案
 
-- ✅ 全功能支持
-- ✅ 强化时可读写装备属性
-- ✅ 与锻造层完美叠加
-- ✅ 属性加成自动计算
+### 方案一：最小强化环境
 
-### 建议安装顺序
-
-如果你只使用 Strengthen：
-
-```bash
-1. 安装 EmakiCoreLib-3.0.0.jar
-2. 安装 EmakiStrengthen-3.0.0.jar
+```text
+plugins/
+├── EmakiCoreLib-3.2.0.jar
+└── EmakiStrengthen-3.2.0.jar
 ```
 
-如果整套一起使用，建议按以下顺序：
+这种方式可以先把强化、星级、成功率、锻印、材料槽逻辑全部跑通。
 
-```bash
-1. EmakiCoreLib-3.0.0.jar        # 基础库（最先启动）
-2. EmakiAttribute-3.0.0.jar      # 属性系统
-3. EmakiForge-3.0.0.jar          # 锻造系统
-4. EmakiStrengthen-3.0.0.jar     # 强化系统（最后启动）
+### 方案二：接入属性体系
+
+```text
+plugins/
+├── EmakiCoreLib-3.2.0.jar
+├── EmakiAttribute-3.2.0.jar
+└── EmakiStrengthen-3.2.0.jar
 ```
 
-> [!TIP] 提示
-> 按顺序安装有助于在首次启动时快速定位问题来源。
+适合你希望强化结果能和属性战斗体系直接联动。
 
-## 安装步骤
+### 方案三：完整装备成长链
 
-### 方法一：直接安装（推荐）
-
-1. ✅ 确保 `EmakiCoreLib-3.0.0.jar` 已安装且能正常启动
-2. （可选）如需属性支持，安装 `EmakiAttribute-3.0.0.jar`
-3. （可选）如需与锻造系统配合，安装 `EmakiForge-3.0.0.jar`
-4. 下载 `EmakiStrengthen-3.0.0.jar`
-5. 将文件放入服务器的 `plugins/` 目录
-6. 启动或重启服务器
-7. 确认控制台出现 Strengthen 启动成功日志
-
-### 方法二：从源码构建
-
-```bash
-# 在项目根目录执行（需要 Maven 3.6+ 和 JDK 21）
-mvn clean package -pl EmakiStrengthen -am
-
-# 生成的 JAR 文件位置：
-# EmakiStrengthen/target/EmakiStrengthen-3.0.0.jar
+```text
+plugins/
+├── EmakiCoreLib-3.2.0.jar
+├── EmakiAttribute-3.2.0.jar
+├── EmakiForge-3.2.0.jar
+└── EmakiStrengthen-3.2.0.jar
 ```
 
-## 首次启动后的文件生成
+适合先锻造、再强化的完整装备成长路径。
 
-插件首次启动后会在 `plugins/EmakiStrengthen/` 目录下生成完整的配置体系：
+## 标准安装步骤
 
-```
+### 1. 先放入前置
+
+至少保证：
+
+1. `EmakiCoreLib` 已经放入 `plugins/`
+2. 服务器使用 Java 21
+3. 你要安装的 Strengthen JAR 版本和当前文档版本线一致
+
+### 2. 首次启动后核对默认资源
+
+当前源码默认会释放以下文件：
+
+```text
 plugins/EmakiStrengthen/
-├── config.yml                     # 主配置文件
-│   ├── language                   # 语言设置
-│   ├── release_default_data       # 是否释放默认数据
-│   ├── global_max_level          # 全局强化上限
-│   ├── default_success_rate      # 默认成功率配置
-│   │   ├── base                  # 基础成功率
-│   │   ├── decay_per_level       # 每级递减率
-│   │   └── minimum              # 最低成功率
-│   ├── default_failure_penalty    # 默认失败惩罚配置
-│   ├── protection                 # 保护机制配置
-│   │   ├── enabled               # 是否启用
-│   │   ├── item                  # 保护物品
-│   │   ├── cost                  # 消耗数量
-│   │   ├── condition             # 触发条件
-│   │   └── threshold            # 等级阈值
-│   ├── number_format              # 数值格式化设置
-│   ├── permission                 # 权限配置
-│   └── condition                  # 条件系统配置
-│
-├── recipes/                       # 强化配方目录
-│   ├── weapon_physical.yml       # 物理武器强化配方
-│   ├── weapon_spell.yml          # 法术武器强化配方
-│   ├── weapon_projectile.yml     # 投射物武器强化配方
-│   ├── armor_guard.yml           # 防具强化配方
-│   ├── offhand_focus.yml         # 副手物品强化配方
-│   └── generic_visual.yml        # 通用视觉类配方
-│
+├── config.yml
 ├── gui/
-│   └── strengthen_gui.yml        # 强化界面模板
-│
+│   └── strengthen_gui.yml
 ├── lang/
-│   └── zh_CN.yml                 # 中文语言包
-│
-└── data/                          # 运行时数据
-    └── players/                  # 玩家数据存储
+│   └── zh_CN.yml
+└── recipes/
+    ├── armor_guard.yml
+    ├── generic_visual.yml
+    ├── offhand_focus.yml
+    ├── weapon_physical.yml
+    ├── weapon_projectile.yml
+    └── weapon_spell.yml
 ```
 
-### config.yml 核心配置项
+> [!IMPORTANT]
+> 当前默认资源中没有 `data/players/` 目录，也没有 `release_default_data` 这样的全局开关。请不要把其他模块的目录结构和配置字段直接套到 Strengthen 上。
 
-```yaml
-# 配置版本号（自动管理，请勿修改）
-config_version: "3.0.0"
+## 首启后必须认识的三个文件区域
 
-# 语言设置
-language: zh_CN
+### `config.yml`
 
-# 是否释放默认示例数据（配方、GUI、材料等）
-release_default_data: true
+Strengthen 当前默认全局配置很收敛，主要只有：
 
-# 全局强化等级上限（可被单个配方覆盖）
-global_max_level: 20
+- `config_version`
+- `language`
+- `local_broadcast_radius`
+- `success_rates`
 
-# 默认成功率公式
-default_success_rate:
-  base: 100                      # 基础成功率（%）
-  decay_per_level: 5             # 每级递减率（%）
-  minimum: 5                     # 最低成功率保底（%）
+也就是说，很多旧版说明里那些“看起来像全局配置”的能力，在当前实现里其实已经下沉到配方或运行时逻辑里，而不是继续堆在 `config.yml`。
 
-# 默认失败惩罚模式
-default_failure_penalty:
-  mode: level_downgrade         # 失败模式：降级/销毁/重置
-  amount: 1                     # 降级数（降级模式下有效）
-  destroy_chance: 0.0           # 销毁概率（0-1，仅销毁模式）
+### `recipes/*.yml`
 
-# 保护机制配置
-protection:
-  enabled: true                 # 是否启用保护机制
-  item: "minecraft:nether_star" # 保护物品标识符
-  cost: 1                       # 消耗数量
-  condition: "above_level"      # 触发条件类型
-  threshold: 10                 # 条件阈值（等级 > 10 时触发）
+Strengthen 的绝大多数业务行为都在配方里定义，包括：
 
-# 数值格式化
-number_format:
-  decimal_places: 0             # 小数位数（整数显示）
-  use_thousands_separator: true  # 使用千分位分隔符
+- `match`
+- `limits`
+- `success_rates`
+- `economy`
+- `stat_lines`
+- `stars`
+- `presentation`
 
-# 权限配置
-permission:
-  use_command: emakistrengthen.use      # 使用命令权限
-  admin_command: emakistrengthen.admin   # 管理员命令权限
-  bypass_condition: emakistrengthen.bypass.condition  # 绕过条件检查
+如果你发现强化结果和预期不符，优先看配方，而不是先怀疑 `config.yml`。
 
-# 条件系统配置
-condition:
-  enabled: true                 # 是否启用条件检查
-  debug: false                  # 条件调试模式
+### `gui/strengthen_gui.yml`
+
+当前强化 GUI 的关键槽位包括：
+
+- `target_item`: `13`
+- `preview_display`: `15`
+- `material_input_1`: `19`
+- `material_input_2`: `20`
+- `temper_display`: `22`
+- `material_input_3`: `29`
+- `material_input_4`: `30`
+- `confirm`: `40`
+
+这套槽位设计说明当前 Strengthen 是非常明确的“GUI 投料式流程”，不是旧版背包自动补材思路。
+
+## 当前命令入口
+
+Strengthen 根命令为 `/emakistrengthen`，别名为 `/estrengthen`、`/es`。
+
+### 玩家常用命令
+
+```text
+/emakistrengthen help
+/emakistrengthen open
 ```
 
-## 安装成功的判断标准
+### 管理命令
 
-✅ **控制台输出**：
-
-```
-[EmakiStrengthen] ╔══════════════════════════════════════╗
-[EmakiStrengthen] ║  ______  __    __  ______  __  __    ║
-[EmakiStrengthen] ...
-[EmakiStrengthen] ╚══════════════════════════════════════╝
-[EmakiStrengthen] §a[INFO] 成功率引擎初始化完成
-[EmakiStrengthen] §a[INFO] 配方系统就绪
-[EmakiStrengthen] §a[INFO] GUI 模板加载完成
-[EmakiStrengthen] §a[INFO] EmakiStrengthen 插件启动完成
+```text
+/emakistrengthen reload
+/emakistrengthen inspect [player]
+/emakistrengthen refresh [player]
+/emakistrengthen setstar <star> [recipe]
+/emakistrengthen clearstate
+/emakistrengthen clearcrack
+/emakistrengthen givecatalyst <id> [amount] [player]
 ```
 
-✅ **命令测试**：
+### 当前权限节点
 
-```bash
-/emakistrengthen help          # 显示帮助信息
-/emakistrengthen open          # 打开强化界面（或 /estrengthen, /es）
+`plugin.yml` 中显式声明：
+
+- `emakistrengthen.use`
+- `emakistrengthen.reload`
+- `emakistrengthen.admin`
+
+更细粒度的管理逻辑由命令路由内部继续控制。
+
+## 安装成功后的最小验证清单
+
+### 启动层面
+
+至少满足：
+
+1. 不再出现 “requires plugin EmakiCoreLib” 错误。
+2. `plugins/EmakiStrengthen/` 目录已经生成。
+3. 配方文件和 GUI 模板都能正常落盘。
+
+### 功能层面
+
+至少测试：
+
+1. `/emakistrengthen help`
+2. `/emakistrengthen open`
+3. 放入一件能命中配方的装备
+4. GUI 中放入需要的材料
+5. 检查预览中是否能看到目标星级、成功率与展示变化
+
+### 管理层面
+
+建议额外测试：
+
+1. `/emakistrengthen inspect`
+2. `/emakistrengthen refresh <player>`
+
+这样能快速区分“配方没命中”和“历史物品没重建”。
+
+## 当前版本需要注意的地方
+
+## 1. 当前材料结算以 GUI 中实际投放的材料为准
+
+这是 Strengthen 当前最重要的认知变化之一。旧资料里常把强化写成“只要背包里有材料就行”或“某些材料是可选的所以不放也没问题”，但当前实现更偏向：
+
+- GUI 中有什么，就按 GUI 计划校验什么
+- 材料与保护、锻印等逻辑都围绕这套计划展开
+
+所以你配置材料时，不能只看字段名字，还要结合 GUI 流程和运行时校验方式一起理解。
+
+## 2. 失败惩罚不是简单的“碎装”
+
+当前默认强化路线不是旧式碎装流，而是围绕：
+
+- 掉星
+- 锻印累积
+- 保护材料
+
+来设计失败后果。尤其在高星区间，理解当前 `ChanceCalculator` 的行为比死记某个旧版宣传描述更重要。
+
+## 3. `optional: true` 不该再被简单理解为“完全不用放”
+
+特别是在保护材料、锻印加成材料等场景下，旧版对“optional”的解释很容易误导。当前更稳妥的做法是：
+
+1. 先看该材料是否被当前星级纳入材料计划
+2. 再看运行时是否要求它出现在 GUI 中
+3. 最后看它对成功率、保护或锻印有什么作用
+
+## 4. 配方层展示建议尽量往结构化展示靠
+
+当前 `stat_lines`、`presentation` 已经允许你把很多强化展示写成可排序、可回退的结构，而不是在最终 Lore 上做不可逆硬拼接。
+
+## 首轮配置建议
+
+### 如果你只是想先跑通默认强化
+
+建议顺序：
+
+1. 不改 `config.yml`
+2. 选择一份默认配方，例如 `weapon_physical.yml`
+3. 用一件能命中该配方的装备测试
+4. 验证 GUI 槽位与材料流程
+
+### 如果你要开始自定义配方
+
+建议顺序：
+
+1. 先改 [EmakiStrengthen-Recipes](./EmakiStrengthen-Recipes.md)
+2. 再改 [EmakiStrengthen-Strengthening-System](./EmakiStrengthen-Strengthening-System.md) 涉及的成长与失败逻辑
+3. 最后再改 [EmakiStrengthen-Workflow](./EmakiStrengthen-Workflow.md) 中的玩家流程说明
+
+## 更新旧服时的处理建议
+
+### 先重载，再刷新历史物品
+
+如果你改了配方、展示或材料计划，推荐至少执行：
+
+```text
+/emakistrengthen reload
+/emakistrengthen refresh <player>
 ```
 
-✅ **功能验证**：
+这样能尽快验证：
 
-- 玩家能打开强化 GUI 界面
-- 放入待强化装备和材料后能看到预览信息
-- 预览显示正确的成功率和属性加成
-- 点击确认能正常执行强化操作
-- 控制台无错误日志
+- 配置是否读入成功
+- 在线玩家背包中的强化层是否已被刷新
 
-## 可选插件的影响与配置
+### 不要把旧 `skill_*` 习惯继续带进来
 
-### 📊 EmakiAttribute（推荐用于属性集成）
+如果你的属性体系已经更新到当前版本，旧属性命名习惯可能已经不再成立。涉及属性联动时，优先回到：
 
-- **版本要求**：3.0.0+
-- **作用**：
-  - 强化结果可写入属性增量到物品 PDC
-  - 读取装备现有属性作为基础进行叠加计算
-  - 支持属性 ID 映射和数值转换
+- [EmakiAttribute-Attribute-System](./EmakiAttribute-Attribute-System.md)
+- [EmakiStrengthen-Recipes](./EmakiStrengthen-Recipes.md)
 
-**软依赖**，未安装时：
-- ✅ 强化系统正常工作（等级、材料、成功率等）
-- ❌ 不支持属性数据的读写
-- ❌ 配方中的属性加成字段将被忽略
+核对当前真实属性 ID。
 
-详见 [PDC 属性网关文档](./EmakiStrengthen-PDC-Gateway.md)
+## 下一步建议阅读
 
-### 🔨 EmakiForge（推荐用于层叠加）
-
-- **版本要求**：3.0.0+
-- **作用**：
-  - 锻造后的装备可以继续强化
-  - `forge` 层和 `strengthen` 层互不冲突
-  - 保持完整的装备成长线
-
-**软依赖**，未安装时：
-- ✅ Strengthen 正常工作
-- ❌ 无法识别锻造层的特殊处理逻辑
-
-### 📊 PlaceholderAPI
-
-- **最低版本**：2.12.2
-- **作用**：
-  - 在条件表达式中解析 `%player_name%` 等占位符
-  - 在动作文本中使用外部变量
-
-> [!NOTE] 当前状态
-> v3.0.0 版本暂未提供独立的 Strengthen 占位符扩展。保留 PAPI 软依赖主要是为了与其他模块保持一致的运行环境，以及为未来可能的占位符支持预留接口。
-
-## 升级指南
-
-### 从 v2.x 升级到 v3.0.0
-
-#### ⚠️ 重要变更
-
-1. **Spigot API 升级**
-   - 旧版：1.21
-   - 新版：**1.21.11-R0.1-SNAPSHOT**
-
-2. **Adventure API 集成**
-   - 所有文本渲染改用 Adventure API
-   - 配置中的颜色代码需使用 MiniMessage 格式
-
-3. **依赖关系重大调整**
-   - ❌ 移除对 EmakiAttribute 的硬依赖
-   - ❌ 移除对 EmakiForge 的硬依赖
-   - ✅ 均改为软依赖（ReflectivePdcAttributeGateway）
-
-4. **成功率公式增强**
-   - 新增更灵活的配置选项
-   - 支持 per-level 自定义衰减曲线
-   - 最低保底机制完善
-
-5. **保护机制完善**
-   - 新增条件触发模式（如 above_level）
-   - 更灵活的保护物品配置
-   - 消耗时机优化（判定失败后才消耗）
-
-6. **公开 API 接口**
-   - 新增 Bukkit Service 注册的 EmakiStrengthenApi
-   - 支持编程式强化操作
-   - 提供事件钩子供其他插件监听
-
-7. **移除旧版 skill_* 属性**
-   - 统一使用标准属性 ID（physical_attack, spell_attack 等）
-   - offhand_focus 配方已更新为新属性
-
-#### 📋 升级步骤
-
-1. **备份数据**
-   ```bash
-   cp -r plugins/EmakiStrengthen plugins/EmakiStrengthen_backup_v2
-   ```
-
-2. **确保 CoreLib 已升级**
-   - 先升级 EmakiCoreLib 到 3.0.0
-   - （可选）升级 EmakiAttribute 到 3.0.0
-   - （可选）升级 EmakiForge 到 3.0.0
-
-3. **替换 JAR 文件**
-   - 删除旧的 `EmakiStrengthen-*.jar`
-   - 放入新的 `EmakiStrengthen-3.0.0.jar`
-
-4. **启动服务器**
-   - 观察迁移日志
-   - 检查配置文件是否自动更新
-   - 确认默认数据是否重新释放
-
-5. **重载配置**
-   ```bash
-   /emakistrengthen reload
-   ```
-
-6. **验证功能**
-   - 测试强化流程是否正常
-   - 检查成功率计算是否正确
-   - 验证保护机制是否工作
-   - 测试 GUI 界面是否正常显示
-   - （如安装了 Attribute）验证属性读写是否正常
-
-7. **刷新在线玩家数据**
-   ```bash
-   /emakistrengthen refresh
-   ```
-   > 这会自动刷新所有在线玩家背包中装备的强化层数据
-
-8. **清理旧数据**（确认无误后）
-
-#### 🔧 配置迁移注意事项
-
-如果你自定义了以下内容，升级后需要检查或手动迁移：
-
-- **`config.yml`** - 新增 protection.condition、protection.threshold 等字段
-- **成功率配置** - 格式可能变化，建议对比新格式
-- **配方文件** - 移除了部分旧版字段，新增了属性集成相关字段
-- **offhand_focus 配方** - 已更新属性 ID，不再使用 skill_*
-
-#### 🔄 自动迁移说明
-
-插件会尝试自动执行以下迁移：
-
-1. 配置文件版本号更新
-2. 默认数据释放（如果 `release_default_data: true`）
-3. 旧格式兼容层处理（有限支持）
-4. 在线玩家数据刷新（如果检测到旧格式数据）
-
-> [!WARNING] 建议
-> 对于生产环境，强烈建议**备份后全新安装**，然后手动将自定义配置移植到新格式。特别是涉及玩家已有强化装备的情况，务必先备份玩家数据。
-
-## 常见问题排查
-
-<details>
-<summary><b>Q: 启动时报错 "Plugin EmakiStrengthen requires plugin EmakiCoreLib"？</b></summary>
-
-检查步骤：
-1. 确认 `plugins/EmakiCoreLib-3.0.0.jar` 存在
-2. 确认 CoreLib 已在控制台显示启动成功
-3. 确保两个插件都在 `plugins/` 目录下（不在子目录）
-
-</details>
-
-<details>
-<summary><b>Q: 强化不生效，成功率始终是 100%？</b></summary>
-
-可能原因：
-
-1. **成功率配置未加载**
-   ```yaml
-   # config.yml
-   default_success_rate:
-     base: 100
-     decay_per_level: 5
-     minimum: 5
-   ```
-
-2. **配方覆盖了全局配置**
-   - 检查配方 YAML 文件是否有独立的 success_rate 字段
-   - 参考 [配方文档](./EmakiStrengthen-Recipes.md)
-
-3. **调试模式观察**：
-   ```bash
-   /emakistrengthen debug on
-   ```
-
-</details>
-
-<details>
-<summary><b>Q: 保护道具不消耗或无效？</b></summary>
-
-排查步骤：
-
-1. **保护机制是否启用**：
-   ```yaml
-   # config.yml
-   protection:
-     enabled: true
-   ```
-
-2. **条件是否满足**：
-   ```yaml
-   protection:
-     condition: "above_level"   # 仅在等级 > threshold 时才需要
-     threshold: 10             # 例如等级 > 10 时才需要保护道具
-   ```
-
-3. **物品标识符是否正确**：
-   ```yaml
-   protection:
-     item: "minecraft:nether_star"  # 必须使用完整标识符
-   ```
-
-4. **消耗时机**：保护道具只在**判定失败后**才消耗，不是放入时就消耗
-
-</details>
-
-<details>
-<summary><b>Q: 安装了 Attribute 但强化不写属性？</b></summary>
-
-排查步骤：
-
-1. 确认 EmakiAttribute 3.0.0+ 已正常启动
-2. 检查 Strengthen 控制台日志是否有 PDC 网关初始化信息
-3. 开启调试模式观察详细流程：
-   ```yaml
-   # config.yml
-   debug: true
-   ```
-4. 确认配方中配置了属性写入规则（attribute_additions 字段）
-5. 检查属性 ID 是否正确（不要使用已移除的 skill_* 属性）
-
-</details>
-
-<details>
-<summary><b>Q: 锻造后的装备无法强化？</b></summary>
-
-可能原因：
-
-1. **Forge 未安装或版本过低**
-   - 需要 EmakiForge 3.0.0+ 才能识别锻造层
-   - 如果只安装了 Attribute 而没有 Forge，可能无法识别某些特殊标记
-
-2. **配方匹配规则过严**
-   - 检查配方的 match_rules 是否排除了锻造过的装备
-   - 参考 [配方文档](./EmakiStrengthen-Recipes.md) 的匹配规则章节
-
-3. **物品源识别问题**
-   - 确认 Forge 生成的物品源标识符在 Strengthen 中被正确识别
-
-</details>
-
-<details>
-<summary><b>Q: 如何添加自定义强化配方？</b></summary>
-
-基本步骤：
-
-1. 在 `recipes/` 目录创建新的 `.yml` 文件
-2. 参考默认配方格式定义：
-   ```yaml
-   id: my_custom_recipe
-   name: "我的自定义配方"
-   
-   match_rules:                    # 匹配规则
-     slots:
-       - HAND
-     sources:
-       - minecraft
-   
-   max_level: 15                   # 最大等级
-   
-   success_rate:                   # 成功率（可选，覆盖全局配置）
-     base: 90
-     decay_per_level: 6
-     minimum: 10
-   
-   materials:                      # 材料需求
-     - material: "minecraft:diamond"
-       amount: 5
-   
-   attribute_additions:            # 属性加成（需要 Attribute）
-     physical_attack:
-       per_level: 10
-       value_kind: FLAT
-   ```
-3. 执行 `/emakistrengthen reload`
-4. 测试新配方是否正常工作
-
-详见 [配方文档](./EmakiStrengthen-Recipes.md)
-
-</details>
-
----
-
-## 下一步
-
-安装完成后，你可以继续：
-
-- [了解强化系统](./EmakiStrengthen-Strengthening-System.md)
-- [配置强化配方](./EmakiStrengthen-Recipes.md)
-- [了解强化流程](./EmakiStrengthen-Workflow.md)
-- [查看命令与权限](./EmakiStrengthen-Commands-and-Permissions.md)
-- [了解 PDC 属性网关](./EmakiStrengthen-PDC-Gateway.md)
-- [查看 API 文档](./EmakiStrengthen-API.md)
+1. [EmakiStrengthen](./EmakiStrengthen.md)
+2. [EmakiStrengthen-Recipes](./EmakiStrengthen-Recipes.md)
+3. [EmakiStrengthen-Strengthening-System](./EmakiStrengthen-Strengthening-System.md)
+4. [EmakiStrengthen-Workflow](./EmakiStrengthen-Workflow.md)
+5. [EmakiStrengthen-FAQ](./EmakiStrengthen-FAQ.md)

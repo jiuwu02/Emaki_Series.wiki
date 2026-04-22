@@ -1,15 +1,15 @@
 # EmakiAttribute 安装指南
 
-本页说明 EmakiAttribute v3.0.0 的安装、配置和升级流程。
+本页说明 EmakiAttribute v3.2.0 的安装、配置和升级流程。
 
 ## 安装前提
 
 | 项目     | 要求                                  | 说明                             |
 | -------- | ------------------------------------- | -------------------------------- |
 | Java     | **21**                                | 编译目标 `--release 21`          |
-| 服务端   | Paper **1.21.11+**                    | Spigot API 1.21.11-R0.1-SNAPSHOT |
-| 必须前置 | **EmakiCoreLib 3.0.0**               | 硬依赖，必须先安装              |
-| 可选前置 | MythicMobs, PlaceholderAPI, MMOItems  | 见下方可选插件列表               |
+| 服务端   | Spigot **1.21.11+**                   | Spigot API 1.21.11-R0.1-SNAPSHOT |
+| 必须前置 | **EmakiCoreLib 3.0.0+**              | 硬依赖，必须先安装               |
+| 可选前置 | MythicMobs, PlaceholderAPI, MMOItems | 见下方可选插件列表               |
 
 > [!WARNING] 重要
 > EmakiAttribute **必须**在 EmakiCoreLib 之后安装。若 CoreLib 未加载，此插件将无法启动。
@@ -18,8 +18,8 @@
 
 ### 方法一：直接安装（推荐）
 
-1. ✅ 确保 `EmakiCoreLib-3.0.0.jar` 已安装且能正常启动
-2. 下载 `EmakiAttribute-3.0.0.jar`
+1. ✅ 确保 `EmakiCoreLib` 已安装且能正常启动
+2. 下载 `EmakiAttribute` JAR
 3. 将文件放入服务器的 `plugins/` 目录
 4. 启动或重启服务器
 5. 确认控制台出现 Attribute 启动成功日志
@@ -31,7 +31,7 @@
 mvn clean package -pl EmakiAttribute -am
 
 # 生成的 JAR 文件位置：
-# EmakiAttribute/target/EmakiAttribute-3.0.0.jar
+# EmakiAttribute/target/EmakiAttribute-3.2.0.jar
 ```
 
 ## 首次启动后的文件生成
@@ -80,7 +80,7 @@ plugins/EmakiAttribute/
 
 ```yaml
 # 配置版本号（自动管理，请勿修改）
-config_version: "3.0.0"
+config_version: "3.1.0"
 
 # 调试模式：输出详细战斗结算日志
 debug: false
@@ -182,7 +182,6 @@ allowed_damage_causes:
 #### ⚠️ 重要变更
 
 1. **Spigot API 升级**
-   - 旧版：1.21
    - 新版：**1.21.11-R0.1-SNAPSHOT**
 
 2. **Adventure API 集成**
@@ -196,7 +195,6 @@ allowed_damage_causes:
 4. **属性系统增强**
    - PDC 属性 API 正式公开
    - 新增更多预定义属性（现共 43+ 个）
-   - 移除部分旧版内置技能属性
 
 5. **伤害引擎优化**
    - 性能优化（缓存机制）
@@ -210,15 +208,14 @@ allowed_damage_causes:
    ```
 
 2. **确保 CoreLib 已升级**
-   - 先升级 EmakiCoreLib 到 3.0.0
+   - 先升级 EmakiCoreLib 到 3.0.0+
    - 确认 CoreLib 正常启动
 
 3. **替换 JAR 文件**
    - 删除旧的 `EmakiAttribute-*.jar`
-   - 放入新的 `EmakiAttribute-3.0.0.jar`
+   - 放入新的 `EmakiAttribute` JAR
 
 4. **启动服务器**
-   - 观察迁移日志
    - 检查配置文件是否自动更新
 
 5. **重载配置**
@@ -233,22 +230,13 @@ allowed_damage_causes:
 
 7. **清理旧数据**（确认无误后）
 
-#### 🔧 配置迁移注意事项
-
-如果你自定义了以下内容，升级后需要检查：
-
-- **`allowed_damage_causes`** - 格式可能有变化
-- **属性定义文件** - 新增了字段，建议对比默认配置
-- **Lore 格式模板** - 可能需要适配新格式
-- **条件规则** - 表达式语法可能调整
-
 ## 常见问题排查
 
 <details>
 <summary><b>Q: 启动时报错 "Plugin EmakiAttribute requires plugin EmakiCoreLib"？</b></summary>
 
 检查步骤：
-1. 确认 `plugins/EmakiCoreLib-3.0.0.jar` 存在
+1. 确认 `EmakiCoreLib` JAR 存在
 2. 确认 CoreLib 已在控制台显示启动成功
 3. 确保两个插件都在 `plugins/` 目录下（不在子目录）
 

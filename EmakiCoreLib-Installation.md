@@ -1,13 +1,13 @@
 # EmakiCoreLib 安装指南
 
-本页说明 EmakiCoreLib v3.0.0 的安装、配置和升级流程。
+本页说明 EmakiCoreLib v3.2.0 的安装、配置和升级流程。
 
 ## 安装前提
 
 | 项目     | 要求                                  | 说明                             |
 | -------- | ------------------------------------- | -------------------------------- |
 | Java     | **21**                                | 编译目标 `--release 21`          |
-| 服务端   | Paper **1.21.11+**                    | Spigot API 1.21.11-R0.1-SNAPSHOT |
+| 服务端   | Spigot **1.21.11+**                   | Spigot API 1.21.11-R0.1-SNAPSHOT |
 | 必需前置 | 无                                    | CoreLib 是基础库，无其他依赖     |
 | 可选前置 | Vault、CoinsEngine、PlaceholderAPI 等 | 见下方可选插件列表               |
 
@@ -15,7 +15,7 @@
 
 ### 方法一：直接安装（推荐）
 
-1. 下载 `EmakiCoreLib-3.0.0.jar`
+1. 下载 `EmakiCoreLib` JAR
 2. 将文件放入服务器的 `plugins/` 目录
 3. 启动或重启服务器
 4. 确认控制台出现 CoreLib 启动成功日志
@@ -33,7 +33,7 @@ cd Emaki_Series
 mvn clean package -pl EmakiCoreLib -am
 
 # 生成的 JAR 文件位置：
-# EmakiCoreLib/target/EmakiCoreLib-3.0.0.jar
+# EmakiCoreLib/target/EmakiCoreLib-3.2.0.jar
 ```
 
 ## 首次启动后的文件生成
@@ -129,13 +129,13 @@ action:
 
 以下插件可以扩展 CoreLib 的物品识别能力：
 
-| 插件           | 标识符前缀       | 用途             | 状态   |
-| -------------- | ---------------- | ---------------- | ------ |
-| MMOItems       | `mmoi:`          | MMOItems 物品    | ✅ 内置 |
-| ItemsAdder     | `ia:` / `ia-no:` | ItemsAdder 物品  | ✅ 内置 |
-| Nexo           | `nexo:`          | Nexo 物品        | ✅ 内置 |
-| NeigeItems     | `ni:`            | NeigeItems 物品  | ✅ 内置 |
-| CraftEngine    | `ce:`            | CraftEngine 物品 | ✅ 内置 |
+| 插件        | 标识符前缀       | 用途             | 状态   |
+| ----------- | ---------------- | ---------------- | ------ |
+| MMOItems    | `mmoi:`          | MMOItems 物品    | ✅ 内置 |
+| ItemsAdder  | `ia:` / `ia-no:` | ItemsAdder 物品  | ✅ 内置 |
+| Nexo        | `nexo:`          | Nexo 物品        | ✅ 内置 |
+| NeigeItems  | `ni:`            | NeigeItems 物品  | ✅ 内置 |
+| CraftEngine | `ce:`            | CraftEngine 物品 | ✅ 内置 |
 
 > [!TIP] 提示
 > 所有物品源插件均为**可选**。即使不安装任何外部插件，CoreLib 也支持原版 Minecraft 物品（`minecraft:` 前缀）。
@@ -149,7 +149,7 @@ action:
 1. **Spigot API 升级**
    - 旧版：1.21
    - 新版：**1.21.11-R0.1-SNAPSHOT**
-   - 影响：需要 Paper 1.21.11+ 服务端
+   - 影响：需要 Spigot 1.21.11+ 服务端
 
 2. **Adventure API 集成**
    - 所有文本渲染改用 Adventure API
@@ -157,7 +157,6 @@ action:
 
 3. **物品源系统重构**
    - 新增 4 种物品源支持（ItemsAdder, Nexo, NeigeItems, CraftEngine）
-   - 移除部分旧版别名兼容层
 
 #### 📋 升级步骤
 
@@ -169,10 +168,9 @@ action:
 
 2. **替换 JAR 文件**
    - 删除旧的 `EmakiCoreLib-*.jar`
-   - 放入新的 `EmakiCoreLib-3.0.0.jar`
+   - 放入新的 `EmakiCoreLib` JAR
 
 3. **启动服务器**
-   - 观察控制台是否有迁移日志
    - 检查配置文件是否自动更新版本号
 
 4. **验证功能**
@@ -189,8 +187,8 @@ action:
 
 | 当前版本 | 可升级至 | 注意事项                     |
 | -------- | -------- | ---------------------------- |
-| 2.x      | 3.0.0    | 需备份配置，可能有破坏性变更 |
-| 3.0.0    | 3.0.x    | 小版本升级通常向后兼容       |
+| 2.x      | 3.1.0    | 需备份配置，可能有破坏性变更 |
+| 3.0.0    | 3.1.0    | 小版本升级通常向后兼容       |
 
 ## 常见问题排查
 
@@ -212,7 +210,7 @@ java -version
 可能原因：
 1. CoreLib JAR 文件未放入 `plugins/` 目录
 2. CoreLib 加载失败（查看控制台错误日志）
-3. 文件名被修改（保持原名 `EmakiCoreLib-3.0.0.jar`）
+3. 文件名被修改（保持原名 `EmakiCoreLib` JAR）
 
 </details>
 

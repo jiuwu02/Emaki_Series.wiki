@@ -4,8 +4,9 @@
 
 - [首页](./Home.md)
 - [快速开始](./Getting-Started.md)
+- [架构总览](./Architecture.md)
 
-## EmakiCoreLib v3.0.0
+## EmakiCoreLib v3.2.0
 
 ### 使用文档
 
@@ -28,7 +29,7 @@
 
 - [API 文档](./EmakiCoreLib-API.md)
 
-## EmakiAttribute v3.0.0
+## EmakiAttribute v3.2.0
 
 ### 使用文档
 
@@ -54,7 +55,7 @@
 
 - [API 文档](./EmakiAttribute-API.md)
 
-## EmakiForge v3.0.0
+## EmakiForge v3.2.0
 
 ### 使用文档
 
@@ -76,7 +77,7 @@
 
 - [API 文档](./EmakiForge-API.md)
 
-## EmakiStrengthen v3.0.0
+## EmakiStrengthen v3.2.0
 
 ### 使用文档
 
@@ -91,6 +92,52 @@
 ### API 文档
 
 - [API 文档](./EmakiStrengthen-API.md)
+
+## EmakiGem v1.1.0
+
+### 使用文档
+
+- [模块首页](./EmakiGem.md)
+- [安装说明](./EmakiGem-Installation.md)
+- [命令与权限](./EmakiGem-Commands-and-Permissions.md)
+- [宝石系统-镶嵌与取出](./EmakiGem-Gem-System.md)
+- [插槽与装备定义](./EmakiGem-Socket-System.md)
+- [开孔器系统](./EmakiGem-Opener-System.md)
+- [升级系统](./EmakiGem-Upgrade-System.md)
+- [GUI 模板](./EmakiGem-GUI-Templates.md)
+- [常见问题](./EmakiGem-FAQ.md)
+
+### API 文档
+
+- [API 文档](./EmakiGem-API.md)
+
+## EmakiCooking v2.0.0
+
+### 使用文档
+
+- [模块首页](./EmakiCooking.md)
+- [安装说明](./EmakiCooking-Installation.md)
+- [命令与权限](./EmakiCooking-Commands-and-Permissions.md)
+- [工位与流程](./EmakiCooking-Stations-and-Workflow.md)
+- [配方与数据目录](./EmakiCooking-Recipes-and-Data.md)
+- [旧版导入](./EmakiCooking-Legacy-Import.md)
+- [常见问题](./EmakiCooking-FAQ.md)
+
+## EmakiSkills v1.0.0
+
+### 使用文档
+
+- [模块首页](./EmakiSkills.md)
+- [安装说明](./EmakiSkills-Installation.md)
+- [命令与权限](./EmakiSkills-Commands-and-Permissions.md)
+- [技能系统](./EmakiSkills-Skill-System.md)
+- [资源与消耗](./EmakiSkills-Resources-and-Costs.md)
+- [GUI 与触发器](./EmakiSkills-GUI-and-Triggers.md)
+- [常见问题](./EmakiSkills-FAQ.md)
+
+### 技术附录
+
+- [实现附录](./EmakiSkills-Implementation-Spec.md)
 
 ## 帮助
 

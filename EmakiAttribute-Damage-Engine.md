@@ -1,680 +1,416 @@
-# Attribute 伤害引擎 (Damage Engine) v3.0.0
+# Attribute 伤害引擎 (Damage Engine) v3.2.0
 
-伤害引擎是 EmakiAttribute v3.0.0 的**核心战斗系统组件**，负责处理基于属性的完整伤害计算流程。它提供了多阶段、可扩展的伤害计算管线，支持自定义公式、条件判断和事件钩子。
+伤害引擎是 EmakiAttribute v3.2.0 的**核心战斗系统组件**，负责基于属性计算最终伤害值。它采用**阶段式流水线架构**，每个伤害类型通过 YAML 配置定义独立的计算阶段。
 
 ## 系统架构
 
 ```mermaid
-flowchart TB
-    subgraph 触发层["事件触发"]
-        ATTACK["攻击事件<br/>EntityDamageByEntityEvent"]
-        DEFENSE["防御事件<br/>EntityDamageEvent"]
-        CUSTOM["自定义触发<br/>API 调用"]
+graph TB
+    subgraph 输入["输入"]
+        REQ["DamageRequest<br/>基础伤害 + 属性快照"]
+        DEF["DamageTypeDefinition<br/>伤害类型配置"]
     end
 
-    subgraph 计算管线["Damage Pipeline (5 Stages)"]
-        S1["Stage 1: 收集<br/>Collect Attributes"]
-        S2["Stage 2: 过滤<br/>Filter Conditions"]
-        S3["Stage 3: 计算<br/>Apply Formula"]
-        S4["Stage 4: 修正<br/>Apply Modifiers"]
-        S5["Stage 5: 输出<br/>Finalize Damage"]
+    subgraph 引擎["DamageEngine"]
+        CACHE["DamageCalculationCache<br/>结果缓存"]
+        CALC["StageCalculator<br/>阶段计算器"]
     end
 
-    subgraph 数据层["属性数据源"]
-        PDC["PDC 属性<br/>(ItemStack)"]
-        ENTITY["实体属性<br/>(LivingEntity)"]
-        EXTERNAL["外部数据<br/>(Database/API)"]
+    subgraph 流水线["阶段流水线 stages"]
+        S1["Stage 1: attack<br/>攻击力计算"]
+        S2["Stage 2: crit<br/>暴击判定"]
+        S3["Stage 3: defense<br/>防御减伤"]
+        SN["... 更多自定义阶段"]
     end
 
-    subgraph 输出层["结果处理"]
-        APPLY["应用伤害<br/>Set Final Damage"]
-        CANCEL["取消事件<br/>Cancel Event"]
-        MODIFY["修改事件<br/>Modify Event"]
+    subgraph 吸血["RecoveryDefinition<br/>吸血回复"]
+        FLAT["flat_attributes<br/>固定吸血"]
+        PCT["percent_attributes<br/>百分比吸血"]
+        RES["resistance_attributes<br/>吸血抗性"]
     end
 
-    ATTACK & DEFENSE & CUSTOM --> S1
-    S1 --> PDC & ENTITY & EXTERNAL
-    PDC & ENTITY & EXTERNAL --> S2
-    S2 --> S3
-    S3 --> S4
-    S4 --> S5
-    S5 --> APPLY & CANCEL & MODIFY
+    subgraph 输出["输出"]
+        RESULT["DamageResult<br/>最终伤害 + 暴击标记 + 阶段值"]
+    end
+
+    REQ & DEF --> ENGINE
+    ENGINE --> CACHE
+    CACHE --> |"缓存未命中"| CALC
+    CALC --> S1 --> S2 --> S3 --> SN
+    SN --> RESULT
+    RESULT --> FLAT & PCT & RES
 ```
 
 ### 核心特性
 
-- **多阶段计算** - 5 个独立阶段，每个阶段可单独配置和扩展
-- **PDC 集成** - 从物品的 PersistentDataContainer 读取属性
-- **公式系统** - 支持数学表达式、嵌套函数、变量引用
-- **条件过滤** - 基于目标类型、世界、权限等条件过滤属性
-- **事件驱动** - 完整的事件系统，支持监听和干预每个阶段
-- **性能优化** - 缓存机制、批量处理、异步预计算支持
+- **YAML 驱动流水线** - 每个伤害类型的计算阶段完全通过 YAML 配置
+- **两种阶段类型** - `FLAT_PERCENT`（固定/百分比叠加）和 `CUSTOM`（表达式计算）
+- **双端属性取值** - 每个阶段可从 `ATTACKER` 或 `TARGET` 取属性值
+- **可选闪避判定** - 通过上下文变量控制是否在进入 stages 前执行目标闪避
+- **内置吸血系统** - 通过 `RecoveryDefinition` 配置吸血回复逻辑
+- **结果缓存** - `DamageCalculationCache` 避免重复计算
+- **3 种内置伤害类型** - physical / spell / projectile
 
 ---
 
-## 伤害计算流程
+## 伤害前置判定：目标闪避
 
-### Stage 1: 收集属性 (Collect)
+在真正进入 `stages` 流水线之前，`DamageCalculationService` 会先解析几个上下文开关：
 
-从所有可用来源收集参与计算的属性值：
+- `allow_critical` / `critical`
+- `allow_target_dodge` / `target_dodge` / `allow_dodge` / `dodge`
+- `calculate_target_defense` / `target_defense` / `calculate_defense` / `defense`
 
-```java
-// 收集的数据结构
-public class AttributeCollection {
-    private Map<String, Double> attackerAttributes;   // 攻击者属性
-    private Map<String, Double> defenderAttributes;   // 防御者属性
-    private Map<String, Double> environmentFactors;    // 环境因子（距离、角度等）
-    private List<ItemStack> attackerEquipment;         // 攻击者装备
-    private List<ItemStack> defenderEquipment;         // 防御者装备
-}
+当 `allow_target_dodge` 为 `true` 时，引擎会读取目标快照中的 `dodge_chance`，再额外掷一次 `dodge_roll`：
+
+| 变量 | 含义 |
+|------|------|
+| `dodge_chance` | 目标当前闪避率，取值会被钳制到 `0~100` |
+| `dodge_roll` | 本次闪避判定的随机值 |
+| `dodged` | `dodge_roll < dodge_chance` 时为 `true` |
+
+如果闪避成功：
+
+1. 本次伤害上下文的 `baseDamage` 会被重置为 `0`
+2. 引擎返回一个空的伤害类型计划，不再进入后续 `stages`
+3. 若战斗调试开启，会额外输出一次 `DODGE_TRIGGERED` 调试日志
+
+也就是说，闪避不是某个普通 stage，而是一个位于整条伤害流水线之前的**前置短路判定**。
+
+---
+
+## 内置伤害类型
+
+EmakiAttribute 默认提供 **3 种伤害类型**，每种定义在 `damage_types/` 目录下：
+
+| 伤害类型 ID | 显示名称 | 触发事件 |
+|------------|---------|---------|
+| `physical` | 物理伤害 | ENTITY_ATTACK, ENTITY_SWEEP_ATTACK |
+| `spell` | 法术伤害 | 自定义触发 |
+| `projectile` | 投射物伤害 | ENTITY_DAMAGE_BY_ENTITY_EVENT (PROJECTILE) |
+
+---
+
+## 伤害流水线详解
+
+以 **物理伤害 (physical)** 为例，展示完整的流水线结构：
+
+```yaml
+# damage_types/physical.yml
+id: physical
+display_name: "物理伤害"
+aliases: [physical_damage, phys]
+
+# 允许触发的 Bukkit DamageCause 事件
+allowed_events:
+  - ENTITY_ATTACK
+  - ENTITY_SWEEP_ATTACK
+
+# 硬锁模式：true = 完全接管原版伤害结算
+hard_lock: true
+
+# === 伤害结算阶段（按顺序执行）===
+stages:
+
+  # ── 阶段 1：攻击力计算 ──
+  - id: attack
+    kind: FLAT_PERCENT          # 固定值 + 百分比叠加模式
+    source: ATTACKER            # 从攻击者快照取值
+    mode: ADD                   # 叠加到当前伤害值
+    flat_attributes: [physical_attack]         # 固定攻击力直接相加
+    percent_attributes: [physical_damage_bonus] # 百分比增伤
+
+  # ── 阶段 2：暴击判定 ──
+  - id: crit
+    kind: CUSTOM                # 使用表达式计算
+    source: ATTACKER
+    chance_attributes: [physical_crit_rate]       # 暴击率属性
+    multiplier_attributes: [physical_crit_damage]  # 暴击倍率属性
+    expression: "{input} * (1 + ({crit} * ({multiplier} / 100)))"
+    # {input}=当前伤害 {chance}=概率值(0-100) {crit}=是否暴击(暴击=1，否则=0) {multiplier}=暴击倍率
+
+  # ── 阶段 3：防御减伤 ──
+  - id: defense
+    kind: CUSTOM
+    source: TARGET              # 从目标（被攻击者）快照取值
+    flat_attributes: [physical_defense]           # 防御值
+    expression: "max(0, {input} - {flat})"        # 伤害减去防御，最低为 0
+
+# === 吸血回复配置 ===
+recovery:
+  source: ATTACKER               # 吸血数值来源
+  resistance_source: TARGET      # 吸血抗性来源
+  flat_attributes: [percentage_lifesteal]   # 固定吸血
+  percent_attributes: [lifesteal]           # 百分比吸血（按造成伤害比例）
+  resistance_attributes: [lifesteal_resistance]  # 降低敌方吸血效果
+
+# === 消息模板 ===
+attacker_message: "<gray>[<gold>{damage_type}</gold>]</gray> <green>你对 <white>{target}</white> 造成了 <yellow>{final_damage}</yellow> 点伤害</green>{critical_suffix}"
+target_message: "<gray>[<gold>{damage_type}</gold>]</gray> <red>{attacker}</red> 对你造成了 <yellow>{final_damage}</yellow> 点伤害{critical_suffix}"
 ```
 
-**收集顺序：**
+### 计算流程图
 
 ```mermaid
 sequenceDiagram
+    participant Event as 攻击事件
     participant Engine as DamageEngine
-    participant Attacker as 攻击者
-    participant Defender as 防御者
-    
-    Engine->>Attacker: 读取基础属性
-    Attacker-->>Engine: STR: 10, DEX: 15
-    
-    Engine->>Attacker: 扫描主手物品 PDC
-    Attacker-->>Engine: ATK: +50, CRIT: +20%
-    
-    Engine->>Attacker: 扫描护甲物品 PDC
-    Attacker-->>Engine: HP: +100, DEF: +30
-    
-    Engine->>Defender: 读取基础属性
-    Defender-->>Engine: VIT: 12, DEF: 8
-    
-    Engine->>Defender: 扫描护甲物品 PDC
-    Defender-->>Engine: DEF: +50, RES: +25%
-    
-    Engine->>Engine: 汇总所有属性
-```
+    participant Stage as StageCalculator
+    participant Cache as CalculationCache
 
-### Stage 2: 条件过滤 (Filter)
-
-根据配置的条件决定哪些属性参与计算：
-
-```yaml
-damage_engine:
-  filters:
-    # 世界过滤
-    world_filter:
-      enabled: true
-      whitelist:
-        - "world"
-        - "world_pvp"
-      blacklist:
-        - "world_creative"
+    Event->>Engine: resolve(request, definition)
+    Engine->>Cache: 查找缓存
+    
+    alt 缓存命中
+        Cache-->>Engine: 返回缓存的 DamageResult
+    else 缓存未命中
+        Engine->>Stage: 初始化 current = baseDamage
         
-    # 目标类型过滤
-    target_type_filter:
-      enabled: true
-      types:
-        PLAYER:
-          enabled: true
-          modifiers:
-            pvp_damage_reduction: 0.8    # PvP 伤害降低 20%
-        MOB:
-          enabled: true
-          modifiers:
-            pve_damage_bonus: 1.2        # PvE 伤害提升 20%
-        BOSS:
-          enabled: true
-          modifiers:
-            boss_damage_multiplier: 2.0  # Boss 伤害翻倍
+        loop 每个 DamageStageDefinition
+            Stage->>Stage: 根据 kind 计算
             
-    # 权限过滤
-    permission_filter:
-      enabled: true
-      rules:
-        - permission: "emakiattribute.bypass"
-          effect: "bypass_all"
-        - permission: "emakiattribute.vip"
-          effect: "multiply_base"
-          value: 1.5
-```
-
-### Stage 3: 公式计算 (Formula)
-
-使用配置的公式进行核心伤害计算：
-
-#### 默认公式
-
-```yaml
-damage_engine:
-  formula:
-    # 物理伤害公式
-    physical: |
-      base_damage * (1 + ATK / 100) 
-      * (1 - DEF / (DEF + 100))
-      * critical_multiplier
-      * vulnerability_multiplier
-      
-    # 魔法伤害公式  
-    magical: |
-      base_damage * (1 + MATK / 100)
-      * (1 - MDEF / (MDEF + 100))
-      * resistance_multiplier
-      
-    # 真实伤害公式（无视防御）
-    true_damage: |
-      base_damage * true_damage_multiplier
-```
-
-#### 公式变量说明
-
-| 变量 | 类型 | 来源 | 说明 |
-| ---- | ---- | ---- | ---- |
-| `base_damage` | Double | 事件原始值 | Bukkit 传递的基础伤害 |
-| `ATK` | Double | 攻击者属性 | 物理攻击力 |
-| `MATK` | Double | 攻击者属性 | 魔法攻击力 |
-| `DEF` | Double | 防御者属性 | 物理防御力 |
-| `MDEF` | Double | 防御者属性 | 魔法防御力 |
-| `STR` | Double | 攻击者属性 | 力量 |
-| `DEX` | Double | 攻击者属性 | 敏捷 |
-| `INT` | Double | 攻击者属性 | 智力 |
-| `critical_multiplier` | Double | 计算得出 | 暴击倍率（默认 1.5） |
-| `vulnerability_multiplier` | Double | 计算得出 | 易伤倍率 |
-
-#### 自定义公式示例
-
-```yaml
-damage_engine:
-  formula:
-    # RPG 风格公式
-    rpg_physical: |
-      (ATK * weapon_multiplier - DEF * 0.6)
-      * (1 + STR * 0.01)
-      * crit_bonus
-      * element_bonus
-      * random_variance
-      
-    # 元素反应公式
-    elemental_reaction: |
-      base_damage 
-      * (1 + reaction_multiplier)
-      * (emblem_level * 0.1 + 1)
-      
-    # 百分比伤害公式
-    percentage_hp: |
-      target_max_hp * damage_percentage
-      * (1 - resist / 100)
-```
-
-### Stage 4: 修正器 (Modifiers)
-
-应用各种修正系数：
-
-```yaml
-damage_engine:
-  modifiers:
-    # 暴击修正
-    critical:
-      enabled: true
-      chance_attribute: "CRIT_CHANCE"     # 暴击率属性
-      multiplier_attribute: "CRIT_DMG"    # 暴击伤害属性
-      default_chance: 0.05                # 默认暴击率 5%
-      default_multiplier: 1.5             # 默认暴击倍率 150%
-      cap: 3.0                            # 最大倍率上限 300%
-      
-    # 闪避修正
-    evasion:
-      enabled: true
-      chance_attribute: "EVADE"
-      default_chance: 0.0
-      on_evade_action:                    # 闪避成功时执行的动作
-        - 'sendmessage text="<yellow>✨ 闪避成功!</yellow>"'
-        - 'spawnparticle particle=TOTEM_OF_UNDYING count=10'
+            alt FLAT_PERCENT
+                Stage->>Stage: sum(flat_attrs) + input * (1 + sum(pct_attrs)/100)
+            else CUSTOM
+                Stage->>Stage: 解析 expression 替换变量
+                Note right of Stage: 可用变量:<br/>{input} {chance} {crit} {multiplier}<br/>{flat} {percent}
+            end
+            
+            Stage->>Stage: 应用 min/max 范围限制
+            Stage-->>Engine: 更新 current 值
+        end
         
-    # 格挡修正
-    block:
-      enabled: true
-      chance_attribute: "BLOCK_CHANCE"
-      reduction_attribute: "BLOCK_REDUCTION"
-      default_reduction: 0.3              # 默认减少 30% 伤害
-      action_on_block:
-        - 'sendmessage text="<gray>🛡 格挡!</gray>"'
-        - 'playsound sound=shield.block volume=0.8 pitch=1.0'
-        
-    # 元素克制
-    elemental:
-      enabled: true
-      matrix:
-        fire_to_ice: 2.0                  # 火克冰 200% 伤害
-        ice_to_fire: 1.5
-        lightning_to_water: 1.8
-        water_to_fire: 1.3
-        
-    # 距离衰减
-    distance_decay:
-      enabled: false
-      formula: "damage * (1 - distance / max_range)"
-      max_range: 50
+        Engine->>Engine: 构建 DamageResult(finalDamage, critical, stageValues)
+        Engine->>Cache: 写入缓存
+    end
+    
+    Engine-->>Event: 返回 DamageResult
 ```
 
-### Stage 5: 最终化 (Finalize)
+---
 
-生成最终伤害值并应用：
+## 阶段定义模型 (DamageStageDefinition)
+
+每个阶段由以下字段组成：
 
 ```java
-// 最终化逻辑
-public class DamageFinalizer {
-    
-    public double finalize(DamageContext context, double calculatedDamage) {
-        double finalDamage = calculatedDamage;
-        
-        // 应用下限
-        finalDamage = Math.max(finalDamage, context.getMinDamage());
-        
-        // 应用上限
-        finalDamage = Math.min(finalDamage, context.getMaxDamage());
-        
-        // 四舍五入
-        if (context.isRoundDamage()) {
-            finalDamage = Math.round(finalDamage);
-        }
-        
-        // 吸血效果
-        if (context.hasLifesteal()) {
-            double healAmount = finalDamage * context.getLifestealPercent();
-            applyHeal(context.getAttacker(), healAmount);
-        }
-        
-        // 反弹伤害
-        if (context.hasThorns()) {
-            double reflectDamage = finalDamage * context.getThornsPercent();
-            applyDamage(context.getAttacker(), reflectDamage);
-        }
-        
-        return finalDamage;
+public record DamageStageDefinition(
+    String id,                          // 阶段唯一标识
+    DamageStageKind kind,               // 阶段类型: FLAT_PERCENT / CUSTOM
+    DamageStageSource source,           // 属性来源: ATTACKER / TARGET
+    DamageStageMode mode,               // 叠加模式: ADD / SUBTRACT
+    List<String> flatAttributes,        // 固定值属性列表
+    List<String> percentAttributes,     // 百分比属性列表
+    List<String> chanceAttributes,      // 概率属性列表（CUSTOM 类型）
+    List<String> multiplierAttributes,  // 倍率属性列表（CUSTOM 类型）
+    String expression,                  // 自定义表达式（CUSTOM 类型）
+    Double minResult,                   // 结果下限
+    Double maxResult,                   // 结果上限
+    Double minChance,                   // 概率下限
+    Double maxChance,                   // 概率上限
+    Double minMultiplier,               // 倍率下限
+    Double maxMultiplier                // 倍率上限
+)
+```
+
+### DamageStageKind（阶段类型）
+
+| 枚举值 | 行为 | 适用场景 |
+|-------|------|---------|
+| `FLAT_PERCENT` | 将 `flat_attributes` 求和 + `percent_attributes` 求和后作为倍率叠加 | 基础攻击力、防御减伤 |
+| `CUSTOM` | 使用 `expression` 表达式计算，支持 `{input}`/`{chance}`/`{crit}`/`{multiplier}`/`{flat}` 等变量 | 暴击判定、特殊公式 |
+
+### DamageStageMode（叠加模式）
+
+| 枚举值 | 行为 | 计算公式 |
+|-------|------|---------|
+| `ADD` | 叠加到当前伤害值 | `(input + flat) * (1 + percent/100)`；若触发融合计算则为 `(input * fusionFactor) + flat` |
+| `SUBTRACT` | 从当前伤害值中扣除 | `max(0, (input - flat) * max(0, 1 - percent/100))` |
+
+### DamageStageSource（属性来源）
+
+| 枚举值 | 含义 |
+|-------|------|
+| `ATTACKER` | 从攻击者的属性快照中读取属性值 |
+| `TARGET` | 从目标（被攻击者）的属性快照中读取属性值 |
+| `CONTEXT` | 从上下文中读取（当前保留，暂未使用快照） |
+
+### 表达式变量（CUSTOM 类型可用）
+
+| 变量 | 类型 | 说明 |
+|-----|------|------|
+| `{input}` | Double | 上一阶段的输出值（当前伤害） |
+| `{chance}` | Double | `chance_attributes` 求和值（概率，0-100） |
+| `{crit}` | Double | 是否触发暴击；暴击时为 `1`，否则为 `0` |
+| `{multiplier}` | Double | `multiplier_attributes` 求和值（倍率） |
+| `{flat}` | Double | `flat_attributes` 求和值 |
+| `{percent}` | Double | `percent_attributes` 求和值 |
+
+---
+
+## 吸血回复 (RecoveryDefinition)
+
+每个伤害类型可配置独立的吸血回复规则：
+
+```yaml
+recovery:
+  source: ATTACKER                    # 吸血属性从攻击者读取
+  resistance_source: TARGET           # 抗性属性从目标读取
+  
+  flat_attributes:                    # 固定数值吸血
+    - percentage_lifesteal            # 每次攻击固定回复量
+  
+  percent_attributes:                 # 百分比吸血（按造成伤害的比例）
+    - lifesteal                       # 造成伤害的 X% 回复生命
+  
+  resistance_attributes:              # 吸血抗性（降低敌方吸血效果）
+    - lifesteal_resistance
+  
+  expression: "{flat} + {input} * ({percent} / 100)"  # 自定义吸血公式（可选）
+  
+  min_result: 0.0                     # 最小回复量
+  max_result: null                    # 最大回复量（null = 无限制）
+```
+
+---
+
+## 数据流模型
+
+### DamageRequest（请求）
+
+```java
+public record DamageRequest(DamageContext damageContext)
+// 包含：
+//   - damageTypeId:      伤害类型 ID ("physical"/"spell"/"projectile")
+//   - baseDamage:        基础伤害值
+//   - attackerSnapshot:  攻击者属性快照 (AttributeSnapshot)
+//   - targetSnapshot:    目标属性快照 (AttributeSnapshot)
+//   - variables:         上下文变量 (DamageContextVariables)
+```
+
+### DamageResult（结果）
+
+```java
+public record DamageResult(
+    String damageTypeId,              // 伤害类型 ID
+    double finalDamage,               // 最终伤害值
+    boolean critical,                 // 是否暴击
+    double roll,                      // 随机种子（用于确定性计算）
+    Map<String, Double> stageValues,  // 每个阶段的输出值
+    DamageContext damageContext       // 完整上下文
+)
+```
+
+### DamageEngine.resolve() 核心流程
+
+```java
+public DamageResult resolve(DamageRequest request, DamageTypeDefinition definition) {
+    // 1. 尝试从缓存获取
+    DamageResult cached = calculationCache.getResult(request, definition, seededRoll);
+    if (cached != null) return cached;
+
+    // 2. 初始化当前伤害值
+    double current = Math.max(0D, request.damageContext().baseDamage());
+    Map<String, Double> stageValues = new LinkedHashMap<>();
+    boolean critical = false;
+
+    // 3. 依次执行每个阶段
+    for (DamageStageDefinition stage : definition.stages()) {
+        StageCalculator.StageOutcome outcome = stageCalculator.calculate(
+            current, request, stage, seededRoll, calculationCache
+        );
+        current = outcome.value();           // 更新当前伤害
+        critical = critical || outcome.critical();  // 追踪暴击状态
+        stageValues.put(stage.id(), current);       // 记录阶段输出
     }
+
+    // 4. 构建结果并缓存
+    DamageResult result = new DamageResult(
+        definition.id(), Math.max(0D, current), 
+        critical, seededRoll, stageValues, request.damageContext()
+    );
+    calculationCache.cacheResult(request, definition, seededRoll, result);
+    return result;
 }
 ```
 
 ---
 
-## 配置详解
+## 自定义伤害类型
 
-### config.yml 主配置
+你可以创建新的伤害类型文件到 `damage_types/` 目录：
 
 ```yaml
-damage_engine:
-  # 是否启用伤害引擎
-  enabled: true
-  
-  # 全局伤害倍率
-  global_multiplier: 1.0
-  
-  # 最小伤害（防止负数或零）
-  min_damage: 0.0
-  
-  # 最大伤害（防止数值溢出）
-  max_damage: 999999.0
-  
-  # 是否四舍五入伤害值
-  round_damage: true
-  
-  # 伤害显示格式
-  display_format: "<red>%.1f</red>"
-  
-  # 公式配置（见上方）
-  formula: { ... }
-  
-  # 修正器配置（见上方）
-  modifiers: { ... }
-  
-  # 过滤器配置（见上方）
-  filters: { ... }
-  
-  # 日志记录
-  logging:
-    enabled: false                      # 生产环境建议关闭
-    log_level: DEBUG                    # DEBUG / INFO / WARN
-    log_file: "logs/damage_engine.log"  # 日志文件路径
+# damage_types/fire.yml — 元素火焰伤害示例
+id: fire
+display_name: "火焰伤害"
+aliases: [fire_damage, flame]
+
+allowed_events:
+  - ENTITY_ATTACK          # 附魔火焰附加等场景
+  - ENTITY_EXPLOSION       # 爆炸伤害
+  - FIRE_TICK              # 火焰灼烧
+
+hard_lock: true
+
+stages:
+  # 阶段 1：法术攻击力基础
+  - id: base_damage
+    kind: FLAT_PERCENT
+    source: ATTACKER
+    mode: ADD
+    flat_attributes: [spell_attack]
+    percent_attributes: [spell_damage_bonus]
+
+  # 阶段 2：元素加成（火焰专精）
+  - id: elemental_bonus
+    kind: CUSTOM
+    source: ATTACKER
+    expression: "{input} * 1.2"     # 火焰伤害自带 20% 加成
+
+  # 阶段 3：防御减伤（使用法术防御）
+  - id: defense
+    kind: CUSTOM
+    source: TARGET
+    flat_attributes: [spell_defense]
+    expression: "max(0, {input} - {flat})"
+
+recovery:
+  source: ATTACKER
+  resistance_source: TARGET
+  flat_attributes: [lifesteal]
+  percent_attributes: []
+  resistance_attributes: [lifesteal_resistance]
+
+attacker_message: "<red>[火焰]</red> 你对 <white>{target}</white> 造成了 <gold>{final_damage}</gold> 点火焰伤害"
+target_message: "<red>[火焰]</red> {attacker} 对你造成了 <gold>{final_damage}</gold> 点火焰伤害"
 ```
 
 ---
 
-## API 使用
+## EmakiAttributeDamageEvent 事件
 
-### 基本伤害计算
-
-```java
-// 获取 DamageEngine 实例
-DamageEngine engine = EmakiAttributeApi.getDamageEngine();
-
-// 手动计算伤害
-Player attacker = ...;
-Entity defender = ...;
-
-DamageContext context = DamageContext.builder()
-    .attacker(attacker)
-    .defender(defender)
-    .baseDamage(10.0)              // 基础伤害
-    .damageType(DamageType.PHYSICAL)  // 伤害类型
-    .build();
-    
-double finalDamage = engine.calculate(context);
-
-// 应用到实体
-defender.damage(finalDamage);
-```
-
-### 自定义计算管线
+当伤害计算完成时，EmakiAttribute 会触发 Bukkit 事件供其他插件监听：
 
 ```java
-// 注册自定义 Stage 处理器
-engine.registerStageHandler(Stage.FORMULA, new CustomFormulaHandler());
-
-public class CustomFormulaHandler implements StageHandler {
-    
-    @Override
-    public double handle(DamageContext context, double currentValue) {
-        // 自定义公式逻辑
-        double atk = context.getAttribute("ATK", 0.0);
-        double def = context.getAttribute("DEF", 0.0);
-        
-        // 自定义 RPG 公式
-        double damage = (atk * 1.5 - def * 0.7) * context.getBaseDamage();
-        
-        // 返回计算后的伤害值
-        return Math.max(damage, 1.0);  // 最少 1 点伤害
-    }
-}
-```
-
-### 监听伤害事件
-
-```java
-@EventHandler(priority = EventPriority.HIGHEST)
-public void onEmakiDamageCalculate(EmakiDamageCalculateEvent event) {
-    // 在最终伤害确定前可以修改
-    
-    Player player = event.getAttacker();
-    if (player != null && player.hasPermission("admin.nodamage")) {
-        event.setCancelled(true);  // 取消伤害
-        return;
-    }
-    
-    // 修改最终伤害
-    if (event.getDefender() instanceof Boss) {
-        event.setFinalDamage(event.getFinalDamage() * 0.5);  // Boss 减伤 50%
-    }
-}
-
 @EventHandler
-public void onEmakiDamageFinalized(EmakiDamageFinalizedEvent event) {
-    // 伤害已经计算完成，只能查看或做副作用（如日志、统计）
+public void onEmakiDamage(EmakiAttributeDamageEvent event) {
+    // event.getFinalDamage()     — 最终伤害值
+    // event.getDamageTypeId()    — 伤害类型 ID ("physical")
+    // event.isCritical()         — 是否暴击
+    // event.getAttacker()        — 攻击者实体
+    // event.getTarget()          — 目标实体
+    // event.getStageValues()     — 各阶段输出值
     
-    double damage = event.getFinalDamage();
-    logDamage(event.getAttacker(), event.getDefender(), damage);
+    if (event.isCritical()) {
+        // 暴击时播放特效
+        event.getTarget().getWorld().spawnParticle(
+            Particle.TOTEM_OF_UNDYING,
+            event.getTarget().getLocation().add(0, 1, 0),
+            20, 0.5, 0.5, 0.5, 0.05
+        );
+    }
 }
-```
-
-### 动态修改公式
-
-```java
-// 运行时修改公式
-engine.setFormula(DamageType.PHYSICAL, context -> {
-    double atk = context.getAttribute("ATK");
-    double level = context.getAttackerLevel();
-    
-    // 新公式：考虑等级加成
-    return atk * (1 + level * 0.05);
-});
-
-// 重置为默认公式
-engine.resetFormula(DamageType.PHYSICAL);
-```
-
----
-
-## 高级功能
-
-### 伤害类型系统
-
-```mermaid
-graph LR
-    subgraph 伤害类型["Damage Types"]
-        PHYSICAL["物理伤害<br/>PHYSICAL"]
-        MAGICAL["魔法伤害<br/>MAGICAL"]
-        TRUE["真实伤害<br/>TRUE_DAMAGE"]
-        ELEMENTAL["元素伤害<br/>ELEMENTAL"]
-        DOT["持续伤害<br/>DOT"]
-        HEAL["治疗量<br/>HEAL"]
-    end
-    
-    subgraph 子类型["Sub-Types (Elemental)"]
-        FIRE["火焰"]
-        ICE["冰霜"]
-        LIGHTNING["闪电"]
-        WATER["水"]
-        EARTH["土"]
-        WIND["风"]
-        HOLY["神圣"]
-        DARK["黑暗"]
-    end
-    
-    ELEMENTAL --> FIRE & ICE & LIGHTNING & WATER & EARTH & WIND & HOLY & DARK
-```
-
-每种伤害类型可以有不同的公式、抗性和修正：
-
-```yaml
-damage_types:
-  PHYSICAL:
-    formula: "physical_formula"
-    defense_stat: DEF
-    penetration_stat: ARMOR_PENETRATION
-    color: "<red>"
-    
-  MAGICAL:
-    formula: "magical_formula"
-    defense_stat: MDEF
-    penetration_stat: MAGIC_PENETRATION
-    color: "<aqua>"
-    
-  TRUE_DAMAGE:
-    formula: "true_damage_formula"
-    defense_stat: null           # 无视防御
-    penetration_stat: null
-    color: "<dark_red>"
-    
-  FIRE:
-    parent: ELEMENTAL
-    formula: "elemental_formula"
-    defense_stat: FIRE_RESIST
-    effectiveness:
-      vs_ice: 2.0               # 克冰
-      vs_water: 0.5             # 弱水
-```
-
-### 连击与连段系统
-
-```yaml
-combo_system:
-  enabled: true
-  
-  # 连击窗口时间（毫秒）
-  combo_window_ms: 2000
-  
-  # 连击等级
-  tiers:
-    - level: 1
-      hits_required: 2
-      bonus_damage: 1.1          # 10% 伤害提升
-      visual_effect: "COMBO_1"
-      
-    - level: 2
-      hits_required: 4
-      bonus_damage: 1.25
-      visual_effect: "COMBO_2"
-      
-    - level: 3
-      hits_required: 6
-      bonus_damage: 1.5
-      visual_effect: "COMBO_3"
-      
-    - level: MAX
-      hits_required: 10
-      bonus_damage: 2.0
-      visual_effect: "COMBO_MAX"
-      
-  # 连击重置条件
-  reset_conditions:
-    - type: timeout
-      duration_ms: 2000
-      
-    - type: hit_by_other
-      value: true
-      
-    - type: switch_target
-      value: true
-```
-
-### 伤害统计与分析
-
-```java
-// 获取伤害统计管理器
-DamageStatsManager stats = EmakiAttributeApi.getDamageStatsManager();
-
-// 记录一次伤害
-stats.recordDamage(
-    attacker.getUniqueId(),
-    defender.getUniqueId(),
-    finalDamage,
-    damageType,
-    System.currentTimeMillis()
-);
-
-// 获取玩家总输出
-PlayerDamageStats playerStats = stats.getPlayerStats(player.getUniqueId());
-System.out.println("总伤害: " + playerStats.getTotalDamageDealt());
-System.out.println("最大单次: " + playerStats.getMaxSingleHit());
-System.out.println("暴击次数: " + playerStats.getCritCount());
-
-// 获取排行榜
-List<PlayerDamageStats> leaderboard = stats.getLeaderboard(10, TimeRange.HOUR);
-```
-
----
-
-## 性能优化建议
-
-### 1. 缓存策略
-
-```yaml
-damage_engine:
-  cache:
-    # 属性缓存（避免重复扫描 PDC）
-    attribute_cache:
-      enabled: true
-      ttl_seconds: 60       # 缓存 60 秒
-      max_size_per_player: 100
-      
-    # 公式缓存
-    formula_cache:
-      enabled: true
-      max_cached_formulas: 50
-      
-    # 结果缓存（相同输入不重复计算）
-    result_cache:
-      enabled: false        # 默认关闭（伤害变化频繁）
-      ttl_seconds: 5
-```
-
-### 2. 异步预处理
-
-```java
-// 对于预期会发生的战斗（如 Boss 战），可以预计算属性
-PrecomputationTask task = engine.precomputeForEntities(boss, attackers);
-
-// 当实际发生战斗时直接使用缓存的结果
-task.getResultAsync().thenAccept(cache -> {
-    engine.applyPrecomputedCache(cache);
-});
-```
-
-### 3. 批量处理
-
-```java
-// 批量计算多个目标的伤害（如范围技能）
-List<Entity> targets = getTargetsInRadius(center, radius);
-Map<Entity, Double> damages = engine.batchCalculate(
-    attacker,
-    targets,
-    baseDamage,
-    damageType
-);
-```
-
----
-
-## 故障排查
-
-### 常见问题
-
-**1. 伤害始终为 0 或 1**
-
-```yaml
-# 可能原因：
-# 1. min_damage 设置过高
-# 2. 公式错误导致负数被截断
-# 3. 属性未正确加载
-
-# 排查步骤：
-# 1. 检查 /emakiattr debug damage <target>
-# 2. 查看 logs/damage_engine.log
-# 3. 确认属性是否正确写入 PDC
-```
-
-**2. 性能问题导致 TPS 下降**
-
-```yaml
-# 可能原因：
-# 1. 公式过于复杂
-# 2. 未启用缓存
-# 3. 大量实体同时战斗
-
-# 解决方案：
-# 1. 简化公式或启用公式缓存
-# 2. 启用 attribute_cache
-# 3. 限制同时计算的实体数量
-```
-
-**3. 伤害不正确**
-
-```yaml
-# 可能原因：
-# 1. 优先级冲突（其他插件也修改伤害）
-# 2. 过滤器排除了当前情况
-# 3. 修正器叠加异常
-
-# 解决方案：
-# 1. 检查 EmakiAttribute 的 EventPriority
-# 2. 检查 filter 配置
-# 3. 开启日志查看每步计算过程
-```
-
-### 调试命令
-
-```bash
-# 显示目标详细属性
-/emakiattr debug attributes <player>
-
-# 模拟伤害计算
-/emakiattr debug simulate-damage <attacker> <defender>
-
-# 显示伤害引擎状态
-/emakiattr debug engine-status
-
-# 刷新属性缓存
-/emakiattr refresh cache <player>
 ```
 
 ---
@@ -682,5 +418,5 @@ Map<Entity, Double> damages = engine.batchCalculate(
 ## 相关文档
 
 - [属性系统](./EmakiAttribute-Attribute-System.md)
-- [资源包](./EmakiAttribute-Resources.md)
-- [Forge 品质系统](./EmakiForge-Quality-System.md)
+- [资源管理](./EmakiAttribute-Resources.md)
+- [API 参考](./EmakiAttribute-API.md)

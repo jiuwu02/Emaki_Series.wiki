@@ -71,16 +71,24 @@ Strengthen 走的是"掉星 + 锻印 + 复冲"的路线，而不是直接碎装�
 
 ```yaml
 materials:
-  - item: "gold_nugget"
-    amount: -1          # -1 表示数量不限（有即可）
-    optional: true      # 可选材料，非必需
-    protection: true     # 放入后强化失败时防止惩罚
+  - item: "minecraft:NETHER_STAR"
+    amount: 1
+    optional: true
+    protection: true     # 放入后强化失败时防止降级
 ```
 
+当前实现请这样理解：
+
+- 保护材料通常会带 `optional: true`
+- 但**只要它声明在 `stars.<N>.materials` 中，当前运行时仍会把它纳入材料校验**
+- 也就是说，旧文档里“保护材料可完全不放也能正常强化”的理解已经不适用于当前实现
+
 当玩家放入保护材料后：
-- 如果强化失败，不会掉星或增加锻印
-- 保护材料不会被消耗
-- 如果强化成功，保护材料也不会被消耗
+- 如果强化失败，不会掉星（防止降级）
+- 保护材料**会被消耗 1 个**（无论成败与否，只要触发了保护效果）
+- 如果强化成功，保护材料**不会被消耗**
+
+如果你希望真正做到“可放可不放”的额外保护机制，当前需要按源码行为重新设计，而不能继续沿用旧版说明。
 
 ## 什么是锻印加成材料
 
@@ -98,6 +106,11 @@ materials:
 - 放入后，本次强化失败时会额外累积锻印
 - 锻印越高，下次强化的成功率越高
 - 适合想要快速累积锻印的玩家
+
+同样需要注意：
+
+- 当前实现里，这类材料如果被声明在 `stars.<N>.materials` 中，也会参与材料缺失校验
+- `optional: true` 不应再被理解成“可以完全不放”
 
 ## 如何自定义强化成功率曲线
 
@@ -148,8 +161,8 @@ match:
 stat_lines:
   physical_attack:
     template: "<gray>攻击力: <gold>{sign}{value}</gold></gray>"
-    lore_operations:
-      - type: "lore_append"
+    section_id: "strengthen.stats.primary"
+    section_order: 210
 
 stars:
   1:
@@ -170,14 +183,15 @@ stars:
         amount: 5
   # ... 继续定义更多星级
 
-presentation:
-  name_operations:
-    - type: "name_regex_replace"
-      pattern: "^(.*?)\\s*\\[\\+(\\d+)\\]\\s*$"
-      replacement: "$1 [+{star}]"
-    - type: "name_append"
-      value: " [+{star}]"
-      condition: "if_unchanged"
-  lore_prepend:
-    - "<gradient:#F2C46D:#C9703D>强化等级 +{star}</gradient>"
+structured_presentation:
+  name_contributions:
+    - slot_id: "strengthen.badge"
+      position: "POSTFIX"
+      order: 200
+      content_template: " [+{star}]"
+  lore_sections:
+    - section_id: "strengthen.header.primary"
+      order: 200
+      lines:
+        - "<gradient:#F2C46D:#C9703D>强化等级 +{star}</gradient>"
 ```
