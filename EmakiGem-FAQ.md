@@ -129,7 +129,7 @@
 
 **检查顺序**:
 
-1. 是否通过 `/emakigem open` 或 `/emakigem gui open` 打开了**独立开孔 GUI**
+1. 是否通过 `/emakigem gui open` 打开了**独立开孔 GUI**
 2. 是否已把**已定义的装备**放入开孔 GUI 的目标装备槽
 3. 是否已把**有效的开孔器物品**放入开孔 GUI 的开孔器槽
 4. 装备上是否有**预留插槽**（default_open_slots < slots.size）
@@ -137,10 +137,7 @@
 6. 开孔器的 `enabled: true` 是否设置
 
 **快速测试**:
-```bash
-/emakigem give <你> ruby_attack          # 给一颗宝石
-# 手动获取开孔器后，执行 /emakigem open 打开独立开孔 GUI 进行测试
-```
+直接使用当前默认资源释放出的测试装备、默认开孔器配置和 `/emakigem gui open` 独立开孔 GUI 做最小验证。
 
 </details>
 
@@ -175,7 +172,7 @@
    display_name: "<gold>我的宝石</gold>"
    gem_type: "attack"
    tier: 1
-   item_source: "minecraft:diamond"
+   item_source: "minecraft-diamond"
    custom_model_data: 1001
    
    stats:
@@ -185,7 +182,7 @@
    ```
 
 2. 执行 `/emakigem reload`
-3. 用 `/emakigem give gem my_gem <玩家>` 测试
+3. 把符合 `item_source` 的宝石物品放入主宝石 GUI 或升级 GUI 测试
 
 </details>
 
@@ -198,7 +195,7 @@
    id: "custom_sword"
    match:
      item_sources:
-       - "minecraft:diamond_sword"
+       - "minecraft-diamond_sword"
    slots:
      - index: 0
        type: "attack"

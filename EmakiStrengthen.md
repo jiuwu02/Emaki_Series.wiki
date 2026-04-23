@@ -16,7 +16,7 @@
 | 版本 | `3.2.0` |
 | 主类 | `emaki.jiuwu.craft.strengthen.EmakiStrengthenPlugin` |
 | 主命令 | `/emakistrengthen` |
-| 命令别名 | `/estrengthen`、`/es` |
+| 命令别名 | `/estrengthen` |
 | 硬依赖 | `EmakiCoreLib` |
 | 软依赖 | `EmakiAttribute`、`PlaceholderAPI` |
 

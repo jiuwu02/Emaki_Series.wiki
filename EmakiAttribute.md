@@ -57,7 +57,7 @@ graph TB
 
 完整的 RPG 属性定义与管理框架：
 
-- **43+ 种预定义属性** - 覆盖物理/法术/投射物三大体系
+- **42 种默认属性定义** - 覆盖物理/法术/投射物三大体系
 - **属性类型** - 固定值（Flat）、百分比（Percent）、恢复类（Regen）
 - **属性平衡** - 全局数值平衡参数配置
 - **默认配置文件** - 开箱即用的属性组模板
@@ -194,13 +194,13 @@ sequenceDiagram
 ```
 EmakiAttribute/
 ├── config.yml                 # 主配置文件
-│   ├── debug                  # 调试模式开关
 │   ├── language               # 语言设置
 │   ├── hard_lock_damage       # 硬锁模式
+│   ├── default_profile        # 默认资源与属性基线
 │   ├── allowed_damage_causes  # 伤害原因白名单
 │   └── synthetic_hit_feedback # 合成伤害反馈配置
 ├── attribute_balance.yml      # 属性平衡参数
-├── attributes/                # 属性定义目录（43+ 个 .yml 文件）
+├── attributes/                # 属性定义目录（当前默认 42 个 .yml 文件）
 │   ├── physical_attack.yml
 │   ├── physical_defense.yml
 │   ├── spell_attack.yml
@@ -217,12 +217,13 @@ EmakiAttribute/
 ├── lore_formats/              # Lore 显示格式模板
 │   ├── default_flat.yml
 │   ├── default_percent.yml
-│   └── default_regen.yml
-├── profiles/                  # 默认属性组
-│   └── global.yml
+│   ├── default_regen.yml
+│   └── default_resource.yml
 └── lang/
     └── zh_CN.yml              # 中文语言包
 ```
+
+> 当前默认资源与属性基线来自 `config.yml -> default_profile`，不要再按旧资料去找 `profiles/global.yml`。
 
 ## 快速上手
 

@@ -7,15 +7,15 @@
 
 ## 当前版本基线
 
-| 模块 | 当前版本 | 主职责 | 硬依赖 | 主要玩家入口 |
-| ---- | ---- | ---- | ---- | ---- |
-| `EmakiCoreLib` | `3.2.0` | 动作、GUI、物品源、物品装配、结构化展示、分层回退 | 无 | 无直接玩家命令 |
-| `EmakiAttribute` | `3.2.0` | 属性系统、伤害结算、条件、PDC 属性桥接 | `EmakiCoreLib` | `/emakiattribute` |
-| `EmakiForge` | `3.2.0` | 锻造、蓝图、容量、品质、结果装配 | `EmakiCoreLib` | `/emakiforge forge`、`/emakiforge book` |
-| `EmakiStrengthen` | `3.2.0` | 强化、星级成长、锻印、保护材料、层重建 | `EmakiCoreLib` | `/emakistrengthen open` |
-| `EmakiGem` | `1.1.0` | 宝石镶嵌、取出、开孔、宝石升级、宝石层管理 | `EmakiCoreLib` | `/emakigem`、`/emakigem gui open`、`/emakigem gui upgrade` |
-| `EmakiCooking` | `2.0.0` | 四工位烹饪、工位状态持久化、旧版导入 | `EmakiCoreLib` | 世界工位交互、`/ecooking` |
-| `EmakiSkills` | `1.0.0` | 主动技能槽位、触发器、施法模式、Mythic / EA 桥接 | `EmakiCoreLib` | `/emakiskills gui`、`/emakiskills castmode` |
+| 模块              | 当前版本 | 主职责                                            | 硬依赖         | 主要玩家入口                                               |
+| ----------------- | -------- | ------------------------------------------------- | -------------- | ---------------------------------------------------------- |
+| `EmakiCoreLib`    | `3.2.0`  | 动作、GUI、物品源、物品装配、结构化展示、分层回退 | 无             | 无直接玩家命令                                             |
+| `EmakiAttribute`  | `3.2.0`  | 属性系统、伤害结算、条件、PDC 属性桥接            | `EmakiCoreLib` | `/emakiattribute`                                          |
+| `EmakiForge`      | `3.2.0`  | 锻造、蓝图、容量、品质、结果装配                  | `EmakiCoreLib` | `/emakiforge forge`、`/emakiforge book`                    |
+| `EmakiStrengthen` | `3.2.0`  | 强化、星级成长、锻印、保护材料、层重建            | `EmakiCoreLib` | `/emakistrengthen open`                                    |
+| `EmakiGem`        | `1.1.0`  | 宝石镶嵌、取出、开孔、宝石升级、宝石层管理        | `EmakiCoreLib` | `/emakigem gui inlay`、`/emakigem gui open`、`/emakigem gui upgrade` |
+| `EmakiCooking`    | `2.0.0`  | 四工位烹饪、工位状态持久化、旧版导入              | `EmakiCoreLib` | 世界工位交互、`/ecooking`                                  |
+| `EmakiSkills`     | `1.0.0`  | 主动技能槽位、触发器、施法模式、Mythic / EA 桥接  | `EmakiCoreLib` | `/emakiskills gui`、`/emakiskills castmode`                |
 
 ## 运行时总览
 
@@ -85,7 +85,7 @@ Forge 的结果基础来源当前只有一条路径：
 
 - `result.output_item`
 
-如果配方没有配置 `result.output_item`，则要求玩家在 GUI 的目标槽里放入一件基础装备。详细矩阵见 [EmakiForge-Recipes](./EmakiForge-Recipes.md)。
+如果配方没有配置 `result.output_item`，Forge 才会进入运行期目标输入分支。需要注意的是，当前默认 `forge_gui.yml` 并没有单独声明 `target_item` 逻辑槽位。详细矩阵见 [EmakiForge-Recipes](./EmakiForge-Recipes.md)。
 
 ### 3. Strengthen 的材料结算以 GUI 中实际放入的材料为准
 
@@ -159,8 +159,6 @@ Project/
     └── src/main/resources/
 ```
 
-完整模块边界、目录树和共通流程见 [Architecture](./Architecture.md)。
-
 ## 你应该从哪里开始看
 
 ### 如果你是服主
@@ -168,9 +166,8 @@ Project/
 建议按这个顺序阅读：
 
 1. [Getting-Started](./Getting-Started.md)
-2. [Architecture](./Architecture.md)
-3. 你打算启用的模块首页
-4. 对应模块的安装、命令、核心系统、FAQ
+2. 你打算启用的模块首页
+3. 对应模块的安装、命令、核心系统、FAQ
 
 ### 如果你是策划 / 配置维护者
 
@@ -190,10 +187,9 @@ Project/
 
 建议优先阅读：
 
-1. [Architecture](./Architecture.md)
-2. [EmakiCoreLib](./EmakiCoreLib.md)
-3. [EmakiCoreLib-API](./EmakiCoreLib-API.md)
-4. 对应业务模块的 API、命令页或实现附录
+1. [EmakiCoreLib](./EmakiCoreLib.md)
+2. [EmakiCoreLib-API](./EmakiCoreLib-API.md)
+3. 对应业务模块的 API、命令页或实现附录
 
 ## 各模块入口
 
@@ -252,13 +248,13 @@ Project/
 
 ## 兼容性与环境
 
-| 项目 | 当前基线 |
-| ---- | ---- |
-| Java | `21` |
-| API | `1.21.11-R0.1-SNAPSHOT` |
-| Adventure | `4.26.1` |
-| 主聚合模块 | `EmakiCoreLib`、`EmakiAttribute`、`EmakiForge`、`EmakiStrengthen`、`EmakiCooking` |
-| `private-modules` 额外模块 | `EmakiGem`、`EmakiSkills` |
+| 项目                       | 当前基线                                                                          |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| Java                       | `21`                                                                              |
+| API                        | `1.21.11-R0.1-SNAPSHOT`                                                           |
+| Adventure                  | `4.26.1`                                                                          |
+| 主聚合模块                 | `EmakiCoreLib`、`EmakiAttribute`、`EmakiForge`、`EmakiStrengthen`、`EmakiCooking` |
+| `private-modules` 额外模块 | `EmakiGem`、`EmakiSkills`                                                         |
 
 ## 额外说明
 

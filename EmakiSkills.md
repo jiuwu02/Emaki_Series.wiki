@@ -10,7 +10,7 @@
 | 插件版本 | `1.0.0` |
 | 主类 | `emaki.jiuwu.craft.skills.EmakiSkillsPlugin` |
 | 主命令 | `/emakiskills` |
-| 命令别名 | `/es` |
+| 命令别名 | `/eskills` |
 | 硬依赖 | `EmakiCoreLib` |
 | 软依赖 | `MythicMobs`、`EmakiAttribute`、`PlaceholderAPI` |
 | 主配置版本 | `config.yml -> config_version = 1.0.0` |

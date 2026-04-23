@@ -9,7 +9,7 @@ id: "diamond_sword"
 
 match:
   item_sources:
-    - "minecraft:diamond_sword"
+    - "minecraft-diamond_sword"
   slot_groups:
     - "weapon"
   lore_contains: []

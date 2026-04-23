@@ -165,11 +165,11 @@ graph TB
 # 30% 概率播放特殊音效
 @chance=30% playsound sound=entity.experience_orb.pickup volume=1.0 pitch=2.0
 
-# 50% 概率给予额外奖励
-@chance=50% giveitem item="minecraft:diamond" amount=1
+# 50% 概率创建一份临时奖励
+@chance=50% createitem id=bonus item="diamond" amount=1
 
 # 与条件组合使用
-@if="%player_luck% >= 5" @chance=80% giveitem item="minecraft:nether_star" amount=1
+@if="%player_luck% >= 5" @chance=80% sendmessage text="<gold>触发额外奖励!</gold>"
 ```
 
 ### `@delay` 延迟执行
@@ -213,8 +213,8 @@ sendmessage text="<yellow>即将传送...</yellow>"
 
 **示例：**
 ```yaml
-# 尝试给予物品，如果背包满了也不会中断后续动作
-@ignore_failure giveitem item="minecraft:diamond" amount=64
+# 尝试创建一份临时物品，即使失败也不中断后续动作
+@ignore_failure createitem id=backup item="diamond" amount=64
 sendmessage text="<green>操作完成！</green>"
 
 # 尝试扣款，余额不足时不中断
@@ -415,21 +415,21 @@ setmoney amount=%initial_balance%
 
 #### `createitem` — 创建临时物品
 
-在内存中创建一个临时物品实例（不直接给玩家）。
+在内存中创建一个临时物品实例，并按 `id` 存入 `TemporaryItemStore`，不会直接发给玩家。
 
 **参数：**
 
-| 参数                | 类型    | 必填 | 默认值 | 说明                                 |
-| ------------------- | ------- | ---- | ------ | ------------------------------------ |
-| `item`              | String  | ✅    | -      | 物品标识符（如 `minecraft:diamond`） |
-| `amount`            | Integer | ❌    | 1      | 数量                                 |
-| `name`              | String  | ❌    | null   | 自定义名称（MiniMessage 格式）       |
-| `lore`              | List    | ❌    | []     | 自定义 Lore 列表                     |
-| `custom_model_data` | Integer | ❌    | null   | 自定义模型数据                       |
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `id` | String | ✅ | - | 临时物品 ID |
+| `source` | String | ❌ | - | 物品源 shorthand |
+| `item` | String | ❌ | - | 物品源 shorthand，等价于 `source` |
+| `item_source` | String | ❌ | - | 物品源 shorthand，等价于 `source` |
+| `amount` | Integer | ❌ | `1` | 数量 |
 
 **示例：**
 ```yaml
-createitem item="minecraft:diamond_sword" amount=1 name="<gold>传说之剑</gold>" lore=["<gray>一把传说中的武器</gray>", "<damage:+100>"] custom_model_data=1001
+createitem id="reward_sword" item="diamond_sword" amount=1
 ```
 
 #### 当前限制
@@ -440,14 +440,19 @@ createitem item="minecraft:diamond_sword" amount=1 name="<gold>传说之剑</gol
 
 #### `senditem` — 发送临时物品
 
-将之前创建的临时物品放入玩家背包。
+将之前写入 `TemporaryItemStore` 的临时物品发给当前玩家。
 
-**参数：** 无
+**参数：**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| ---- | ---- | ---- | ------ | ---- |
+| `id` | String | ✅ | - | 临时物品 ID |
+| `keep` | Boolean | ❌ | `false` | 发送后是否保留在临时存储里 |
 
 **示例：**
 ```yaml
-createitem item="minecraft:nether_star" name="<purple>奖励之星</purple>"
-senditem
+createitem id="reward_star" item="nether_star"
+senditem id="reward_star"
 ```
 
 #### `clearitem` — 清空指定槽位物品
@@ -843,15 +848,15 @@ action:
   templates:
     reward_template:
       - 'sendmessage text="<green>恭喜获得: %param_item_name%</green>"'
-      - 'createitem item="%param_item_id%" name="%param_display_name%"'
-      - 'senditem'
+      - 'createitem id=reward item="%param_item_id%"'
+      - 'senditem id=reward'
       - 'givemoney amount=%param_money%'
 ```
 
 **调用时传参：**
 ```yaml
 actions:
-  - 'usetemplate template=reward_template param_item_name="传说之剑" param_item_id="minecraft:diamond_sword" param_display_name="<gold>传说之剑</gold>" param_money=1000'
+  - 'usetemplate template=reward_template param_item_name="传说之剑" param_item_id="diamond_sword" param_money=1000'
 ```
 
 ### 嵌套深度限制
@@ -963,7 +968,7 @@ public class ActionBatchResult {
 | `PLAYER_OFFLINE`           | 玩家不在线    | 异步延迟导致           |
 | `INSUFFICIENT_PERMISSIONS` | 权限不足      | 指令执行被拒绝         |
 | `ECONOMY_ERROR`            | 经济系统错误  | Vault 未安装或后端异常 |
-| `INVENTORY_FULL`           | 背包已满      | giveitem/senditem 失败 |
+| `INVENTORY_FULL`           | 背包已满      | 物品发送阶段无法直接写入背包 |
 | `EXECUTION_TIMEOUT`        | 执行超时      | 动作卡死或死循环       |
 
 ---
@@ -1085,7 +1090,7 @@ spawnparticle particle=HEART count=15 spread=0.8 offset_y=2.0
 givemoney amount=1000
 
 # 非关键操作容错
-@ignore_failure giveitem item="minecraft:diamond" amount=64
+@ignore_failure createitem id=backup item="diamond" amount=64
 @ignore_failure sendmessage text="<gray>（背包可能已满）</gray>"
 ```
 

@@ -12,7 +12,7 @@
 
 当前玩家默认应该这样升级宝石：
 
-1. 执行 `/emakigem upgrade`
+1. 执行 `/emakigem gui upgrade`
 2. 打开独立升级 GUI
 3. 手动把目标宝石放入 `target_gem` 槽
 4. 手动把升级材料放入升级 GUI 的材料槽

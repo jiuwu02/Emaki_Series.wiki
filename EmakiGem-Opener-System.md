@@ -5,12 +5,6 @@
 ## 当前玩家入口
 
 ```bash
-/emakigem open
-```
-
-或：
-
-```bash
 /emakigem gui open
 ```
 
@@ -37,7 +31,7 @@ sequenceDiagram
     participant O as SocketOpenerService
     participant A as CoreLib Assembly
 
-    P->>G: /emakigem open
+    P->>G: /emakigem gui open
     P->>G: 放入装备
     P->>G: 放入开孔器
     G->>S: 解析装备定义与当前状态
@@ -59,9 +53,9 @@ config.yml -> socket_openers
 
 | ID | `item_source` | `custom_model_data` | `opens_gem_types` |
 | ---- | ---- | ---- | ---- |
-| `attack_drill` | `minecraft:blaze_rod` | `2001` | `attack` |
-| `defense_drill` | `minecraft:blaze_rod` | `2002` | `defense` |
-| `universal_drill` | `minecraft:echo_shard` | `2003` | `any` |
+| `attack_drill` | `minecraft-blaze_rod` | `2001` | `attack` |
+| `defense_drill` | `minecraft-blaze_rod` | `2002` | `defense` |
+| `universal_drill` | `minecraft-echo_shard` | `2003` | `any` |
 
 ## 当前开孔器字段
 
@@ -152,14 +146,6 @@ config.yml -> socket_openers
 - 装备已经没有符合条件的未开槽位
 - 或你指定的槽位不属于该开孔器能开启的类型
 - 这类失败现在会同时触发 `failure_actions`
-
-## 当前管理员发放开孔器
-
-```bash
-/emakigem give opener attack_drill Player1 1
-```
-
-这是当前正确的发放路径。
 
 ## 相关页面
 

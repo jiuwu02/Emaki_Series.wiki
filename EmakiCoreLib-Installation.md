@@ -49,36 +49,27 @@ plugins/EmakiCoreLib/
 
 ### config.yml 结构说明
 
+当前打包进 `EmakiCoreLib` 的默认 `config.yml` 很小，源码里真实存在的内容主要只有版本号和动作模板示例：
+
 ```yaml
-# 配置文件版本号（自动管理，请勿手动修改）
-config_version: "3.0.0"
+# CoreLib 主配置
+config_version: "3.2.0"
 
-# 文本显示配置
-text:
-  # 默认消息前缀（支持 MiniMessage 富文本格式）
-  default_prefix: "<gray>[<gold>Emaki CoreLib</gold>]</gray>"
-
-# 物品源系统配置
-item_source:
-  # 是否允许第三方插件注册自定义物品源
-  allow_custom_registry: true
-
-# GUI 系统默认配置
-gui:
-  default_sound:
-    sound: "ui.button.click"    # 默认点击音效
-    volume: 1.0                  # 音量
-    pitch: 1.0                   # 音调
-
-# 动作系统配置
 action:
-  debug: false                  # 调试模式开关
-  templates:                    # 动作模板定义区域
-    # 示例模板（取消注释以启用）
+  # 在配方或动作列表中通过 @template=名称 引用
+  templates:
     # forge_success_common:
     #   - 'sendmessage text="<green>成功获得 %forge_result_item_name%</green>"'
     #   - '@delay=10t playsound sound=minecraft:entity.experience_orb.pickup volume=0.8 pitch=1.2'
 ```
+
+如果你在旧文档、旧截图或旧配置里看到这些节点：
+
+- `text.default_prefix`
+- `item_source.allow_custom_registry`
+- `gui.default_sound`
+
+请以当前打包配置和最新源码为准。它们不是当前默认 `config.yml` 的真实字段。
 
 ## 安装成功的判断标准
 
@@ -131,14 +122,15 @@ action:
 
 | 插件        | 标识符前缀       | 用途             | 状态   |
 | ----------- | ---------------- | ---------------- | ------ |
-| MMOItems    | `mmoi:`          | MMOItems 物品    | ✅ 内置 |
-| ItemsAdder  | `ia:` / `ia-no:` | ItemsAdder 物品  | ✅ 内置 |
-| Nexo        | `nexo:`          | Nexo 物品        | ✅ 内置 |
-| NeigeItems  | `ni:`            | NeigeItems 物品  | ✅ 内置 |
-| CraftEngine | `ce:`            | CraftEngine 物品 | ✅ 内置 |
+| 原版 | `minecraft-` / `mc-` / `v-` / 裸 ID | 原版物品 | ✅ 内置 |
+| MMOItems    | `mmoitems-` / `mi-` | MMOItems 物品    | ✅ 内置 |
+| ItemsAdder  | `itemsadder-` / `ia-` | ItemsAdder 物品  | ✅ 内置 |
+| Nexo        | `nexo-` / `no-` | Nexo 物品        | ✅ 内置 |
+| NeigeItems  | `neigeitems-` / `ni-` | NeigeItems 物品  | ✅ 内置 |
+| CraftEngine | `craftengine-` / `ce-` | CraftEngine 物品 | ✅ 内置 |
 
 > [!TIP] 提示
-> 所有物品源插件均为**可选**。即使不安装任何外部插件，CoreLib 也支持原版 Minecraft 物品（`minecraft:` 前缀）。
+> 所有物品源插件均为**可选**。即使不安装任何外部插件，CoreLib 也支持原版物品；当前原版 item source 推荐直接写裸 ID，例如 `diamond_sword`。
 
 ## 升级指南
 
@@ -232,14 +224,9 @@ action:
 <details>
 <summary><b>Q: 如何添加自定义物品源？</b></summary>
 
-确保 `config.yml` 中已启用自定义注册表：
+当前源码里没有 `item_source.allow_custom_registry` 这个配置开关。
 
-```yaml
-item_source:
-  allow_custom_registry: true
-```
-
-然后通过 CoreLib API 或其他插件的集成代码注册自定义物品源。
+自定义物品源是否可用，取决于你是否通过 CoreLib 的 Item Source API 或业务模块自己的集成代码完成注册，以及对应桥接在运行时是否已经 ready。
 
 详见 [物品源文档](./EmakiCoreLib-Item-Sources.md)
 

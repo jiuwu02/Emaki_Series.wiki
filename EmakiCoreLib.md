@@ -97,12 +97,12 @@ CoreLib 提供统一的物品源服务，使不同模块都能用相同 shorthan
 
 | 物品源 | 示例 |
 | ---- | ---- |
-| 原版 | `minecraft:diamond_sword` |
-| MMOItems | `mi:...` |
-| ItemsAdder | `ia:...` / `ia-no:...` |
-| Nexo | `nexo:...` |
-| NeigeItems | `ni:...` |
-| CraftEngine | `ce:...` |
+| 原版 | `diamond_sword` / `minecraft-diamond_sword` |
+| MMOItems | `mi-...` / `mmoitems-...` |
+| ItemsAdder | `ia-...` / `itemsadder-...` |
+| Nexo | `no-...` / `nexo-...` |
+| NeigeItems | `ni-...` / `neigeitems-...` |
+| CraftEngine | `ce-...` / `craftengine-...` |
 
 详细见 [EmakiCoreLib-Item-Sources](./EmakiCoreLib-Item-Sources.md)。
 
@@ -178,7 +178,7 @@ plugins/EmakiCoreLib/
 
 ### 这些文件在整套系统中的意义
 
-- `config.yml` 决定基础文本、动作、GUI 和桥接默认行为
+- `config.yml` 当前主要提供 `action.templates` 示例，GUI / 物品源 / 装配行为应以源码和各业务模块资源文件为准
 - `lang/` 负责 CoreLib 层的公共消息
 - 业务模块虽然有各自的资源目录，但大量基础显示与运行时能力仍会走 CoreLib
 

@@ -13,11 +13,11 @@
 
 ```yaml
 blueprint_requirements:
-  - item: "minecraft:enchanted_book"
+  - item: "minecraft-enchanted_book"
     amount: 1
 
 materials:
-  - item: "minecraft:iron_ingot"
+  - item: "minecraft-iron_ingot"
     amount: 3
     capacity_cost: 5
     effects: []
@@ -44,7 +44,7 @@ materials:
 
 ```yaml
 blueprint_requirements:
-  - item: "minecraft:enchanted_book"
+  - item: "minecraft-enchanted_book"
     amount: 1
 ```
 
@@ -88,7 +88,7 @@ blueprint_requirements:
 ### 必需材料示例
 
 ```yaml
-- item: "minecraft:iron_ingot"
+- item: "minecraft-iron_ingot"
   amount: 3
   capacity_cost: 5
   effects:
@@ -105,7 +105,7 @@ blueprint_requirements:
 ### 可选材料示例
 
 ```yaml
-- item: "minecraft:fire_charge"
+- item: "minecraft-fire_charge"
   amount: 1
   optional: true
   capacity_cost: 12
@@ -120,7 +120,7 @@ blueprint_requirements:
 ### 扩容材料示例
 
 ```yaml
-- item: "minecraft:nether_star"
+- item: "minecraft-nether_star"
   amount: 1
   optional: true
   capacity_cost: 0
@@ -230,9 +230,7 @@ blueprint_requirements:
 
 - `optional_materials`: `13`、`14`、`22`、`23`、`31`、`32`
 
-### 目标物品槽
-
-- `target_item`: `25`
+当前默认 `forge_gui.yml` 没有单独声明 `target_item` 逻辑槽位，材料投放关系应以图纸槽、必需材料槽和可选材料槽为准。
 
 因此材料设计时，你需要同时考虑：
 

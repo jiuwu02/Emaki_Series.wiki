@@ -7,7 +7,7 @@
 ```mermaid
 graph TB
     subgraph 定义层["属性注册表"]
-        REGISTRY["AttributeRegistry<br/>43 个内置属性"]
+        REGISTRY["AttributeRegistry<br/>42 个默认属性"]
         DEFS["YAML 定义<br/>attributes/*.yml"]
         CUSTOM["自定义扩展"]
     end
@@ -59,7 +59,7 @@ graph TB
 
 ---
 
-## 内置属性列表（43 个）
+## 内置属性列表（42 个）
 
 所有属性定义位于 `attributes/` 目录下，每个 `.yml` 文件对应一个属性。以下按功能分类列出：
 

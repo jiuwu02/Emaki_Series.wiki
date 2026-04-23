@@ -8,14 +8,14 @@
 graph TB
     subgraph 定义层["资源定义"]
         RDEF["ResourceDefinition<br/>health / mana"]
-        CONFIG["config.yml<br/>resources 配置块"]
+        CONFIG["config.yml<br/>default_profile.resources"]
     end
 
     subgraph 服务层["ResourceManagementService"]
         SYNC["同步模块<br/>resyncPlayer / syncResource"]
         REGEN["回复模块<br/>regenerateOnlinePlayers"]
         COOLDOWN["攻击冷却<br/>startAttackCooldown"]
-        BUKKIT["Bukit 同步<br/>syncHealthToBukkit"]
+        BUKKIT["Bukkit 同步<br/>syncHealthToBukkit"]
     end
 
     subgraph 数据层["状态存储"]
@@ -48,7 +48,7 @@ graph TB
 
 - **动态资源上限** - 根据装备上的 `health`/`mana` 属性实时计算最大 HP/MP
 - **FLAT + PERCENT 叠加** - 固定值与百分比加成混合计算
-- **Bukit 原版同步** - 自动将 `max_health` 写入 Bukkit `Attribute.MAX_HEALTH`
+- **Bukkit 原版同步** - 自动将 `max_health` 写入 Bukkit `Attribute.MAX_HEALTH`
 - **自然回复** - 基于 `health_regen`/`mana_regen` 属性的定时回复
 - **装备变更检测** - 换装后自动重新计算并同步
 - **加入/重生安全** - 玩家上线或死亡复活时的特殊同步逻辑
@@ -60,7 +60,7 @@ graph TB
 
 EmakiAttribute 默认提供 **2 种资源**：
 
-| 资源 ID | 显示名称 | 对应属性 | Bukit 同步 |
+| 资源 ID | 显示名称 | 对应属性 | Bukkit 同步 |
 |--------|---------|---------|-----------|
 | `health` | 生命值 | `health` (RESOURCE), `max_health_vanilla` (VANILLA) | ✅ `MAX_HEALTH` |
 | `mana` | 法力值 | `mana` (RESOURCE) | ❌ 无原版对应 |
@@ -69,7 +69,15 @@ EmakiAttribute 默认提供 **2 种资源**：
 
 ## 资源定义模型 (ResourceDefinition)
 
-每个资源在 config.yml 中通过以下结构定义：
+当前资源定义模型仍然是 `ResourceDefinition`，但默认数据入口已经收敛到：
+
+```yaml
+config.yml -> default_profile.resources
+```
+
+而不是旧资料中常见的独立 `resources:` 根节点或 `profiles/global.yml`。
+
+每个资源在运行时都会被解析成以下结构：
 
 ```java
 public record ResourceDefinition(
@@ -84,29 +92,34 @@ public record ResourceDefinition(
 )
 ```
 
-### config.yml 中的资源配置示例
+### 当前 bundled `config.yml` 的资源配置示例
 
 ```yaml
-# EmakiAttribute/config.yml
-resources:
-  health:
-    display_name: "生命值"
-    default_max: 20.0           # 默认 10 心（= 20 HP）
-    min_max: 1.0                # 最少 0.5 心
-    max_max: 1000.0             # 最多 500 心
-    sync_to_bukkit: true        # 同步到 Bukkit MAX_HEALTH
-    full_on_init: true          # 上线时满血
-    regen_per_second: 0.5       # 基础每秒回 0.5 心
-
-  mana:
-    display_name: "法力值"
-    default_max: 100.0
-    min_max: 0.0
-    max_max: 10000.0
-    sync_to_bukkit: false       # 法力无原版 Attribute
-    full_on_init: true
-    regen_per_second: 2.0       # 每秒回 2 点法力
+default_profile:
+  resources:
+    health:
+      display_name: "生命值"
+      default_max: 20.0
+      min_max: 1.0
+      max_max: 2048.0
+      sync_to_bukkit: true
+      full_on_init: true
+    mana:
+      display_name: "法力值"
+      default_max: 100.0
+      min_max: 0.0
+      max_max: 99999.0
+      sync_to_bukkit: false
+      full_on_init: true
+  attributes:
+    health_regen: 0.1
+    mana_regen: 0.1
 ```
+
+当前需要特别注意：
+
+1. `regen_per_second` 这个字段在 `ResourceDefinition` 模型里仍然存在。
+2. 但当前 bundled `config.yml` 没有显式写它，因此默认基础回复值来自 `0.0`，再叠加 `default_profile.attributes` 与装备快照中的 `health_regen` / `mana_regen`。
 
 ---
 
@@ -126,20 +139,23 @@ public record ResourceState(
 )
 ```
 
-### 最大值计算公式
+### 当前最大值计算规则
 
-```
-currentMax = clamp(
-    (defaultMax * percentFactor) + flatBonus,
-    minMax,
-    maxMax
-)
+`ResourceManagementService.syncResource(...)` 当前会按快照 schema 走两条分支：
 
-其中:
-- percentFactor = 1 + sum(PERCENT 类型的关联属性值) / 100
-- flatBonus = sum(FLAT 类型的关联属性值)
-- clamp(value, min, max) 将值限制在 [min, max] 范围内
+```text
+若 snapshot.schemaVersion >= 2:
+    currentMax = clamp((defaultMax * percentFactor) + flatBonus, minMax, maxMax)
+
+否则:
+    currentMax = clamp((defaultMax + flatBonus) * percentFactor, minMax, maxMax)
 ```
+
+其中：
+
+- `percentFactor = 1 + sum(PERCENT 类型的关联属性值) / 100`
+- `flatBonus = sum(FLAT / RESOURCE / VANILLA 映射类的关联属性值)`
+- `clamp(value, min, max)` 会把结果限制在资源允许范围内
 
 **以 health 为例：**
 
@@ -147,7 +163,7 @@ currentMax = clamp(
 - `health` (FLAT): 200.0 → flatBonus = 200
 - 其他 PERCENT 类型的生命加成属性: 15% → percentFactor = 1.15
 
-则：
+在当前 fused combat snapshot 语义下，则：
 ```
 currentMax = clamp((20.0 * 1.15) + 200, 1.0, 1000.0)
            = clamp(23.0 + 200, 1.0, 1000.0)

@@ -4,7 +4,6 @@
 
 - [首页](./Home.md)
 - [快速开始](./Getting-Started.md)
-- [架构总览](./Architecture.md)
 
 ## EmakiCoreLib v3.2.0
 

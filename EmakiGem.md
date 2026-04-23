@@ -28,19 +28,20 @@
 当前推荐的玩家入口是：
 
 - `/emakigem gui inlay` -> 打开镶嵌模式宝石 GUI
+- `/emakigem gui extract` -> 打开取出模式宝石 GUI
 - `/emakigem gui open` -> 打开开孔 GUI
 - `/emakigem gui upgrade` -> 打开升级 GUI
 
-### 2. `/emakigem` 打开的不是固定模式，而是全局默认模式
+### 2. `gui.default_mode` 仍然存在，但不再决定根命令行为
 
-`config.yml` 中当前有：
+`config.yml` 中当前仍有：
 
 ```yaml
 gui:
   default_mode: "inlay"
 ```
 
-因此直接执行 `/emakigem` 时，打开的是 `default_mode` 指定的模式。
+它仍然是 GUI 相关配置的一部分，但当前 `/emakigem` 根命令只显示帮助，不再直接按这个字段打开 GUI。
 
 ### 3. 装备上的宝石状态属于独立 `gem` 层
 
@@ -63,7 +64,6 @@ Gem 当前不会直接把展示写死在最终物品文本里，而是通过 `Ge
 
 | 子命令 | 作用 |
 | ---- | ---- |
-| `/emakigem` | 打开默认模式主 GUI |
 | `/emakigem gui inlay` | 打开镶嵌模式 |
 | `/emakigem gui extract` | 打开取出模式 |
 | `/emakigem gui open` | 打开开孔 GUI |
@@ -74,8 +74,6 @@ Gem 当前不会直接把展示写死在最终物品文本里，而是通过 `Ge
 | 子命令 | 作用 |
 | ---- | ---- |
 | `/emakigem reload` | 重载宝石、装备、GUI 与开孔器配置 |
-| `/emakigem give gem <id> [player] [amount]` | 发放宝石 |
-| `/emakigem give opener <id> [player] [amount]` | 发放开孔器 |
 | `/emakigem inspect [player]` | 查看主手装备的宝石状态 |
 | `/emakigem clearstate` | 清理主手物品的宝石层并重建 |
 

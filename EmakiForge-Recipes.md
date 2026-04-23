@@ -11,11 +11,11 @@ display_name: "<gold>烈焰之剑锻造配方</gold>"
 forge_capacity: 35
 
 blueprint_requirements:
-  - item: "minecraft:enchanted_book"
+  - item: "minecraft-enchanted_book"
     amount: 1
 
 materials:
-  - item: "minecraft:iron_ingot"
+  - item: "minecraft-iron_ingot"
     amount: 3
     capacity_cost: 5
     effects: []
@@ -34,7 +34,7 @@ quality:
     minimum: "无暇"
 
 result:
-  output_item: "minecraft:diamond_sword"
+  output_item: "minecraft-diamond_sword"
   meta_actions:
     structured_presentation: {}
   action: []
@@ -323,11 +323,12 @@ result:
 
 | 区块 | 当前作用 |
 | ---- | ---- |
-| `target_item` | 固定基础成品与容量上限 |
+| `forge_capacity` | 配方容量上限 |
 | `blueprint_requirements` | 进入配方所需图纸 |
 | `materials` | 必需与可选材料、属性与展示贡献 |
 | `optional_material_limit` | 可选材料数量上限 |
 | `quality` | 开启品质与 60 次保底 |
+| `result.output_item` | 固定基础成品 |
 | `result.meta_actions.structured_presentation` | 定义结果基础名与锻造摘要 |
 | `result.action` | 成功结果动作 |
 | `action.pre` | 开始锻造表现 |

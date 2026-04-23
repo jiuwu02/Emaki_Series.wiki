@@ -14,13 +14,14 @@
 - `INLAY`
 - `EXTRACT`
 
-直接执行：
+当前稳定的玩家入口应写成：
 
 ```bash
-/emakigem
+/emakigem gui inlay
+/emakigem gui extract
 ```
 
-会按 `config.yml -> gui.default_mode` 打开默认模式，当前默认值是 `inlay`。
+`config.yml -> gui.default_mode` 仍然存在，但当前 `/emakigem` 根命令只显示帮助，不再直接按该字段打开 GUI。
 
 ## 当前主 GUI 槽位
 
@@ -165,7 +166,7 @@ extract_cost:
       base_cost: 500
       cost_formula: "{base_cost} * {tier}"
   materials:
-    - item: "minecraft:iron_nugget"
+    - item: "minecraft-iron_nugget"
       amount: 1
 ```
 

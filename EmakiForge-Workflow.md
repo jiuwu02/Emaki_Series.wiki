@@ -20,7 +20,7 @@
 
 ```mermaid
 flowchart TD
-    open["玩家打开锻造台"] --> input["放入图纸 / 目标物品 / 材料"]
+    open["玩家打开锻造台"] --> input["放入图纸 / 材料"]
     input --> match["匹配可用配方"]
     match --> validate["验证权限 / 条件 / 材料 / 容量"]
     validate --> pre["执行 pre 动作"]
@@ -37,7 +37,6 @@ flowchart TD
 | 槽位 | 类型 | 当前用途 |
 | ---- | ---- | ---- |
 | `10`、`19` | 图纸 | 放入图纸需求 |
-| `25` | 目标物品 | 只有需要玩家提供目标物品时才关键 |
 | `20`、`11`、`29` | 必需材料 | 配方固定材料 |
 | `13`、`14`、`22`、`23`、`31`、`32` | 可选材料 | 增加属性、展示、品质或容量 |
 | `34` | 确认 | 提交锻造 |
@@ -50,12 +49,13 @@ flowchart TD
 
 如果配方已经通过：
 
-- `target_item.item`
-- 或 `result.output_item`
+- `result.output_item`
 
-确定了输出基础来源，那么目标物品槽不是总是必填的。
+确定了输出基础来源，那么运行时就不依赖目标输入。
 
-只有当 `Recipe.requiresTargetInput()` 为 `true` 时，系统才会把目标物品槽视为硬要求。
+只有当 `Recipe.requiresTargetInput()` 为 `true` 时，`ForgeService` 才会进入目标输入校验分支。
+
+需要额外分清的一点是：这是**配方层面的判定**，不等于“当前默认 `forge_gui.yml` 一定暴露了一个独立 `target_item` 槽位”。默认模板本身没有单独声明 `target_item` 逻辑槽位，所以 Wiki 不应再把 `25` 号位写成模板事实。
 
 ## 第三步：校验
 
@@ -134,7 +134,7 @@ action:
 
 | 来源 | 贡献什么 |
 | ---- | ---- |
-| `target_item` / `result.output_item` | 基础物品来源 |
+| `result.output_item` | 基础物品来源 |
 | `materials.stat_contribution` | 统计数值 |
 | `materials.structured_presentation` | 材料展示 |
 | `quality.item_meta.structured_presentation` | 品质前缀与品质展示 |
@@ -179,10 +179,11 @@ action:
 - GUI 无法正常进入成功流程
 - 应优先检查 `blueprint_requirements`
 
-### 目标物品无效
+### 运行时目标输入无效
 
-- 只会在需要目标输入的配方上成为阻塞点
+- 只会在进入 `requiresTargetInput()` 分支时成为阻塞点
 - 不要把它误判成“所有配方都必须放目标装备”
+- 也不要把它直接等同于“默认模板里一定有一个 25 号目标槽”
 
 ### 可选材料超容量
 
@@ -197,12 +198,7 @@ action:
 
 ## 当前默认锻造台不是“结果预览台”
 
-`forge_gui.yml` 中 `target_item` 占位文案已经明确说明：
-
-- 锻造过程中不会展示成品
-- 请在完成锻造后查看最终结果
-
-也就是说当前设计不是“把结果静态摆在 GUI 里预览整件成品”，而是以输入、容量与确认为主。
+当前默认 `forge_gui.yml` 的玩家界面主要围绕图纸、材料、容量与确认按钮组织。源码和模板都没有把 `25` 号位声明成稳定的 `target_item` 占位槽，因此不应再按旧 Wiki 把它理解为固定底材位或结果预览位。
 
 ## 当前策划建议
 

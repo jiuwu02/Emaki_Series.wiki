@@ -14,7 +14,6 @@
 
 ```bash
 /estrengthen open
-/es open
 ```
 
 ## 当前 GUI 模板与槽位

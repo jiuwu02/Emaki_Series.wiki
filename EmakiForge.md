@@ -23,7 +23,7 @@
 
 当前默认数据里，材料和蓝图都不是单独的资源目录，而是**直接写在配方里**：
 
-- `target_item`
+- `forge_capacity`
 - `blueprint_requirements`
 - `materials`
 - `quality`
@@ -32,20 +32,19 @@
 
 这意味着你在排查锻造行为时，第一落点不是“材料总表”，而是具体某个 `recipes/*.yml`。
 
-### 2. 目标物品来源不只看 `target_item`
+### 2. 当前配置化输出基底只看 `result.output_item`
 
-当前配方可以通过两种方式直接确定结果基础物品：
+当前版本已经不再支持 `target_item` 配置节点。配方层面是否仍依赖运行期目标输入，只看一件事：
 
-- `target_item.item`
-- `result.output_item`
+- `result.output_item` 是否为空
 
-只有这两个都没给时，系统才要求玩家在锻造 GUI 的目标槽里放入一件物品。详细判定见 [EmakiForge-Recipes](./EmakiForge-Recipes.md)。
+若 `result.output_item` 已配置，Forge 直接使用它作为输出基底；若为空，系统才会进入 `requiresTargetInput()` 分支。需要注意的是，当前默认 `forge_gui.yml` 本身没有单独声明 `target_item` 逻辑槽位，因此不要再把 `25` 号位当成稳定的模板事实。详细判定见 [EmakiForge-Recipes](./EmakiForge-Recipes.md)。
 
 ### 3. 容量不是装饰字段，而是可选材料上限体系的一部分
 
 当前锻造容量由三部分共同影响：
 
-- `target_item.forge_capacity`
+- 根级 `forge_capacity`
 - 材料的 `capacity_cost`
 - 扩容材料提供的 `capacity_bonus`
 
@@ -86,6 +85,7 @@ Forge 不是自己拼最终文本。它负责构造锻造层数据，再交给 C
 | `/emakiforge edit recipe <id>` | 编辑指定配方 |
 | `/emakiforge create recipe [id]` | 创建新配方草稿 |
 | `/emakiforge delete recipe <id>` | 删除配方 |
+| `/emakiforge input <内容|cancel>` | 给编辑器待输入字段提交文本或取消输入 |
 
 命令与权限详见 [EmakiForge-Commands-and-Permissions](./EmakiForge-Commands-and-Permissions.md)。
 
@@ -122,8 +122,8 @@ graph TD
 
 默认的 `flame_sword.yml` 其实已经覆盖了当前 Forge 的大部分关键能力：
 
-- 固定目标物品源：`minecraft:diamond_sword`
-- 图纸需求：`minecraft:enchanted_book`
+- 固定目标物品源：`minecraft-diamond_sword`
+- 图纸需求：`minecraft-enchanted_book`
 - 必需材料与可选材料混合
 - 结构化材料展示
 - 容量扩展材料

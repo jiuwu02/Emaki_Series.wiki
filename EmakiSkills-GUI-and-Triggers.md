@@ -11,7 +11,7 @@
 
 ## 主技能界面当前做什么
 
-`skills_gui.yml` 当前定义了这些主要区域：
+`skills_gui.yml` 当前按现行 `CoreLib` GUI schema 声明了这些主要区域：
 
 | 区域类型 | 默认位置 | 作用 |
 | ---- | ---- | ---- |
@@ -24,7 +24,7 @@
 | `page_next` | `53` | 下一页 |
 | `close` | `0` | 关闭 GUI |
 
-## 主技能界面的几个真实交互细节
+## 主技能界面源码里的交互逻辑
 
 ### 技能池点击
 
@@ -73,6 +73,8 @@
 - 当前已绑定
 - 与其他槽位冲突
 - 可点击绑定
+
+这些状态和点击行为来自 `SkillsGuiService`、`SkillsGuiHandler`、`TriggerSelectGuiHandler` 的源码逻辑，并且当前默认模板资源已经改成 `slots + item` 写法，与现行 `CoreLib` parser 对齐。
 
 ## 当前内置触发器列表
 

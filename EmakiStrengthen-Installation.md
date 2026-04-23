@@ -147,7 +147,7 @@ Strengthen 的绝大多数业务行为都在配方里定义，包括：
 
 ## 当前命令入口
 
-Strengthen 根命令为 `/emakistrengthen`，别名为 `/estrengthen`、`/es`。
+Strengthen 根命令为 `/emakistrengthen`，别名为 `/estrengthen`。
 
 ### 玩家常用命令
 

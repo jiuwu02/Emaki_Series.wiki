@@ -36,8 +36,9 @@ plugins/EmakiForge/gui/
 - `capacity_display`: `16`
 - `required_materials`: `20, 11, 29`
 - `optional_materials`: `13, 14, 22, 23, 31, 32`
-- `target_item`: `25`
 - `confirm`: `34`
+
+需要特别注意：当前默认 `forge_gui.yml` 没有单独声明 `target_item` 逻辑槽位，`25` 号位仍在 `core_frame` 区域里，不能再按旧 Wiki 把它写成固定的“目标物品槽”。
 
 ### `recipe_book.yml`
 

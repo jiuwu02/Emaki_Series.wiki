@@ -5,7 +5,7 @@
 ## 主命令
 
 - `/emakistrengthen`
-- 别名：`/estrengthen`、`/es`
+- 别名：`/estrengthen`
 
 > 当前源码中，直接执行 `/emakistrengthen` 会显示帮助，而不是直接打开 GUI。
 

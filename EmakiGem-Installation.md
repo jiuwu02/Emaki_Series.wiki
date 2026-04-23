@@ -198,15 +198,10 @@ Gem 根命令为 `/emakigem`，别名为 `/egem`、`/eg`。
 ### 玩家常用命令
 
 ```text
-/emakigem
 /emakigem gui inlay
 /emakigem gui extract
 /emakigem gui open
 /emakigem gui upgrade
-/emakigem open
-/emakigem inlay
-/emakigem extract
-/emakigem upgrade
 ```
 
 ### 管理命令
@@ -214,8 +209,6 @@ Gem 根命令为 `/emakigem`，别名为 `/egem`、`/eg`。
 ```text
 /emakigem help
 /emakigem reload
-/emakigem give gem <id> [player] [amount]
-/emakigem give opener <id> [player] [amount]
 /emakigem inspect [player]
 /emakigem clearstate
 ```
@@ -243,24 +236,13 @@ Gem 根命令为 `/emakigem`，别名为 `/egem`、`/eg`。
 建议至少测试：
 
 1. `/emakigem help`
-2. `/emakigem`
+2. `/emakigem gui inlay`
 3. `/emakigem gui open`
 4. `/emakigem gui upgrade`
 
 ### 物品层面
 
-建议再做两组基础验证：
-
-1. 给自己一颗默认宝石
-   ```text
-   /emakigem give gem ruby_attack
-   ```
-2. 给自己一个默认开孔器
-   ```text
-   /emakigem give opener attack_drill
-   ```
-
-然后分别测试：
+建议直接使用当前默认资源释放出的测试物品与默认开孔器配置，分别验证：
 
 - 主宝石 GUI 的镶嵌 / 取出流程
 - 独立开孔 GUI 的开孔流程
@@ -278,9 +260,9 @@ Gem 根命令为 `/emakigem`，别名为 `/egem`、`/eg`。
 
 不要再把“副手右键开孔”“手持宝石直接升级”之类的描述当成主流程。
 
-## 2. `/emakigem` 的默认模式只受 `gui.default_mode` 控制
+## 2. 不要再用 `gui.default_mode` 解释根命令行为
 
-当前 `config.yml` 的 `gui.default_mode` 只定义默认打开模式，例如 `inlay` 或 `extract`。开孔和升级仍然是独立 GUI，而不是把所有模式无差别揉进一个默认入口。
+当前 `config.yml` 的 `gui.default_mode` 仍然存在，但 `/emakigem` 根命令已经不再直接打开默认模式 GUI。面向玩家的稳定入口应始终写成明确的 `/emakigem gui ...` 子命令。
 
 ## 3. 升级 GUI 默认不会自动帮你预载主手宝石
 

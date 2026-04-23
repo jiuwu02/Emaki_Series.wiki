@@ -1,323 +1,264 @@
 # EmakiAttribute 安装指南
 
-本页说明 EmakiAttribute v3.2.0 的安装、配置和升级流程。
+本页只按当前源码与默认资源说明 `EmakiAttribute 3.2.0` 的真实安装口径，重点是依赖、首启目录、默认配置入口和最小验证步骤。
 
-## 安装前提
+## 当前版本基线
 
-| 项目     | 要求                                  | 说明                             |
-| -------- | ------------------------------------- | -------------------------------- |
-| Java     | **21**                                | 编译目标 `--release 21`          |
-| 服务端   | Spigot **1.21.11+**                   | Spigot API 1.21.11-R0.1-SNAPSHOT |
-| 必须前置 | **EmakiCoreLib 3.0.0+**              | 硬依赖，必须先安装               |
-| 可选前置 | MythicMobs, PlaceholderAPI, MMOItems | 见下方可选插件列表               |
+| 项目 | 当前要求 | 依据 |
+| ---- | ---- | ---- |
+| 插件版本 | `3.2.0` | `EmakiAttribute/pom.xml` |
+| Java | `21` | 根 `pom.xml` |
+| 服务端 API | `1.21.11-R0.1-SNAPSHOT` | 根 `pom.xml` |
+| 硬依赖 | `EmakiCoreLib` | `plugin.yml -> depend` |
+| 软依赖 | `MythicMobs`、`PlaceholderAPI`、`MMOItems` | `plugin.yml -> softdepend` |
 
-> [!WARNING] 重要
-> EmakiAttribute **必须**在 EmakiCoreLib 之后安装。若 CoreLib 未加载，此插件将无法启动。
+## 安装前先理解当前依赖关系
 
-## 安装步骤
+```mermaid
+graph LR
+    core["EmakiCoreLib<br/>必装"]
+    mythic["MythicMobs<br/>可选"]
+    papi["PlaceholderAPI<br/>可选"]
+    mmo["MMOItems<br/>可选"]
+    attr["EmakiAttribute 3.2.0"]
 
-### 方法一：直接安装（推荐）
-
-1. ✅ 确保 `EmakiCoreLib` 已安装且能正常启动
-2. 下载 `EmakiAttribute` JAR
-3. 将文件放入服务器的 `plugins/` 目录
-4. 启动或重启服务器
-5. 确认控制台出现 Attribute 启动成功日志
-
-### 方法二：从源码构建
-
-```bash
-# 在项目根目录执行（需要 Maven 3.6+ 和 JDK 21）
-mvn clean package -pl EmakiAttribute -am
-
-# 生成的 JAR 文件位置：
-# EmakiAttribute/target/EmakiAttribute-3.2.0.jar
+    core --> attr
+    mythic -.->|"怪物 / 技能桥接"| attr
+    papi -.->|"占位符输出"| attr
+    mmo -.->|"装备属性读取"| attr
 ```
 
-## 首次启动后的文件生成
+### 这张图在当前源码里的含义
 
-插件首次启动后会在 `plugins/EmakiAttribute/` 目录下生成完整的配置体系：
+1. 没有 `EmakiCoreLib`，Attribute 不能启动。
+2. 没有 `PlaceholderAPI`，只是不注册 `%emakiattribute_*%` 占位符。
+3. 没有 `MMOItems`，不会影响 Attribute 本体启动，只是少了 MMOItems 属性桥接。
+4. 没有 `MythicMobs`，不会影响 Attribute 本体启动，只是少了 Mythic 伤害与条件桥接。
 
+## 标准安装步骤
+
+### 1. 先放入前置
+
+至少确认：
+
+1. `EmakiCoreLib` 已安装并成功启动。
+2. 服务端使用 Java 21。
+3. 你要放入的 `EmakiAttribute` JAR 与当前版本线一致。
+
+### 2. 放入插件
+
+```text
+plugins/
+├── EmakiCoreLib-3.2.0.jar
+└── EmakiAttribute-3.2.0.jar
 ```
+
+如果需要外部生态联动，再额外加入：
+
+```text
+plugins/
+├── PlaceholderAPI-*.jar
+├── MMOItems-*.jar
+└── MythicMobs-*.jar
+```
+
+### 3. 首次启动后核对默认资源
+
+当前源码会释放以下主要文件：
+
+```text
 plugins/EmakiAttribute/
-├── config.yml                     # 主配置文件（伤害引擎、调试模式等）
-├── attribute_balance.yml          # 属性平衡参数
-│
-├── attributes/                    # 属性定义目录（43+ 个 YAML 文件）
-│   ├── physical_attack.yml       # 物理攻击
-│   ├── physical_defense.yml      # 物理防御
-│   ├── physical_crit_rate.yml    # 暴击率
-│   ├── spell_attack.yml          # 法术攻击
-│   ├── spell_defense.yml         # 法术防御
-│   ├── health.yml                # 生命值
-│   ├── mana.yml                  # 法力值
-│   └── ...                       # （共 43+ 个属性定义）
-│
-├── damage_types/                  # 伤害类型定义
-│   ├── physical.yml             # 物理伤害类型
-│   ├── projectile.yml           # 投射物伤害类型
-│   └── spell.yml                # 法术伤害类型
-│
-├── conditions/                    # 条件规则配置
-│   ├── default_bind.yml         # 绑定条件
-│   ├── default_equipment_level.yml  # 装备等级条件
-│   ├── forge.yml                # 锻造前置条件
-│   └── strengthen.yml           # 强化前置条件
-│
-├── lore_formats/                  # Lore 显示格式模板
-│   ├── default_flat.yml         # 固定值格式
-│   ├── default_percent.yml      # 百分比格式
-│   └── default_regen.yml        # 恢复类格式
-│
-├── profiles/                      # 默认属性组
-│   └── global.yml               # 全局默认配置
-│
-└── lang/
-    └── zh_CN.yml                 # 中文语言包
+├── attribute_balance.yml
+├── config.yml
+├── attributes/
+│   ├── attack_speed.yml
+│   ├── attack_speed_vanilla.yml
+│   ├── attribute_power.yml
+│   ├── ...
+│   └── spell_defense.yml
+├── conditions/
+│   ├── default_bind.yml
+│   ├── default_equipment_level.yml
+│   ├── forge.yml
+│   └── strengthen.yml
+├── damage_types/
+│   ├── physical.yml
+│   ├── projectile.yml
+│   └── spell.yml
+├── lang/
+│   └── zh_CN.yml
+└── lore_formats/
+    ├── default_flat.yml
+    ├── default_percent.yml
+    ├── default_regen.yml
+    └── default_resource.yml
 ```
 
-### config.yml 核心配置项
+> [!IMPORTANT]
+> 当前默认资源目录里有 `42` 份属性定义文件。不要再按旧文档去找 `profiles/global.yml` 作为默认属性入口；当前默认档案来自 `config.yml -> default_profile`。
 
-```yaml
-# 配置版本号（自动管理，请勿修改）
-config_version: "3.1.0"
+## 首启后最应该先看的文件
 
-# 调试模式：输出详细战斗结算日志
-debug: false
+### `config.yml`
 
-# 语言设置
-language: zh_CN
+当前主配置的核心字段是：
 
-# 硬锁模式：强制接管所有原版伤害事件
-hard_lock_damage: true
+- `config_version`
+- `language`
+- `hard_lock_damage`
+- `default_damage_type`
+- `regen_interval_ticks`
+- `sync_delay_ticks`
+- `default_profile.resources`
+- `default_profile.attributes`
+- `synthetic_hit_feedback`
+- `allowed_damage_causes`
 
-# 默认伤害类型：无法确定时使用的回退类型
-default_damage_type: physical
+需要特别注意：
 
-# 资源回复间隔（tick），20 tick = 1秒
-regen_interval_ticks: 20
+1. 当前 bundled `config.yml` 没有单独的 `debug: false` 开关。
+2. 资源定义现在直接写在 `default_profile.resources` 下，不再通过独立 `profiles/*.yml` 文件提供默认值。
+3. 默认的生命/法力回复基线来自 `default_profile.attributes.health_regen` 与 `default_profile.attributes.mana_regen`。
 
-# 属性同步延迟（tick）
-sync_delay_ticks: 1
+### `attributes/*.yml`
 
-# 合成伤害反馈（击退 + 音效）
-synthetic_hit_feedback:
-  knockback: true
-  knockback_strength: 0.4
-  hurt_sound: true
+这里定义每个属性的：
 
-# 伤害原因白名单（控制哪些 DamageCause 被处理）
-allowed_damage_causes:
-  - cause: CONTACT
-    damage_type: physical
-    damage: 1
-  - cause: ENTITY_ATTACK
-    damage_type: physical
-    damage: 1
-  - ...  # （完整列表见实际配置文件）
-```
+- `id`
+- `display_name`
+- `value_kind`
+- `target_type`
+- `target_id`
+- `default_value`
+- `min_value` / `max_value`
+- `lore_format_id`
+- `attribute_power`
+- 可选的 `mmoitems_stat`
 
-## 安装成功的判断标准
+如果你怀疑某个属性不显示、不参与快照或不进入桥接，优先看这里。
 
-✅ **控制台输出**：
+### `damage_types/*.yml`
 
-```
-[EmakiAttribute] ╔══════════════════════════════════════╗
-[EmakiAttribute] ║  ______  __    __  ______  __  __   ║
-[EmakiAttribute] ...
-[EmakiAttribute] ╚══════════════════════════════════════╝
-[EmakiAttribute] §a[INFO] 属性系统初始化完成
-[EmakiAttribute] §a[INFO] 伤害引擎就绪
-[EmakiAttribute] §a[INFO] EmakiAttribute 插件启动完成
-```
+这里定义物理、投射物、法术三条伤害线的：
 
-✅ **命令测试**：
+- 基础伤害流程
+- 参与的属性
+- 阶段修正
+- 命中后动作
 
-```bash
+### `attribute_balance.yml`
+
+这里维护战斗力权重、属性分组与摘要，不是玩家运行时数据文件。
+
+### `lore_formats/*.yml`
+
+这里控制不同类型属性的展示格式。当前默认已经有：
+
+- `default_flat`
+- `default_percent`
+- `default_regen`
+- `default_resource`
+
+## 当前命令入口
+
+主命令：
+
+- `/emakiattribute`
+- 别名：`/eattribute`、`/ea`
+
+当前主要子命令：
+
+```text
 /emakiattribute help
-# 应该显示命令帮助信息
+/emakiattribute reload
+/emakiattribute resync [player|all]
+/emakiattribute preview [player] [slot]
+/emakiattribute dump [player]
+/emakiattribute debug [player] [action]
+/emakiattribute lint
 ```
 
-✅ **功能验证**：
+需要特别注意：
 
-- 给物品添加属性 Lore 后，玩家装备能看到效果
-- `/emakiattribute debug` 能切换调试模式
-- 控制台无错误日志
+1. `reload` 当前是异步重载流程，不是瞬时同步命令。
+2. `preview` / `dump` / `debug` 需要 `emakiattribute.debug` 或 `emakiattribute.admin`。
+3. `lint` 需要 `emakiattribute.reload` 或 `emakiattribute.admin`。
 
-## 可选插件的影响与配置
+## 安装成功后的最小验证清单
 
-### 🎮 MythicMobs 集成
+### 启动层面
 
-- **最低版本**：5.11.2
-- **作用**：
-  - 怪物属性注入到 EA 系统
-  - 技能中可调用 EA 的 mechanic / condition
-  - 支持 MythicMobs 伤害计算桥接
+至少确认：
 
-**自动集成**，无需额外配置。详见 [MythicMobs 技能文档](./EmakiAttribute-MythicMobs-Skills.md)
+1. 不再出现缺失 `EmakiCoreLib` 的依赖错误。
+2. `plugins/EmakiAttribute/` 已生成核心目录与语言文件。
+3. 控制台没有持续报属性定义、伤害类型或 Lore 模板加载失败。
 
-### 📊 PlaceholderAPI 集成
+### 命令层面
 
-- **最低版本**：2.12.2
-- **作用**：注册 `%emakiattribute_*%` 占位符变量
-- **示例占位符**：
-  - `%emakiattribute_physical_attack%` - 物理攻击力
-  - `%emakiattribute_health%` - 当前生命值
-  - `%emakiattribute_mana%` - 当前法力值
+建议至少测试：
 
-详见 [PAPI 占位符文档](./EmakiAttribute-Placeholders.md)
+```text
+/emakiattribute help
+/emakiattribute lint
+```
 
-### 🎒 MMOItems 集成
+如果你是管理员，再额外测试：
 
-- **最低版本**：6.10.1-SNAPSHOT
-- **作用**：从 MMOItems 装备读取属性数值并映射到 EA 系统
-- **特性**：支持 MMOItems 的 Stat 系统 → EA 属性的自动转换
+```text
+/emakiattribute preview
+/emakiattribute dump
+/emakiattribute debug
+```
 
-**自动集成**，MMOItems 装备的属性会自动被识别。
+### 功能层面
 
-## 升级指南
+建议至少验证：
 
-### 从 v2.x 升级到 v3.0.0
+1. 玩家加入后生命值能正常同步。
+2. 换装后 `resync` 能刷新属性快照。
+3. 安装 PlaceholderAPI 后，占位符能读取 `%emakiattribute_physical_attack%` 之类的值。
 
-#### ⚠️ 重要变更
+## 当前版本最容易和旧资料冲突的地方
 
-1. **Spigot API 升级**
-   - 新版：**1.21.11-R0.1-SNAPSHOT**
+### 1. 默认档案入口已经收敛到 `config.yml -> default_profile`
 
-2. **Adventure API 集成**
-   - 所有文本渲染改用 Adventure API
-   - 配置中的颜色代码需使用 MiniMessage 格式
+当前源码会把默认资源和属性基线从 `config.yml` 直接读进 `DefaultProfileRegistry`。  
+旧文档里那种“去改 `profiles/global.yml`”的说法，已经不再适合作为当前主路径。
 
-3. **依赖关系调整**
-   - Forge/Strengthen 不再硬依赖 Attribute
-   - 改为通过 ReflectivePdcAttributeGateway 软依赖接入
+### 2. bundled `config.yml` 没有单独 `debug` 开关
 
-4. **属性系统增强**
-   - PDC 属性 API 正式公开
-   - 新增更多预定义属性（现共 43+ 个）
+当前调试主要通过命令与语言输出控制，而不是靠一个顶层 `debug: false` 字段。
 
-5. **伤害引擎优化**
-   - 性能优化（缓存机制）
-   - 调试日志完善
+### 3. 当前默认属性数量是 `42`
 
-#### 📋 升级步骤
+旧文档里常见的 `43+` 口径已经和当前 `attributes/` 目录不一致。  
+如果后续源码新增属性，再同步更新文档数量，不要继续沿用模糊写法。
 
-1. **备份数据**
-   ```bash
-   cp -r plugins/EmakiAttribute plugins/EmakiAttribute_backup_v2
-   ```
+## 建议的首轮配置顺序
 
-2. **确保 CoreLib 已升级**
-   - 先升级 EmakiCoreLib 到 3.0.0+
-   - 确认 CoreLib 正常启动
+### 如果你只是想先跑通 Attribute
 
-3. **替换 JAR 文件**
-   - 删除旧的 `EmakiAttribute-*.jar`
-   - 放入新的 `EmakiAttribute` JAR
+建议按这个顺序：
 
-4. **启动服务器**
-   - 检查配置文件是否自动更新
+1. 不改 `config.yml`
+2. 先执行 `/emakiattribute lint`
+3. 再执行 `/emakiattribute preview`
+4. 最后在联动模块里验证属性是否被正确写入
 
-5. **重载配置**
-   ```bash
-   /emakiattribute reload
-   ```
+### 如果你要接 MMOItems / MythicMobs
 
-6. **验证功能**
-   - 测试伤害计算是否正常
-   - 检查属性同步是否工作
-   - 验证 PDC 属性读写
+建议顺序：
 
-7. **清理旧数据**（确认无误后）
+1. 先确认 Attribute 单独运行正常
+2. 再接入外部插件
+3. 用 `/emakiattribute dump` 和调试命令检查桥接结果
 
-## 常见问题排查
+## 相关页面
 
-<details>
-<summary><b>Q: 启动时报错 "Plugin EmakiAttribute requires plugin EmakiCoreLib"？</b></summary>
-
-检查步骤：
-1. 确认 `EmakiCoreLib` JAR 存在
-2. 确认 CoreLib 已在控制台显示启动成功
-3. 确保两个插件都在 `plugins/` 目录下（不在子目录）
-
-</details>
-
-<details>
-<summary><b>Q: 伤害计算不生效，原版伤害仍然生效？</b></summary>
-
-可能原因及解决方案：
-
-1. **硬锁模式未开启**
-   ```yaml
-   # config.yml
-   hard_lock_damage: true
-   ```
-
-2. **DamageCause 未加入白名单**
-   - 检查 `allowed_damage_causes` 是否包含对应的伤害原因
-
-3. **事件被其他插件优先处理**
-   - 检查插件加载顺序
-   - 尝试将 EmakiAttribute 的优先级调高
-
-</details>
-
-<details>
-<summary><b>Q: 属性不同步到原版 Max Health？</b></summary>
-
-检查步骤：
-1. 确认 `health` 属性已正确配置
-2. 查看调试日志是否有同步错误
-3. 尝试手动执行：
-   ```bash
-   /emakiattribute resync
-   ```
-
-</details>
-
-<details>
-<summary><b>Q: 如何添加自定义属性？</b></summary>
-
-1. 在 `attributes/` 目录下创建新的 `.yml` 文件
-2. 参考现有属性定义格式：
-   ```yaml
-   id: my_custom_attribute
-   name: "我的自定义属性"
-   icon: DIAMOND
-   value_kind: FLAT
-   default_value: 0.0
-   min_value: 0.0
-   max_value: 1000.0
-   lore_format: default_flat
-   ```
-3. 执行 `/emakiattribute reload`
-4. 在 Lore 中使用该属性
-
-</details>
-
-<details>
-<summary><b>Q: 安装了 MythicMobs 但怪物没有属性？</b></summary>
-
-确认步骤：
-1. MythicMobs 版本 ≥ 5.11.2
-2. 怪物配置中是否设置了属性字段
-3. 检查控制台是否有桥接错误日志
-4. 开启调试模式观察详细流程：
-   ```yaml
-   # config.yml
-   debug: true
-   ```
-
-</details>
-
----
-
-## 下一步
-
-安装完成后，你可以继续：
-
-- [了解属性系统](./EmakiAttribute-Attribute-System.md)
-- [配置伤害引擎](./EmakiAttribute-Damage-Engine.md)
-- [管理资源系统](./EmakiAttribute-Resources.md)
-- [查看命令与权限](./EmakiAttribute-Commands-and-Permissions.md)
-- [集成外部插件](./EmakiAttribute-Integrations.md)
+- [EmakiAttribute](./EmakiAttribute.md)
+- [EmakiAttribute-Commands-and-Permissions](./EmakiAttribute-Commands-and-Permissions.md)
+- [EmakiAttribute-Attribute-System](./EmakiAttribute-Attribute-System.md)
+- [EmakiAttribute-Damage-Engine](./EmakiAttribute-Damage-Engine.md)
+- [EmakiAttribute-Resources](./EmakiAttribute-Resources.md)
+- [EmakiAttribute-Integrations](./EmakiAttribute-Integrations.md)

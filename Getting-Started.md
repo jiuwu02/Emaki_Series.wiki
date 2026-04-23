@@ -290,7 +290,7 @@ CoreLib 没有给玩家直接使用的主命令，所以它的验证方式主要
 
 ```text
 /emakigem help
-/emakigem
+/emakigem gui inlay
 /emakigem gui open
 /emakigem gui upgrade
 ```
@@ -398,8 +398,7 @@ Forge、Strengthen、Gem 现在更适合通过 CoreLib 的结构化展示与分�
 ### 面向服主
 
 1. [Home](./Home.md)
-2. [Architecture](./Architecture.md)
-3. 你要启用模块的安装页与核心系统页
+2. 你要启用模块的安装页与核心系统页
 
 ### 面向策划与配置维护者
 
@@ -412,6 +411,5 @@ Forge、Strengthen、Gem 现在更适合通过 CoreLib 的结构化展示与分�
 
 ### 面向二开开发者
 
-1. [Architecture](./Architecture.md)
-2. [EmakiCoreLib-API](./EmakiCoreLib-API.md)
-3. 对应业务模块的 API 页或实现附录
+1. [EmakiCoreLib-API](./EmakiCoreLib-API.md)
+2. 对应业务模块的 API 页或实现附录

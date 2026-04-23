@@ -20,6 +20,7 @@
 | `edit recipe <id>`    | `/emakiforge edit recipe my_sword`     | `emakiforge.editor` 或 `emakiforge.admin`        | 编辑指定配方       |
 | `create recipe <id>`  | `/emakiforge create recipe new_sword`  | `emakiforge.editor` 或 `emakiforge.admin`        | 创建新配方         |
 | `delete recipe <id>`  | `/emakiforge delete recipe old_sword`  | `emakiforge.editor.delete` 或 `emakiforge.admin` | 删除指定配方       |
+| `input <内容\|cancel>` | `/emakiforge input <内容\|cancel>`     | `emakiforge.editor` 或 `emakiforge.admin`        | 向编辑器提交待输入文本或取消输入 |
 
 ## 权限节点
 
@@ -52,7 +53,7 @@
 5. 刷新物品源和内部索引
 6. 刷新在线玩家相关物品状态
 
-## `editor` / `edit` / `create` / `delete` 用途
+## `editor` / `edit` / `create` / `delete` / `input` 用途
 
 这些命令提供了游戏内配方编辑器入口：
 
@@ -60,6 +61,7 @@
 - `edit recipe <id>` - 直接打开指定配方的编辑界面
 - `create recipe <id>` - 创建一个新的空配方并打开编辑界面
 - `delete recipe <id>` - 删除指定配方
+- `input <内容|cancel>` - 给当前等待文本输入的编辑器字段提交内容，或取消输入
 
 > 当前编辑器与 Tab 补全统一使用 `recipe` 单数形式；解析器兼容 `recipes` 别名。
 
@@ -71,6 +73,7 @@
 
 ## Tab 补全
 
-- 第一参数：`help`、`forge`、`book`、`reload`、`list`、`editor`、`edit`、`create`、`delete`
+- 第一参数：`help`、`forge`、`book`、`reload`、`list`、`editor`、`edit`、`create`、`delete`、`input`
+- `input` 第二参数：`cancel`
 - `list` / `edit` / `create` / `delete` 第二参数：`recipe`
 - `edit` / `delete` 第三参数：已加载的配方 ID

@@ -5,7 +5,7 @@
 ## 主命令
 
 - `/emakiskills`
-- 别名：`/es`
+- 别名：`/eskills`
 
 ## 子命令一览
 

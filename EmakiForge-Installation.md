@@ -102,8 +102,9 @@ plugins/EmakiForge/
 - `capacity_display`: `16`
 - `required_materials`: `20, 11, 29`
 - `optional_materials`: `13, 14, 22, 23, 31, 32`
-- `target_item`: `25`
 - `confirm`: `34`
+
+当前默认模板没有单独声明 `target_item` 逻辑槽位；`25` 号位仍在 `core_frame` 区域里。不要再按旧文档把它当成稳定的目标物品槽。
 
 ### `gui/recipe_book.yml`
 
@@ -155,6 +156,7 @@ Forge 当前使用 `/emakiforge` 作为根命令，别名为 `/eforge`、`/ef`�
 /emakiforge edit recipe <id>
 /emakiforge create recipe [id]
 /emakiforge delete recipe <id>
+/emakiforge input <内容|cancel>
 ```
 
 ### 当前权限节点
@@ -201,14 +203,15 @@ Forge 当前使用 `/emakiforge` 作为根命令，别名为 `/eforge`、`/ef`�
 
 ## 当前版本需要注意的地方
 
-## 1. 是否需要目标装备，不是只看 `target_item`
+## 1. 当前版本不再支持配方里的 `target_item`
 
-当前 Forge 对"是否必须在 GUI 放一件基础装备"的判断，不是简单看某一个字段是否存在。现在要结合：
+当前 Forge 配方只要包含 `target_item` 节点，就会在加载期被直接拒绝。
 
-- `target_item.item`
-- `result.output_item`
+在现行 DSL 下，配方层面是否仍依赖运行期目标输入，只看：
 
-只有这两条基础来源都没有时，配方才真正要求玩家提供目标装备。
+- `result.output_item` 是否为空
+
+如果 `result.output_item` 已配置，Forge 直接使用它作为输出基底；只有当它为空时，系统才会进入 `requiresTargetInput()` 分支。当前默认 `forge_gui.yml` 本身没有单独声明 `target_item` 逻辑槽位，因此不要再把它表述成“25 号目标槽”。
 
 ## 建议的首轮配置顺序
 

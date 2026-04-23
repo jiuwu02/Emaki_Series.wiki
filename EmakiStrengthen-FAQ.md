@@ -71,7 +71,7 @@ Strengthen 走的是"掉星 + 锻印 + 复冲"的路线，而不是直接碎装�
 
 ```yaml
 materials:
-  - item: "minecraft:NETHER_STAR"
+  - item: "nether_star"
     amount: 1
     optional: true
     protection: true     # 放入后强化失败时防止降级
